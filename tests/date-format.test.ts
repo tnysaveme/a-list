@@ -5,6 +5,7 @@ import {
   fullDate,
   mediumDate,
   monthName,
+  relativeDay,
   shortDate,
   shortDateInYear,
   weekdayName,
@@ -28,4 +29,18 @@ test('date tile parts are unpadded and timezone-independent', () => {
   assert.equal(weekdayName('2026-11-24'), 'Tue');
   assert.equal(dayOfMonth('2026-11-05'), '5');
   assert.equal(monthName('2026-11-05'), 'Nov');
+});
+
+test('relative days count down to upcoming dates and stay silent for past or distant ones', () => {
+  const at = (value: string) => relativeDay(value, '2026-12-22');
+  assert.equal(at('2026-12-21'), null);
+  assert.equal(at('2026-12-22'), 'today');
+  assert.equal(at('2026-12-23'), 'tomorrow');
+  assert.equal(at('2027-01-04'), 'in 13 days');
+  assert.equal(at('2027-01-05'), 'in 2 weeks');
+  assert.equal(at('2027-02-19'), 'in 8 weeks');
+  assert.equal(at('2027-02-20'), 'in 2 months');
+  assert.equal(at('2027-12-22'), 'in 12 months');
+  assert.equal(at('2099-11-01'), null);
+  assert.equal(at('not a date'), null);
 });

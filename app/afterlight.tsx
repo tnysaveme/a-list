@@ -21,6 +21,8 @@ import {
   Bookmark,
   Trash2,
   CheckCheck,
+  CircleCheck,
+  RotateCcw,
   ArrowDownToLine,
   RefreshCw,
   Film,
@@ -59,7 +61,7 @@ import { releaseLabels } from '../lib/release-labels';
 import { isDialogNavigation } from '../hooks/use-dialog-history';
 import { phoneLayout, serverPhoneLayout, subscribePhoneLayout } from '../lib/phone-layout';
 import { OfflineLibrarySync } from '../components/offline-client';
-import { dayOfMonth, monthName } from '../lib/date-format';
+import { dayOfMonth, monthName, relativeDay } from '../lib/date-format';
 const filmFilters = [
   ['all', 'All Films'],
   ['soon', releaseLabels.soon],
@@ -68,6 +70,8 @@ const filmFilters = [
   ['rumored', releaseLabels.unconfirmed],
 ];
 const AccountSettings = dynamic(() => import('../components/account-settings'));
+type NoticeUndo =
+  { action: 'remove'; films: Movie[] } | { action: 'watched'; watched: boolean; films: Movie[] };
 const noPendingSaves = new Set<string>();
 
 export default function AList({
@@ -111,9 +115,11 @@ export default function AList({
   const [accountMounted, setAccountMounted] = useState(false);
   const [calendarSetupOffered, setCalendarSetupOffered] = useState(false);
   const [saveFailure, setSaveFailure] = useState<{ id: string; message: string } | null>(null);
-  const [notice, setNotice] = useState<{ message: string; error?: boolean; undo?: Movie[] } | null>(
-    null,
-  );
+  const [notice, setNotice] = useState<{
+    message: string;
+    error?: boolean;
+    undo?: NoticeUndo;
+  } | null>(null);
   const navigationIntent = useRef(0);
   const navigationRequest = useRef<AbortController | null>(null);
   useEffect(() => () => navigationRequest.current?.abort(), []);
@@ -138,7 +144,7 @@ export default function AList({
     });
   }, []);
   useEffect(installMotionInput, []);
-  const notify = useCallback((message: string, error = false, undo?: Movie[]) => {
+  const notify = useCallback((message: string, error = false, undo?: NoticeUndo) => {
     setNotice({ message, error, undo });
   }, []);
   const {
@@ -216,9 +222,11 @@ export default function AList({
     recordMembership: recordDetailMembership,
     recordWatched: recordDetailWatched,
   } = useMovieDetails(applyDetails);
+  const removing = libraryBusy && pendingAction === 'remove';
   const busy = libraryBusy || settingsBusy || watchBusy,
     stale = cataloguePage.stale;
-  const noticePaused = !!notice?.undo && busy;
+  // Undo sits behind the modal details, so its time starts once they close.
+  const noticePaused = !!notice?.undo && (busy || !!movie);
   useEffect(() => {
     if (!notice || noticePaused) return;
     const timer = setTimeout(() => setNotice(null), notice.undo ? 10000 : 6500);
@@ -439,65 +447,119 @@ export default function AList({
       void changeQuery({ sort: 'added', filter: 'watched' });
     } else void changeQuery(watchlistQuery.current);
   }
-  async function changeWatched(film: Movie) {
-    if (busy || watchMutation.current) return;
+  /** One path for details, selections and Undo. `restore` returns films to their original watched dates. */
+  async function changeWatched(
+    films: Movie[],
+    watched: boolean,
+    {
+      undoing = false,
+      restore,
+    }: { undoing?: boolean; restore?: Record<string, string | null> } = {},
+  ) {
+    if (!films.length || busy || !ready || watchMutation.current) return null;
+    const single = films.length === 1 ? films[0] : null;
+    const undoFor = (changed: Movie[], unchanged: Movie[]): NoticeUndo | undefined => {
+      // A failed Undo stays available for the films it has not returned yet.
+      const undoable = undoing ? unchanged : changed;
+      return undoable.length
+        ? { action: 'watched', watched: undoing ? !watched : watched, films: undoable }
+        : undefined;
+    };
+    const failed = (message: string, changed: Movie[], unchanged: Movie[]) => {
+      if (single) setSaveFailure({ id: single.id, message });
+      notify(message, true, undoFor(changed, unchanged));
+    };
     watchMutation.current = true;
-    setWatchingMovie(film.id);
+    setWatchingMovie(single?.id || null);
     setWatchBusy(true);
     setSaveFailure(null);
-    const watched = !film.watchedAt;
     try {
-      const result = await runWatchMutation(watched, [film.id], (result) => {
-        recordCatalogueWatched(result.watched);
-        recordDetailWatched(result.watched);
-        const update = (value: Movie): Movie =>
-          Object.hasOwn(result.watched, value.id)
-            ? {
-                ...value,
-                saved: true,
-                watchedAt: result.watched[value.id],
-                tracked: !result.watched[value.id],
-              }
-            : value;
-        setCatalogue((list) => list.map(update));
-        setLibrary((list) =>
-          list
-            .map(update)
-            .filter(
-              (value) =>
-                !Object.hasOwn(result.watched, value.id) ||
-                (libraryDisplayFilter === 'watched' ? !!value.watchedAt : !value.watchedAt),
+      const result = await runWatchMutation(
+        watched,
+        films.map((film) => film.id),
+        (result) => {
+          recordCatalogueWatched(result.watched);
+          recordDetailWatched(result.watched);
+          const update = (value: Movie): Movie =>
+            Object.hasOwn(result.watched, value.id)
+              ? {
+                  ...value,
+                  saved: true,
+                  watchedAt: result.watched[value.id],
+                  tracked: !result.watched[value.id],
+                }
+              : value;
+          setCatalogue((list) => list.map(update));
+          setLibrary((list) =>
+            list
+              .map(update)
+              .filter(
+                (value) =>
+                  !Object.hasOwn(result.watched, value.id) ||
+                  (libraryDisplayFilter === 'watched' ? !!value.watchedAt : !value.watchedAt),
+              ),
+          );
+          setMovie((value) => (value ? update(value) : value));
+          setSearchMembership((previous) => ({
+            ...previous,
+            ...Object.fromEntries(
+              Object.entries(result.watched).map(([id, watchedAt]) => [
+                id,
+                { saved: true, watchedAt, at: Date.now() },
+              ]),
             ),
+          }));
+        },
+        restore,
+      );
+      if (!result) return null;
+      const changed = new Set(result.changedIds);
+      const changedFilms = films.filter((film) => changed.has(film.id));
+      if (result.remainingIds.length)
+        failed(
+          single
+            ? 'Couldn’t update watched status. Please try again.'
+            : `Updated ${result.completedIds.length} of ${result.requestedIds.length} films. ${result.remainingIds.length} remain to check or retry.`,
+          changedFilms,
+          films.filter((film) => result.remainingIds.includes(film.id)),
         );
-        setMovie((value) => (value ? update(value) : value));
-        setSearchMembership((previous) => ({
-          ...previous,
-          ...Object.fromEntries(
-            Object.entries(result.watched).map(([id, watchedAt]) => [
-              id,
-              { saved: true, watchedAt, at: Date.now() },
-            ]),
-          ),
-        }));
-      });
-      if (!result) return;
-      if (result.remainingIds.length) {
-        setSaveFailure({
-          id: film.id,
-          message: 'Couldn’t update watched status. Please try again.',
-        });
-        notify('Couldn’t update watched status. Please try again.', true);
-      } else
-        notify(watched ? `${film.title} marked as watched.` : `${film.title} moved to To Watch.`);
+      else
+        notify(
+          `${single ? single.title : `${films.length} films`} ${watched ? 'marked as watched.' : 'moved to To Watch.'}`,
+          false,
+          undoFor(changedFilms, []),
+        );
+      return result;
     } catch {
-      setSaveFailure({ id: film.id, message: 'Couldn’t update watched status. Please try again.' });
-      notify('Couldn’t update watched status. Please try again.', true);
+      failed('Couldn’t update watched status. Please try again.', [], films);
+      return null;
     } finally {
       watchMutation.current = false;
       setWatchingMovie(null);
       setWatchBusy(false);
       if (calendar) void loadTracked();
     }
+  }
+  /** After films leave the shelf, focus the next remaining one instead of the page. */
+  function focusAfterLeaving(completed: ReadonlySet<string>, intent: number) {
+    if (view !== 'library' || !completed.size || intent !== navigationIntent.current) return;
+    const first = library.findIndex((film) => completed.has(film.id));
+    const next =
+      library.slice(Math.max(0, first)).find((film) => !completed.has(film.id)) ||
+      library.find((film) => !completed.has(film.id));
+    removalFocus.current = { id: next?.id || null, intent };
+    restoreRemovalFocus();
+  }
+  async function changeSelectionWatched() {
+    const intent = navigationIntent.current;
+    const result = await changeWatched(
+      library.filter((film) => selection.has(film.id)),
+      !watchedShelf,
+    );
+    if (!result || intent !== navigationIntent.current) return;
+    setSelection(new Set(result.remainingIds));
+    setSelecting(result.remainingIds.length > 0);
+    focusAfterLeaving(new Set(result.completedIds), intent);
   }
   function changeLayout(next: 'grid' | 'list') {
     if (next === layout) return;
@@ -604,17 +666,10 @@ export default function AList({
     const completed = new Set(result.completedIds),
       changed = new Set(result.changedIds),
       removed = snapshots.filter((m) => changed.has(m.id));
-    if (view === 'library' && completed.size && intent === navigationIntent.current) {
-      const first = library.findIndex((film) => completed.has(film.id));
-      const next =
-        library.slice(Math.max(0, first)).find((film) => !completed.has(film.id)) ||
-        library.find((film) => !completed.has(film.id));
-      removalFocus.current = { id: next?.id || null, intent };
-    }
     setSelection(new Set(result.remainingIds));
     setSelecting(result.remainingIds.length > 0);
     setMovie((current) => (current && completed.has(current.id) ? null : current));
-    restoreRemovalFocus();
+    focusAfterLeaving(completed, intent);
     if (result.remainingIds.length) {
       if (movie && result.remainingIds.includes(movie.id))
         setSaveFailure({
@@ -624,13 +679,13 @@ export default function AList({
       notify(
         `Removed ${removed.length} of ${result.requestedIds.length} films. ${result.remainingIds.length} remain to check or retry. ${result.error || ''}`,
         true,
-        removed.length ? removed : undefined,
+        removed.length ? { action: 'remove', films: removed } : undefined,
       );
     } else if (removed.length)
       notify(
         `${removed.length === 1 ? removed[0].title : removed.length + ' films'} removed from your library.`,
         false,
-        removed,
+        { action: 'remove', films: removed },
       );
     else if (completed.size) {
       const title = snapshots.find((film) => completed.has(film.id))?.title || 'This film';
@@ -642,9 +697,20 @@ export default function AList({
     }
   }
   async function undo() {
-    const removed = notice?.undo;
-    if (!removed || busy || !ready) return;
+    const change = notice?.undo;
+    if (!change || busy || !ready) return;
     setNotice(null);
+    if (change.action === 'watched') {
+      await changeWatched(change.films, !change.watched, {
+        undoing: true,
+        // Films leaving Watched return with the date they were originally watched.
+        restore: change.watched
+          ? undefined
+          : Object.fromEntries(change.films.map((film) => [film.id, film.watchedAt || null])),
+      });
+      return;
+    }
+    const removed = change.films;
     const result = await mutate(
       'add',
       removed.map((m) => m.id),
@@ -658,7 +724,7 @@ export default function AList({
       notify(
         `Restored ${result.completedIds.length} of ${result.requestedIds.length} films. Retry the remaining films.`,
         true,
-        removed.filter((m) => remaining.has(m.id)),
+        { action: 'remove', films: removed.filter((m) => remaining.has(m.id)) },
       );
     } else notify(`${removed.length === 1 ? 'Film' : 'Films'} restored to your library.`);
   }
@@ -676,6 +742,7 @@ export default function AList({
     page.upcomingRelease ||
     (nextMovie ? calendarRelease(nextMovie, calendarState.includeRumors, currentDay) : undefined);
   const upcoming = nextMovie && nextDate ? { movie: nextMovie, release: nextDate } : null;
+  const upcomingArrival = upcoming && relativeDay(upcoming.release.date, currentDay);
   return (
     <div className="app-shell">
       {offlineOwner && ready && (
@@ -705,6 +772,7 @@ export default function AList({
         ready={ready}
         onHome={() => changeView('discover')}
         catalogue={catalogue}
+        library={library}
         savedIds={savedIds}
         membership={searchMembership}
         savingIds={pendingAction === 'add' ? pendingIds : noPendingSaves}
@@ -803,6 +871,7 @@ export default function AList({
                     <div>
                       <p>
                         Next on your horizon
+                        {upcomingArrival && ` · ${upcomingArrival}`}
                         {upcoming.release.confidence === 'rumored' && (
                           <span className="next-up-unconfirmed">{releaseLabels.unconfirmed}</span>
                         )}
@@ -1141,19 +1210,34 @@ export default function AList({
       <FeedbackSurface open={selecting && selection.size > 0} className="batch-bar">
         <span>
           <CheckCheck aria-hidden="true" size={18} />
-          <strong>{selection.size}</strong> selected
+          <strong>{selection.size}</strong>
+          <span className="batch-count-label"> selected</span>
         </span>
         <button
           disabled={busy || !ready}
-          aria-busy={libraryBusy}
+          aria-busy={watchBusy}
+          onClick={() => void changeSelectionWatched()}
+        >
+          {watchBusy ? (
+            <LoaderCircle aria-hidden="true" size={16} className="spin" />
+          ) : watchedShelf ? (
+            <RotateCcw aria-hidden="true" size={16} />
+          ) : (
+            <CircleCheck aria-hidden="true" size={16} />
+          )}
+          <span>{watchBusy ? 'Updating…' : watchedShelf ? 'Mark Unwatched' : 'Mark Watched'}</span>
+        </button>
+        <button
+          disabled={busy || !ready}
+          aria-busy={removing}
           onClick={() => remove([...selection])}
         >
-          {libraryBusy ? (
+          {removing ? (
             <LoaderCircle aria-hidden="true" size={16} className="spin" />
           ) : (
             <Trash2 aria-hidden="true" size={16} />
           )}
-          <span>{libraryBusy ? 'Removing…' : 'Remove'}</span>
+          <span>{removing ? 'Removing…' : 'Remove'}</span>
         </button>
         <button
           className="icon-button"
@@ -1202,7 +1286,7 @@ export default function AList({
               pending={pendingIds.has(movie.id)}
               saving={pendingAction === 'add' && pendingIds.has(movie.id)}
               watching={watchBusy && watchingMovie === movie.id}
-              onWatched={() => void changeWatched(movie)}
+              onWatched={() => void changeWatched([movie], !movie.watchedAt)}
               onSave={() => void save(movie)}
               onRemove={() => void remove([movie.id])}
             />
@@ -1223,7 +1307,7 @@ export default function AList({
             pending={pendingIds.has(movie.id)}
             saving={pendingAction === 'add' && pendingIds.has(movie.id)}
             watching={watchBusy && watchingMovie === movie.id}
-            onWatched={() => void changeWatched(movie)}
+            onWatched={() => void changeWatched([movie], !movie.watchedAt)}
             loading={detailBusy}
             error={saveFailure?.id === movie.id ? saveFailure.message : detailError}
             onSave={() => void save(movie)}

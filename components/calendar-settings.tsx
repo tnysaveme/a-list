@@ -168,6 +168,13 @@ export function CalendarSettings({
           In Apple Calendar, choose iCloud to see the subscription across your devices. Dates update
           when your calendar refreshes.
         </p>
+        <p className="calendar-tip">
+          <strong>Google Calendar</strong>
+          <br />
+          Choose Copy Feed Link, then open Google Calendar on a computer. Beside Other calendars,
+          select +, choose From URL and paste the link. Google refreshes on its own schedule, which
+          can take several hours, and uses the notification settings you choose for that calendar.
+        </p>
         {local && (
           <p className="calendar-tip">
             Local preview: this subscription works only while this development server is running on

@@ -361,6 +361,8 @@ export function useLibrary(
       watched: boolean,
       ids: string[],
       onCommit?: (result: Awaited<ReturnType<typeof applyWatchedBatch>>) => void,
+      /** Undo only: original watched dates to put back instead of the current time. */
+      restore?: Record<string, string | null>,
     ) => {
       if (mutating.current) return null;
       mutating.current = true;
@@ -379,6 +381,14 @@ export function useLibrary(
         const result = await applyWatchedBatch(watched, ids, {
           read: (chunk) => getApi(`library/membership?ids=${chunk.join(',')}`),
           write: async (value, chunk) => {
+            if (value && restore) {
+              await postApi('library', {
+                action: 'add',
+                ids: chunk,
+                watchedAt: Object.fromEntries(chunk.map((id) => [id, restore[id] ?? null])),
+              });
+              return getApi(`library/membership?ids=${chunk.join(',')}`);
+            }
             const state = await postApi('library', {
               action: value ? 'watch' : 'unwatch',
               ids: chunk,

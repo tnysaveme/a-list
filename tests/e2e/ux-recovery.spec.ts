@@ -945,3 +945,159 @@ test('an open Coming Soon list refreshes across release-market midnight', async 
   await page.getByRole('button', { name: 'Available', exact: true }).click();
   await expect(page.locator('[data-movie-id="1"]')).toBeVisible();
 });
+
+const libraryState = async (page: import('@playwright/test').Page, ids: string) =>
+  (await (await page.request.get(`/api/library/membership?ids=${ids}`)).json()) as {
+    membership: Record<string, boolean>;
+    watched: Record<string, string | null>;
+  };
+
+test('selected films can be marked watched together and Undo returns them to To Watch', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Select Films', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Select Fixture Film 00', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Select Fixture Film 01', exact: true }).check();
+  await page.locator('.batch-bar').getByRole('button', { name: 'Mark Watched' }).click();
+  const toast = page.locator('.toast');
+  await expect(toast).toContainText('2 films marked as watched.');
+  await expect(page.locator('.batch-bar')).toHaveCount(0);
+  await expect(page.locator('.movie-grid [data-movie-id="1"]')).toHaveCount(0);
+  const marked = await libraryState(page, '1,2,3');
+  expect(marked.watched['1']).toBeTruthy();
+  expect(marked.watched['2']).toBeTruthy();
+  expect(marked.watched['3']).toBeNull();
+  await toast.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(toast).toContainText('2 films moved to To Watch.');
+  await expect(toast.getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0);
+  await expect(page.locator('.movie-grid [data-movie-id="1"]')).toHaveCount(1);
+  expect((await libraryState(page, '1')).watched['1']).toBeNull();
+});
+
+test('undoing Mark Unwatched restores the original watched date', async ({ page }) => {
+  await page.request.post('/api/library', {
+    data: { action: 'watch', ids: ['1'] },
+    headers: { origin: 'http://127.0.0.1:4317' },
+  });
+  const original = (await libraryState(page, '1')).watched['1'];
+  await page.goto('/?section=library&filter=watched&sort=added');
+  await page.getByRole('button', { name: 'Select Films', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Select Fixture Film 00', exact: true }).check();
+  await page.locator('.batch-bar').getByRole('button', { name: 'Mark Unwatched' }).click();
+  await expect(page.locator('.toast')).toContainText('Fixture Film 00 moved to To Watch.');
+  expect((await libraryState(page, '1')).watched['1']).toBeNull();
+  // A failed Undo must stay available.
+  let reject = true;
+  await page.route('**/api/library', (route) =>
+    reject ? route.fulfill({ status: 503, json: { error: 'Fixture failure' } }) : route.continue(),
+  );
+  await page.locator('.toast').getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.locator('.toast.error')).toContainText('Couldn’t update watched status');
+  reject = false;
+  await page.locator('.toast').getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.locator('.toast')).toContainText('Fixture Film 00 marked as watched.');
+  await expect(page.locator('.movie-grid [data-movie-id="1"]')).toHaveCount(1);
+  expect((await libraryState(page, '1')).watched['1']).toBe(original);
+});
+
+test('Undo for a film marked watched in its details waits until the details close', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'View Fixture Film 00', exact: true }).click();
+  await page.getByRole('button', { name: 'Mark as Watched', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Mark as Unwatched', exact: true })).toBeEnabled();
+  await page.clock.runFor(15_000);
+  await page.keyboard.press('Escape');
+  await page.clock.runFor(1_000);
+  await page.locator('.toast').getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.locator('.movie-grid [data-movie-id="1"]')).toHaveCount(1);
+  expect((await libraryState(page, '1')).watched['1']).toBeNull();
+});
+
+test('search finds loaded library films while the server search is still pending', async ({
+  page,
+}) => {
+  await page.goto('/');
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/search?*', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.getByRole('combobox', { name: 'Search films' }).fill('fixturefilm 03');
+  await expect(page.locator('.search-status')).toContainText('Searching…');
+  await expect(page.getByRole('option', { name: /Fixture Film 03/ })).toBeVisible();
+  release();
+  await expect(page.locator('.search-status')).toHaveText('1 film');
+  await expect(page.locator('[data-search-result]')).toHaveCount(1);
+});
+
+test('upcoming film details say how soon the release arrives', async ({ page, request }) => {
+  const tomorrow = new Date(`${releaseDay()}T12:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  await request.post('http://127.0.0.1:4318/_control', {
+    data: { releaseDate: tomorrow.toISOString().slice(0, 10) },
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'View Fixture Film 01', exact: true }).click();
+  await expect(page.locator('.film-availability')).toHaveText('Coming Soon · tomorrow');
+});
+
+for (const [width, scale] of [
+  [320, 1],
+  [390, 1],
+  [320, 2],
+]) {
+  test(`selection actions never overlap at ${width}px with ${scale * 100}% text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto('/');
+    await page.addStyleTag({ content: `:root { font-size: ${scale * 100}%; }` });
+    await page.getByRole('button', { name: 'Select Films', exact: true }).click();
+    await page.getByRole('button', { name: 'Select Fixture Film 00', exact: true }).first().click();
+    const bar = page.locator('.batch-bar');
+    await expect(bar.getByRole('button', { name: 'Mark Watched' })).toBeVisible();
+    const problems = await bar.evaluate((node) => {
+      const outer = node.getBoundingClientRect();
+      const items = [...node.children].map((child) => ({
+        rect: child.getBoundingClientRect(),
+        clipped: child.scrollWidth > child.clientWidth + 1,
+      }));
+      return items.filter(
+        ({ rect, clipped }, index) =>
+          clipped ||
+          rect.left < outer.left ||
+          rect.right > outer.right ||
+          items.some(
+            (other, at) =>
+              at !== index &&
+              rect.left < other.rect.right - 1 &&
+              rect.right > other.rect.left + 1 &&
+              rect.top < other.rect.bottom - 1 &&
+              rect.bottom > other.rect.top + 1,
+          ),
+      ).length;
+    });
+    expect(problems).toBe(0);
+    if (scale === 1) {
+      const rows = await bar.evaluate(
+        (node) =>
+          new Set(
+            [...node.children].map((child) => {
+              const rect = child.getBoundingClientRect();
+              return Math.round(rect.top + rect.height / 2);
+            }),
+          ).size,
+      );
+      expect(rows).toBe(1);
+    }
+    await expect(bar).toHaveCSS('opacity', '1');
+    await page.screenshot({ path: `outputs/review/selection-actions-${width}-${scale}x.png` });
+  });
+}

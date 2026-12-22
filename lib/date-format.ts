@@ -25,6 +25,17 @@ export const shortDate = (value: string) => short.format(toDate(value));
 export const shortDateInYear = (value: string, today: string) =>
   value.slice(0, 4) === today.slice(0, 4) ? shortDate(value) : mediumDate(value);
 
+/** How soon an upcoming calendar date is: "today", "tomorrow", "in 5 days". Past and distant dates return null. */
+export function relativeDay(value: string, today: string): string | null {
+  const days = Math.round((toDate(value).getTime() - toDate(today).getTime()) / 86_400_000);
+  if (!Number.isFinite(days) || days < 0 || days > 365) return null;
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days < 14) return `in ${days} days`;
+  if (days < 60) return `in ${Math.round(days / 7)} weeks`;
+  return `in ${Math.round(days / 30.4)} months`;
+}
+
 /** Parts for calendar-style date tiles: "Tue", "24", "Nov". */
 export const weekdayName = (value: string) => weekday.format(toDate(value));
 export const dayOfMonth = (value: string) => String(toDate(value).getUTCDate());

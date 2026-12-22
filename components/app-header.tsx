@@ -1,7 +1,7 @@
 'use client';
 import { releaseDay } from '../lib/release-day';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { DropdownMenu, Popover } from 'radix-ui';
 import {
@@ -23,13 +23,18 @@ import { MovieSearch } from './movie-search';
 import { useExitPresence } from '../hooks/use-exit-presence';
 import { ExitContent } from './feedback-surface';
 
+const noFilms: Movie[] = [];
 const emptyMembership: Record<string, { saved: boolean; at: number }> = {};
+
+const noSubscription = () => () => {};
+const searchShortcut = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K');
 
 type AppHeaderProps = {
   currentDay?: string;
   ready: boolean;
   onHome: () => void;
   catalogue: Movie[];
+  library?: Movie[];
   savedIds: Set<string>;
   savingIds?: Set<string>;
   membership?: Record<string, { saved: boolean; at: number; watchedAt?: string | null }>;
@@ -44,6 +49,7 @@ export function AppHeader({
   ready,
   onHome,
   catalogue,
+  library = noFilms,
   savedIds,
   savingIds,
   membership = emptyMembership,
@@ -52,6 +58,7 @@ export function AppHeader({
   onAccount,
   onAbout,
 }: AppHeaderProps) {
+  const shortcut = useSyncExternalStore(noSubscription, searchShortcut, () => '⌘ K');
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialogHandoff, setDialogHandoff] = useState(false);
@@ -106,6 +113,7 @@ export function AppHeader({
             resultsQuery === query.trim().toLowerCase() ? results : [],
             query,
             currentDay,
+            library,
           ).map((movie) =>
             membership[movie.id] &&
             membership[movie.id].at >= resultsAt &&
@@ -126,7 +134,17 @@ export function AppHeader({
               : movie,
           )
         : [],
-    [catalogue, results, resultsQuery, resultsAt, query, currentDay, searching, membership],
+    [
+      catalogue,
+      library,
+      results,
+      resultsQuery,
+      resultsAt,
+      query,
+      currentDay,
+      searching,
+      membership,
+    ],
   );
   const active = activeIndex >= 0 && activeIndex < matches.length ? activeIndex : -1;
   useEffect(() => {
@@ -274,7 +292,7 @@ export function AppHeader({
                   </button>
                 ) : (
                   <kbd className="app-header-shortcut" aria-hidden="true">
-                    ⌘ K
+                    {shortcut}
                   </kbd>
                 )}
               </div>

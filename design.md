@@ -643,3 +643,18 @@ release date, status and platform in a second column. Disclosures (Setup Help,
 Date Changes) are plain labelled rows with a trailing indicator and no native
 marker. The drag handle belongs to phone sheets only. Error and not-found pages
 use one centred column without the sign-in artwork track.
+
+Watched changes carry the same ten-second Undo as removal, and Select offers Mark
+Watched (Mark Unwatched on the Watched shelf) beside Remove. Undoing Mark Unwatched
+returns the original watched date. Undo sits behind the modal film details, so its
+time starts once they close; a failed Undo stays available for the films it missed.
+
+Search matches loaded library and Discover films while the server search runs. An
+exact title leads, then your own films, so results already on screen keep their
+place when the response arrives. Accents, punctuation and word breaks are ignored
+for finding films only; they never decide identity.
+
+Upcoming films state how soon they arrive ("Coming Soon · in 5 days") in details and
+in the next-release summary, beside the full date. Past dates and dates more than a
+year away show no countdown. The phone footer pairs Remove with a bin icon; the save
+check is reserved for confirming a save.

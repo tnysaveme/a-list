@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 /** Keep a surface mounted until CSS transitions finish; reversal cancels removal. */
 export function useExitPresence<T extends HTMLElement>(open: boolean, onExited?: () => void) {
   const ref = useRef<T>(null);
+  const exited = useRef(false);
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
   useLayoutEffect(() => {
@@ -13,14 +14,21 @@ export function useExitPresence<T extends HTMLElement>(open: boolean, onExited?:
     const transitions = ref.current.getAnimations();
     void Promise.allSettled(transitions.map((animation) => animation.finished)).then(() => {
       if (!cancelled) {
+        exited.current = true;
         setMounted(false);
-        onExited?.();
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [open, mounted, onExited]);
+  }, [open, mounted]);
+  // Report the exit only once the surface has left the DOM. Announcing it earlier let
+  // focus restoration run against a dialog that was still open, and lose focus.
+  useLayoutEffect(() => {
+    if (mounted || !exited.current) return;
+    exited.current = false;
+    onExited?.();
+  }, [mounted, onExited]);
   return { ref, mounted };
 }
 

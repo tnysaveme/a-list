@@ -21,7 +21,7 @@ import { releaseLabels } from '../lib/release-labels';
 import { FilmPoster } from './film-poster';
 import './movie-details.css';
 import { releaseStatusNotice } from '../lib/release-status';
-import { fullDate } from '../lib/date-format';
+import { fullDate, relativeDay } from '../lib/date-format';
 
 export type MovieDetailsProps = {
   currentDay?: string;
@@ -64,6 +64,8 @@ export function MovieDetails({
   const series = movie.mediaType === 'series';
   const release = displayRelease(movie, currentDay);
   const available = !!availableRelease(movie, currentDay);
+  // An available film needs no countdown; its later windows stay in Home Releases.
+  const arrival = release && !available ? relativeDay(release.date, currentDay) : null;
   const collapsible = !!movie.overview && movie.overview.length > 180;
   const checkedAt = movie.releaseCheckedAt || (!movie.id.startsWith('tt') && movie.checkedAt);
   const checkedDate =
@@ -141,6 +143,7 @@ export function MovieDetails({
                 : available
                   ? releaseLabels.available
                   : releaseLabels.soon}
+            {arrival && ` · ${arrival}`}
           </span>
           {movie.theatrical && (
             <p className="film-theatrical">
@@ -372,7 +375,11 @@ export function MovieActions({
           data-state={pending ? 'loading' : 'success'}
           onClick={onRemove}
         >
-          <MembershipIcon saved pending={pending} optimistic={saving} size={16} />
+          {compact && !pending ? (
+            <Trash2 size={16} aria-hidden="true" />
+          ) : (
+            <MembershipIcon saved pending={pending} optimistic={saving} size={16} />
+          )}
           {saving ? 'Saving…' : pending ? 'Removing…' : compact ? 'Remove' : 'Remove from Library'}
           {!pending && !compact && <Trash2 size={14} aria-hidden="true" />}
         </button>

@@ -30,13 +30,20 @@ export function MovieSearch({
   return (
     <>
       <div className="search-result-heading">
-        <span>{query.trim().length < 2 ? 'Explore films' : 'Matching films'}</span>
+        <span>
+          {query.trim().length >= 2
+            ? 'Matching films'
+            : searchResults.length
+              ? 'Explore films'
+              : 'Find a film'}
+        </span>
         <span role="status" className="search-status">
           {searchBusy ? (
             <>
               <LoaderCircle aria-hidden="true" className="spin" size={14} /> Searching…
             </>
           ) : (
+            (searchResults.length > 0 || query.trim().length >= 2) &&
             `${searchResults.length} ${searchResults.length === 1 ? 'film' : 'films'}`
           )}
         </span>

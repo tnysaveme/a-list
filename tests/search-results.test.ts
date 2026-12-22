@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { searchMatches, searchReleaseSummary } from '../lib/search-results';
 import { parseDetail } from '../lib/sources';
 import type { Movie } from '../lib/model';
+import { titleMatcher } from '../lib/title-match';
 const stale: Movie = {
   id: '12409',
   title: 'The Devil Wears Prada 2',
@@ -76,4 +77,38 @@ test('identified series cannot re-enter movie search through catalogue fallback,
     searchMatches([stale], [], 'prada', '2026-10-25').map((movie) => movie.id),
     [stale.id],
   );
+});
+
+test('loaded library films match before the server responds and keep their place afterwards', () => {
+  const saved = { ...stale, id: '1', title: 'Pradaland', saved: true };
+  const other = { ...stale, id: '2', title: 'Prada Nights' };
+  const ids = (results: Movie[]) =>
+    searchMatches([other], results, 'prada', '2026-10-23', [saved]).map((movie) => movie.id);
+  assert.deepEqual(ids([]), ['1', '2']);
+  // The response supplies current metadata without moving or duplicating the saved film.
+  assert.deepEqual(ids([other, fresh, { ...saved, year: '2025' }]), ['1', '2', fresh.id]);
+  assert.equal(
+    searchMatches([other], [{ ...saved, year: '2025' }], 'prada', '2026-10-23', [saved])[0].year,
+    '2025',
+  );
+});
+test('an exact title outranks a saved partial match', () => {
+  const saved = { ...stale, id: '1', title: 'Anaconda Returns', saved: true };
+  const exact = { ...stale, id: '2', title: 'Anaconda' };
+  assert.deepEqual(
+    searchMatches([], [exact], 'anaconda', '2026-10-23', [saved]).map((movie) => movie.id),
+    ['2', '1'],
+  );
+});
+test('title search ignores accents, punctuation and word breaks without matching unrelated words', () => {
+  const finds = (query: string, title: string) => titleMatcher(query)(title);
+  for (const query of ['spiderman', 'spider man', 'Spider-Man', 'spider'])
+    assert.ok(finds(query, 'Spider-Man: Brand New Day'), query);
+  assert.ok(finds('amelie', 'Amélie'));
+  assert.ok(finds('freddys', "Five Nights at Freddy's 2"));
+  assert.ok(finds('wall e', 'WALL·E'));
+  assert.ok(finds('千と', '千と千尋の神隠し'));
+  // Joined words must begin at a word, so letters spanning two words do not match.
+  assert.ok(!finds('emen', 'The Menu'));
+  assert.ok(!finds('!!!', 'The Menu'));
 });

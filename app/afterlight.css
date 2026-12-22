@@ -1793,6 +1793,8 @@ input[type='checkbox'] {
 }
 @media (max-width: 29.99rem) {
   .batch-bar {
+    flex-wrap: wrap;
+    justify-content: center;
     gap: var(--space-xs);
     font-size: var(--text-xs);
     padding-inline: var(--space-sm);
@@ -1805,8 +1807,10 @@ input[type='checkbox'] {
     display: none;
   }
   .batch-bar > button {
+    flex-shrink: 0;
     font-size: var(--text-xs);
     padding-inline: var(--space-2xs);
+    white-space: nowrap;
   }
   .subscribe-button {
     font-size: var(--text-xs);
@@ -1817,6 +1821,21 @@ input[type='checkbox'] {
   .calendar-secondary > button {
     font-size: var(--text-xs);
     padding-inline: var(--space-xs);
+  }
+}
+/* Keep the count, two labelled actions and close on one row at normal text sizes. */
+@media (max-width: 26.99rem) {
+  .batch-bar > button:not(:last-child) > svg {
+    display: none;
+  }
+}
+@media (max-width: 23.99rem) {
+  .batch-bar .batch-count-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 @media (pointer: coarse) {

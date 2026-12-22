@@ -18,6 +18,7 @@ import { CALENDAR_FORMAT_UPDATED_AT, makeCalendar } from './calendar';
 import { feedDocument, type FeedDocument } from './feed-cache';
 import { after } from 'next/server';
 import { searchProviders } from './movie-search';
+import { titleMatcher } from './title-match';
 import { refreshMovie } from './movie-refresh';
 import { writeLibrary } from './library-mutations';
 import { checked } from './db-result';
@@ -226,10 +227,10 @@ export async function searchMovies(
     beforeDeadline(searchUpstream(ctx, query, signal), signal),
     beforeDeadline(sharedCatalogue(ctx), signal),
   ]);
-  const term = query.trim().toLowerCase(),
+  const matches = titleMatcher(query),
     catalogue =
       local.status === 'fulfilled'
-        ? local.value.movies.filter((movie) => movie.title.toLowerCase().includes(term))
+        ? local.value.movies.filter((movie) => matches(movie.title))
         : [];
   if (remote.status === 'rejected' && !catalogue.length) throw remote.reason;
   const results = remote.status === 'fulfilled' ? remote.value : [],
