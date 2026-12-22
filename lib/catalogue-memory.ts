@@ -1,10 +1,11 @@
 import type { Movie } from './model';
 import { fallbackMovies } from './catalogue-fallback';
+import { withShelf, type ShelfDates } from './library-shelf';
 /** Personal membership stays local to this mounted browser view, separate from metadata snapshots. */
 export class CatalogueMemory {
   readonly movies = new Map<string, Movie>();
   readonly membership = new Map<string, boolean>();
-  readonly watched = new Map<string, string | null>();
+  readonly shelf = new Map<string, ShelfDates>();
   epoch = 0;
   constructor(initial: Movie[]) {
     this.remember(initial);
@@ -14,7 +15,10 @@ export class CatalogueMemory {
       this.movies.set(movie.id, movie);
       if (membershipIsCurrent && typeof movie.saved === 'boolean') {
         this.membership.set(movie.id, movie.saved);
-        this.watched.set(movie.id, movie.watchedAt || null);
+        this.shelf.set(movie.id, {
+          watchedAt: movie.watchedAt || null,
+          downloadedAt: movie.downloadedAt || null,
+        });
       }
     }
   }
@@ -22,13 +26,13 @@ export class CatalogueMemory {
     this.epoch++;
     for (const [id, saved] of Object.entries(values)) {
       this.membership.set(id, saved);
-      if (!saved) this.watched.set(id, null);
+      if (!saved) this.shelf.delete(id);
     }
   }
-  recordWatched(values: Record<string, string | null>) {
+  recordShelf(values: Record<string, ShelfDates>) {
     this.epoch++;
-    for (const [id, stamp] of Object.entries(values)) {
-      this.watched.set(id, stamp);
+    for (const [id, dates] of Object.entries(values)) {
+      this.shelf.set(id, dates);
       this.membership.set(id, true);
     }
   }
@@ -39,12 +43,11 @@ export class CatalogueMemory {
       : snapshot;
     return fallbackMovies(source, this.movies).map((movie) =>
       this.membership.has(movie.id)
-        ? {
-            ...movie,
-            saved: this.membership.get(movie.id),
-            watchedAt: this.watched.get(movie.id) || null,
-            tracked: this.membership.get(movie.id) && !this.watched.get(movie.id),
-          }
+        ? withShelf(
+            movie,
+            this.membership.get(movie.id)!,
+            this.shelf.get(movie.id) || { watchedAt: null, downloadedAt: null },
+          )
         : movie,
     );
   }

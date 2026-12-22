@@ -13,10 +13,12 @@ import {
   ChevronDown,
   ExternalLink,
   LoaderCircle,
+  Download,
   Trash2,
   X,
 } from 'lucide-react';
 import { availableRelease, displayRelease, type Movie } from '../lib/model';
+import { shelfOf, type ShelfChange, type ShelfMark } from '../lib/library-shelf';
 import { releaseLabels } from '../lib/release-labels';
 import { FilmPoster } from './film-poster';
 import './movie-details.css';
@@ -36,8 +38,9 @@ export type MovieDetailsProps = {
   onSave: () => void;
   onRemove: () => void;
   onClose: () => void;
-  onWatched?: () => void;
-  watching?: boolean;
+  onShelf?: (change: ShelfChange) => void;
+  /** The shelf change being confirmed for this film. */
+  shelving?: ShelfMark | null;
   actionsInFooter?: boolean;
 };
 
@@ -54,8 +57,8 @@ export function MovieDetails({
   onSave,
   onRemove,
   onClose,
-  onWatched,
-  watching = false,
+  onShelf,
+  shelving = null,
   actionsInFooter = false,
 }: MovieDetailsProps) {
   const id = useId();
@@ -163,8 +166,8 @@ export function MovieDetails({
             saving={saving}
             onSave={onSave}
             onRemove={onRemove}
-            onWatched={onWatched}
-            watching={watching}
+            onShelf={onShelf}
+            shelving={shelving}
             descriptionId={`${id}-movie-only`}
           />
         )}
@@ -176,7 +179,9 @@ export function MovieDetails({
               : saved
                 ? movie.watchedAt
                   ? `Saved to Library · Watched ${fullDate(movie.watchedAt)}. Kept out of your calendar feed.`
-                  : 'Saved to Library · To Watch · Included in your calendar feed.'
+                  : movie.downloadedAt
+                    ? `Saved to Library · Downloaded ${fullDate(movie.downloadedAt)}. Kept out of your calendar feed.`
+                    : 'Saved to Library · To Watch · Included in your calendar feed.'
                 : 'Save this film to follow its home-release dates in your calendar.'}
         </p>
         {error && (
@@ -287,8 +292,10 @@ export function MovieDetails({
                     : 'No verified digital or subscription date is available in our sources yet.'}{' '}
                   {saved
                     ? movie.watchedAt
-                      ? 'It’s in Watched. Mark it as unwatched to include future dates in your calendar.'
-                      : 'It’s in your library. Its dates will join your calendar feed when we find them.'
+                      ? 'It’s in Watched, so future dates stay out of your calendar.'
+                      : movie.downloadedAt
+                        ? 'It’s in Downloaded. Move it to To Watch to include future dates in your calendar.'
+                        : 'It’s in your library. Its dates will join your calendar feed when we find them.'
                     : 'Save it to add its dates to your calendar feed when we find them.'}
                 </p>
               </div>
@@ -346,8 +353,8 @@ export function MovieActions({
   saving = false,
   onSave,
   onRemove,
-  onWatched,
-  watching = false,
+  onShelf,
+  shelving = null,
   descriptionId,
   compact = false,
 }: Pick<
@@ -360,71 +367,104 @@ export function MovieActions({
   | 'saving'
   | 'onSave'
   | 'onRemove'
-  | 'onWatched'
-  | 'watching'
+  | 'onShelf'
+  | 'shelving'
 > & { descriptionId?: string; compact?: boolean }) {
   const series = movie.mediaType === 'series';
+  const shelf = shelfOf(movie);
+  const shelfActions: {
+    change: ShelfChange;
+    icon: typeof Download;
+    label: string;
+    short: string;
+  }[] = [
+    ...(shelf === 'watchlist'
+      ? [
+          {
+            change: { mark: 'downloaded', on: true } as const,
+            icon: Download,
+            label: 'Mark as Downloaded',
+            short: 'Downloaded',
+          },
+        ]
+      : shelf === 'downloaded'
+        ? [
+            {
+              change: { mark: 'downloaded', on: false } as const,
+              icon: RotateCcw,
+              label: 'Move to To Watch',
+              short: 'To Watch',
+            },
+          ]
+        : []),
+    shelf === 'watched'
+      ? {
+          change: { mark: 'watched', on: false },
+          icon: RotateCcw,
+          label: 'Mark as Unwatched',
+          short: 'Unwatched',
+        }
+      : {
+          change: { mark: 'watched', on: true },
+          icon: CircleCheck,
+          label: 'Mark as Watched',
+          short: 'Watched',
+        },
+  ];
+  const text =
+    series && !saved
+      ? 'Movies only'
+      : saving
+        ? 'Saving…'
+        : pending
+          ? saved
+            ? 'Removing…'
+            : 'Saving…'
+          : saved
+            ? 'Remove from Library'
+            : 'Save to Library';
   return (
-    <div className="film-library-actions">
-      {saved ? (
-        <button
-          className="film-control film-saved"
-          disabled={busy}
-          aria-busy={pending}
-          aria-label={saving ? 'Saving…' : pending ? 'Removing…' : 'Remove from Library'}
-          data-state={pending ? 'loading' : 'success'}
-          onClick={onRemove}
-        >
-          {compact && !pending ? (
-            <Trash2 size={16} aria-hidden="true" />
-          ) : (
-            <MembershipIcon saved pending={pending} optimistic={saving} size={16} />
-          )}
-          {saving ? 'Saving…' : pending ? 'Removing…' : compact ? 'Remove' : 'Remove from Library'}
-          {!pending && !compact && <Trash2 size={14} aria-hidden="true" />}
-        </button>
-      ) : (
-        <button
-          className="film-control film-save"
-          disabled={!ready || busy || series}
-          aria-describedby={series ? descriptionId : undefined}
-          aria-busy={pending}
-          aria-label={series ? 'Movies only' : pending ? 'Saving…' : 'Save to Library'}
-          data-state={pending ? 'loading' : undefined}
-          onClick={onSave}
-        >
-          <MembershipIcon saved={false} pending={pending} size={16} />
-          {series ? 'Movies only' : pending ? 'Saving…' : compact ? 'Save' : 'Save to Library'}
-        </button>
-      )}
-      {saved && onWatched && (
-        <button
-          className="film-control film-watch-toggle"
-          disabled={busy}
-          aria-busy={watching}
-          aria-label={
-            watching ? 'Updating…' : movie.watchedAt ? 'Mark as Unwatched' : 'Mark as Watched'
-          }
-          onClick={onWatched}
-        >
-          {watching ? (
-            <LoaderCircle size={16} className="spin" aria-hidden="true" />
-          ) : movie.watchedAt ? (
-            <RotateCcw size={16} aria-hidden="true" />
-          ) : (
-            <CircleCheck size={16} aria-hidden="true" />
-          )}
-          {watching
-            ? 'Updating…'
-            : movie.watchedAt
-              ? compact
-                ? 'Mark Unwatched'
-                : 'Mark as Unwatched'
-              : compact
-                ? 'Mark Watched'
-                : 'Mark as Watched'}
-        </button>
-      )}
+    <div className="film-library-actions" data-compact={(compact && saved) || undefined}>
+      {/* One element for both states: focus and the confirming check survive a save. */}
+      <button
+        className={`film-control ${saved ? 'film-saved' : 'film-save'}`}
+        disabled={busy || (!saved && (!ready || series))}
+        aria-describedby={series ? descriptionId : undefined}
+        aria-busy={pending}
+        aria-label={text}
+        data-state={pending ? 'loading' : saved ? 'success' : undefined}
+        onClick={saved ? onRemove : onSave}
+      >
+        {saved && !pending ? (
+          // The tick confirms a save; once saved, the icon matches the action.
+          <Trash2 size={16} aria-hidden="true" />
+        ) : (
+          <MembershipIcon saved={saved} pending={pending} optimistic={saving} size={16} />
+        )}
+        <span>{compact ? text.replace(/ (?:from|to) Library$/, '') : text}</span>
+      </button>
+      {saved &&
+        onShelf &&
+        shelfActions.map(({ change, icon: Icon, label, short }) => {
+          const updating = shelving === change.mark;
+          return (
+            <button
+              key={change.mark}
+              className="film-control film-shelf-action"
+              disabled={busy}
+              aria-busy={updating}
+              aria-label={updating ? 'Updating…' : label}
+              onClick={() => onShelf(change)}
+            >
+              {updating ? (
+                <LoaderCircle size={16} className="spin" aria-hidden="true" />
+              ) : (
+                <Icon size={16} aria-hidden="true" />
+              )}
+              <span>{updating ? 'Updating…' : compact ? short : label}</span>
+            </button>
+          );
+        })}
     </div>
   );
 }

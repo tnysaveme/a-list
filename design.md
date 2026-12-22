@@ -51,13 +51,13 @@ Primary: solid charcoal (light) or near-white (dark), clear action verb. Seconda
 
 Movie details use a 940px composition on desktop: a 216px poster beside the title, a compact save/watched action group and the synopsis, with aligned release rows underneath. At tablet width the poster is 176px and the synopsis spans the reading column's full width. Below 640px, a 104px poster shares the identity row in a scrollable bottom sheet; actions wrap at small widths, and Done stays reachable. All main listing, release evidence and synopsis links live in a dedicated button row near the bottom. Matching source buttons show their purpose and provider; duplicate URLs appear once. The row wraps on smaller screens. One final row says “Sources checked on [actual date]” using the recorded check date, with no visible Sources heading or repeated disclaimer. Long source names wrap, and missing artwork has an explicit fallback. Mutation and refresh errors appear beside the personal actions; release uncertainty stays beside the release record. Calendar/account use grouped settings rows. Search keeps its keyboard controls. Real posters are product content, not enrichment. Privacy and emails share the typography and brand. No screen invents a new palette or changes the meaning of a release status.
 
-Your Library separates To Watch from Watched with the shared segmented-control pattern and counts. Watched is personal history, sorted by most recently watched by default; its cards show watched dates instead of release metadata. Details offer Mark as Watched and Mark as Unwatched for saved films. Watched films remain saved, leave release calendars and upcoming summaries, and return to tracking when marked unwatched. Undo after removal preserves the original watched date. Shelf switches keep the displayed heading, summary, controls and films coherent until the destination is ready, then fade the new content together with no spatial entrance. The shelf tabs remain stationary and the requested tab shows pending feedback. Fresh visited library queries retain their appended pages for up to one minute in bounded, account-local memory; mutations, revisions and release-day changes invalidate them. Known empty destinations open immediately. Empty shelves remain visible during replacement requests, and To Watch explains when every saved film has been watched.
+Your Library separates To Watch, Downloaded and Watched with the shared segmented-control pattern and counts. A film sits on exactly one shelf. Downloaded is for films the viewer already has: they stay saved and unwatched but need no release reminders. Watched is personal history. Both sort by most recent arrival by default, and their cards show that date instead of release metadata. Details offer Mark as Downloaded and Mark as Watched in To Watch, Move to To Watch and Mark as Watched in Downloaded, and Mark as Unwatched in Watched. Only To Watch films feed release calendars and upcoming summaries. Watching a downloaded film keeps its downloaded date, so marking it unwatched returns it to Downloaded. Undo after removal preserves both dates. Shelf switches keep the displayed heading, summary, controls and films coherent until the destination is ready, then fade the new content together with no spatial entrance. The shelf tabs remain stationary and the requested tab shows pending feedback. Fresh visited library queries retain their appended pages for up to one minute in bounded, account-local memory; mutations, revisions and release-day changes invalidate them. Known empty destinations open immediately. Empty shelves remain visible during replacement requests, and To Watch explains when every saved film is downloaded or watched.
 
 This Week uses a compact release agenda: prominent tabular day numerals, small portrait artwork, clear film titles and understated release metadata. Three entries form a compact strip inside a neutral surface on desktop and a horizontal, scroll-snapping strip below 900px, keeping the film shelf near the first screen. Quiet weeks use a subtle neutral surface with the next release separated below; dates retain their uncertainty labels. The entire release row opens the film, with no decorative colour.
 
 Calendar settings place Subscribe and copy/download controls before summary counts and optional Setup help. Feed inclusion never claims that an external calendar is connected; tentative upcoming dates retain an explicit Unconfirmed label. A dismissible, nonmodal setup reminder appears after a confirmed first save during the visit, without shifting an existing library on initial load. Available uses newest-first release dates; Coming Soon remains nearest-first.
 
-Collections and Home Releases state that dates follow US listings. Film titles and their metadata open details through one accessible action, separate from save and selection controls. Cards show Available, Coming Soon or Unconfirmed as visible text. Saved status is informational; details use an explicit Remove from Library action with the existing Undo recovery.
+Collections and Home Releases state that dates follow US listings. Film titles and their metadata open details through one accessible action, separate from save and selection controls. Cards show Available, Coming Soon or Unconfirmed as visible text. The poster's corner button adds an unsaved film to the library and removes a saved one, with Undo for each removal; details offer the same Remove from Library action. The poster and title open details.
 
 On phones the introduction is compact and This Week starts collapsed, with a release count and an explicit expand control. Desktop keeps the agenda visible. Expanding it preserves the same release rows and certainty labels. Long mobile film titles use the full reading width beneath their artwork; enlarged text also switches short identities to that layout when the remaining column becomes too narrow. Detail titles remain complete, actions wrap when needed, and Done remains reachable.
 
@@ -603,9 +603,11 @@ finger tracking and uses a brief settle without a momentum animation.
 
 Mobile sheets share a swipe-down handle and a browser-history entry. Back closes
 an active sheet before navigating the collection; handoffs replace that entry.
-Busy irreversible account actions retain their dismissal guard. Film Save/Remove
-and Watched actions live beside Done in the phone footer, with a single accessible
-set of controls for each viewport. Select keeps a visible phone label and a live
+Busy irreversible account actions retain their dismissal guard. Film Save/Remove,
+Downloaded and Watched actions live beside Done in the phone footer, with a single
+accessible set of controls for each viewport. There and in the phone selection bar, icons
+sit over one-word labels so every action keeps one line and one height; full names remain
+available to assistive technology. Below 384px, shelf counts sit under their labels. Select keeps a visible phone label and a live
 selection count. Search results fit the visual viewport with the keyboard open;
 pointer-opened details return focus to a non-input control to avoid reopening it.
 
@@ -644,9 +646,10 @@ Date Changes) are plain labelled rows with a trailing indicator and no native
 marker. The drag handle belongs to phone sheets only. Error and not-found pages
 use one centred column without the sign-in artwork track.
 
-Watched changes carry the same ten-second Undo as removal, and Select offers Mark
-Watched (Mark Unwatched on the Watched shelf) beside Remove. Undoing Mark Unwatched
-returns the original watched date. Undo sits behind the modal film details, so its
+Shelf changes carry the same ten-second Undo as removal, and Select offers the same
+shelf actions as film details beside Remove. Undo returns the original downloaded and
+watched dates. Selected posters use one ink outline; the focus colour means focus only.
+Feedback sits above the selection bar while films are selected. Undo sits behind the modal film details, so its
 time starts once they close; a failed Undo stays available for the films it missed.
 
 Search matches loaded library and Discover films while the server search runs. An

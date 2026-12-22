@@ -14,7 +14,15 @@ import { getApi, postApi } from '../lib/client-api';
 import type { Movie } from '../lib/model';
 import type { LibraryPage } from '../lib/pagination';
 import { applyLibraryBatch, type BatchResult, type LibraryAction } from '../lib/library-batch';
-import { applyWatchedBatch } from '../lib/watched-library';
+import {
+  applyShelfBatch,
+  markDate,
+  shelfAction,
+  shelfForFilter,
+  shelfOf,
+  type ShelfChange,
+  type ShelfDates,
+} from '../lib/library-shelf';
 import { refreshLoadedPages } from '../lib/collection-pages';
 import { useCollectionAnchor } from './use-collection-anchor';
 import { CollectionViewMemory } from '../lib/collection-view-memory';
@@ -46,14 +54,18 @@ function rememberView(
   extent: number,
 ) {
   views.remember(query, page, day, extent);
-  // The full-account count already proves this destination is empty.
-  if (page.watchedTotal === 0 && query.filter !== 'watched')
-    views.remember(
-      { sort: 'added', filter: 'watched' },
-      { ...page, movies: [], filteredTotal: 0, nextOffset: null },
-      day,
-      25,
-    );
+  // The full-account counts already prove these destinations are empty.
+  for (const [shelf, total] of [
+    ['watched', page.watchedTotal],
+    ['downloaded', page.downloadedTotal],
+  ] as const)
+    if (total === 0 && query.filter !== shelf)
+      views.remember(
+        { sort: 'added', filter: shelf },
+        { ...page, movies: [], filteredTotal: 0, nextOffset: null },
+        day,
+        25,
+      );
 }
 export function useLibrary(
   sort: string,
@@ -167,7 +179,7 @@ export function useLibrary(
         setLoadError(null);
         setPageBusy(false);
         setLoadReason(null);
-        const shelf = (options.filter === 'watched') !== (applied.current.filter === 'watched');
+        const shelf = shelfForFilter(options.filter) !== shelfForFilter(applied.current.filter);
         const commit = () => {
           updateLibrary(cached.value.movies);
           setPage(cached.value);
@@ -188,7 +200,7 @@ export function useLibrary(
       active.current = controller;
       const signal = parent ? AbortSignal.any([parent, controller.signal]) : controller.signal;
       const request = ++pageRequest.current;
-      const shelf = (options.filter === 'watched') !== (applied.current.filter === 'watched');
+      const shelf = shelfForFilter(options.filter) !== shelfForFilter(applied.current.filter);
       if (refresh) views.clear();
       loading.current = true;
       setLoadError(null);
@@ -278,7 +290,7 @@ export function useLibrary(
       setLibrary((list) =>
         list.flatMap((movie) => {
           if (movie.id !== value.id) return [movie];
-          if (value.saved === false || !!value.watchedAt !== (applied.current.filter === 'watched'))
+          if (value.saved === false || shelfOf(value) !== shelfForFilter(applied.current.filter))
             return [];
           return [value];
         }),
@@ -292,7 +304,8 @@ export function useLibrary(
     async (
       action: LibraryAction,
       ids: string[],
-      watchedAt?: Record<string, string | null>,
+      /** Undo only: the shelf dates that restored films had before they were removed. */
+      restore?: Record<string, ShelfDates>,
       onCommit?: (result: BatchResult) => void,
     ) => {
       if (mutating.current) return null;
@@ -318,12 +331,13 @@ export function useLibrary(
             await postApi('library', {
               action,
               ids: chunk,
-              ...(watchedAt
+              ...(restore
                 ? {
                     watchedAt: Object.fromEntries(
-                      chunk
-                        .filter((id) => Object.hasOwn(watchedAt, id))
-                        .map((id) => [id, watchedAt[id]]),
+                      chunk.map((id) => [id, restore[id]?.watchedAt || null]),
+                    ),
+                    downloadedAt: Object.fromEntries(
+                      chunk.map((id) => [id, restore[id]?.downloadedAt || null]),
                     ),
                   }
                 : {}),
@@ -356,13 +370,13 @@ export function useLibrary(
     },
     [refreshLibrary, setLibrary, views],
   );
-  const mutateWatched = useCallback(
+  const mutateShelf = useCallback(
     async (
-      watched: boolean,
+      change: ShelfChange,
       ids: string[],
-      onCommit?: (result: Awaited<ReturnType<typeof applyWatchedBatch>>) => void,
-      /** Undo only: original watched dates to put back instead of the current time. */
-      restore?: Record<string, string | null>,
+      onCommit?: (result: Awaited<ReturnType<typeof applyShelfBatch>>) => void,
+      /** Undo only: original dates to put back instead of the current time. */
+      restore?: Record<string, ShelfDates>,
     ) => {
       if (mutating.current) return null;
       mutating.current = true;
@@ -378,22 +392,25 @@ export function useLibrary(
       setLoadReason(null);
       setBusy(true);
       try {
-        const result = await applyWatchedBatch(watched, ids, {
-          read: (chunk) => getApi(`library/membership?ids=${chunk.join(',')}`),
-          write: async (value, chunk) => {
-            if (value && restore) {
+        const read = (chunk: string[]) => getApi(`library/membership?ids=${chunk.join(',')}`);
+        const date = markDate[change.mark];
+        const result = await applyShelfBatch(change, ids, {
+          read,
+          write: async (chunk) => {
+            if (change.on && restore) {
               await postApi('library', {
                 action: 'add',
                 ids: chunk,
-                watchedAt: Object.fromEntries(chunk.map((id) => [id, restore[id] ?? null])),
+                [date]: Object.fromEntries(chunk.map((id) => [id, restore[id]?.[date] || null])),
               });
-              return getApi(`library/membership?ids=${chunk.join(',')}`);
+              return read(chunk);
             }
-            const state = await postApi('library', {
-              action: value ? 'watch' : 'unwatch',
-              ids: chunk,
-            });
-            return { watched: state.watched || {}, membership: state.membership || {} };
+            const state = await postApi('library', { action: shelfAction(change), ids: chunk });
+            return {
+              membership: state.membership || {},
+              watched: state.watched || {},
+              downloaded: state.downloaded || {},
+            };
           },
         });
         personalVersion.current++;
@@ -430,6 +447,6 @@ export function useLibrary(
     loadLibrary,
     refreshLibrary,
     mutate,
-    mutateWatched,
+    mutateShelf,
   };
 }

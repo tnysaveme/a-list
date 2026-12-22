@@ -21,7 +21,7 @@ import { after } from 'next/server';
 import { InvalidRequest, settingsInput, libraryInput } from '../../../lib/api-validation';
 import { validMovieId } from '../../../lib/model';
 import { exportLibrary, privacyAction } from '../../../lib/privacy-api';
-import { MovieOnlyError, readLibraryState } from '../../../lib/library-mutations';
+import { isShelfAction, MovieOnlyError, readLibraryState } from '../../../lib/library-mutations';
 import { checked } from '../../../lib/db-result';
 import { offlineMovies } from '../../../lib/offline-library';
 import { requestObservation } from '../../../lib/observations';
@@ -84,7 +84,7 @@ async function handle(request: Request, deadline?: { signal: AbortSignal; endsAt
       } catch {
         return json({ error: 'Invalid catalogue page' }, 400);
       }
-      if (options.sort === 'added' || options.filter === 'watched')
+      if (options.sort === 'added' || ['watched', 'downloaded'].includes(options.filter))
         return json({ error: 'Invalid catalogue page' }, 400);
       return json(await getCatalogue(ctx, options));
     }
@@ -161,8 +161,8 @@ async function handle(request: Request, deadline?: { signal: AbortSignal; endsAt
         409,
       );
     const input = libraryInput(body);
-    await updateLibrary(ctx, input.action, input.ids, input.watchedAt);
-    if (input.action === 'watch' || input.action === 'unwatch')
+    await updateLibrary(ctx, input.action, input.ids, input);
+    if (isShelfAction(input.action))
       return json({ ok: true, ...(await readLibraryState(ctx.db, ctx.userId, input.ids)) });
     return json({ ok: true });
   } catch (error) {

@@ -20,7 +20,7 @@ import { after } from 'next/server';
 import { searchProviders } from './movie-search';
 import { titleMatcher } from './title-match';
 import { refreshMovie } from './movie-refresh';
-import { writeLibrary } from './library-mutations';
+import { writeLibrary, type RestoredDates } from './library-mutations';
 import { checked } from './db-result';
 import { releaseIdentities } from './release-store';
 import { lookupReleaseReports, needsReportLookup } from './release-lookup';
@@ -41,14 +41,14 @@ export async function membership(
   const rows = checked(
     await ctx.db
       .from('a_list_library')
-      .select('movie_id,tracked,added_at,watched_at')
+      .select('movie_id,tracked,added_at,watched_at,downloaded_at')
       .eq('user_id', ctx.userId)
       .in(
         'movie_id',
         movies.map((m) => m.id),
       )
       .abortSignal(signal),
-  ) as Pick<LibraryRow, 'movie_id' | 'tracked' | 'added_at' | 'watched_at'>[];
+  ) as Pick<LibraryRow, 'movie_id' | 'tracked' | 'added_at' | 'watched_at' | 'downloaded_at'>[];
   const saved = new Map(rows.map((r) => [r.movie_id, r]));
   return movies.map((m) => ({
     ...sanitizeMovie(m),
@@ -56,6 +56,7 @@ export async function membership(
     tracked: saved.get(m.id)?.tracked || false,
     addedAt: saved.get(m.id)?.added_at,
     watchedAt: saved.get(m.id)?.watched_at || null,
+    downloadedAt: saved.get(m.id)?.downloaded_at || null,
   }));
 }
 type Catalogue = { movies: Movie[]; checkedAt: string | null; provenance?: 'live' | 'fallback' };
@@ -472,7 +473,7 @@ export async function updateLibrary(
   ctx: DataContext,
   action: string,
   ids: string[],
-  restored?: Record<string, string | null>,
+  restored?: RestoredDates,
 ) {
   await writeLibrary(ctx.db, ctx.userId, action, ids, restored);
 }

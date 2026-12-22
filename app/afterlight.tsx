@@ -23,6 +23,7 @@ import {
   CheckCheck,
   CircleCheck,
   RotateCcw,
+  Download,
   ArrowDownToLine,
   RefreshCw,
   Film,
@@ -62,6 +63,15 @@ import { isDialogNavigation } from '../hooks/use-dialog-history';
 import { phoneLayout, serverPhoneLayout, subscribePhoneLayout } from '../lib/phone-layout';
 import { OfflineLibrarySync } from '../components/offline-client';
 import { dayOfMonth, monthName, relativeDay } from '../lib/date-format';
+import {
+  shelfForFilter,
+  shelfOf,
+  withShelf,
+  type Shelf,
+  type ShelfChange,
+  type ShelfDates,
+  type ShelfMark,
+} from '../lib/library-shelf';
 const filmFilters = [
   ['all', 'All Films'],
   ['soon', releaseLabels.soon],
@@ -71,7 +81,20 @@ const filmFilters = [
 ];
 const AccountSettings = dynamic(() => import('../components/account-settings'));
 type NoticeUndo =
-  { action: 'remove'; films: Movie[] } | { action: 'watched'; watched: boolean; films: Movie[] };
+  { action: 'remove'; films: Movie[] } | { action: 'shelf'; change: ShelfChange; films: Movie[] };
+const shelves: { id: Shelf; label: string; heading: string }[] = [
+  { id: 'watchlist', label: 'To Watch', heading: 'Saved Films' },
+  { id: 'downloaded', label: 'Downloaded', heading: 'Downloaded' },
+  { id: 'watched', label: 'Watched', heading: 'Watched Films' },
+];
+const shelfLabel = (id: Shelf) => shelves.find((shelf) => shelf.id === id)!.label;
+const originalDates = (films: Movie[]): Record<string, ShelfDates> =>
+  Object.fromEntries(
+    films.map((film) => [
+      film.id,
+      { watchedAt: film.watchedAt || null, downloadedAt: film.downloadedAt || null },
+    ]),
+  );
 const noPendingSaves = new Set<string>();
 
 export default function AList({
@@ -97,16 +120,16 @@ export default function AList({
     [sort, setSort] = useState(initialNavigation?.sort || 'release'),
     [layout, setLayout] = useState('grid');
   const [restoring, setRestoring] = useState(!!initialNavigation);
-  const [watchBusy, setWatchBusy] = useState(false);
-  const watchMutation = useRef(false);
-  const [watchingMovie, setWatchingMovie] = useState<string | null>(null);
+  /** The shelf change in progress; `id` is set when it came from one film's details. */
+  const [shelving, setShelving] = useState<{ mark: ShelfMark; id: string | null } | null>(null);
+  const shelfMutation = useRef(false);
   const watchlistQuery = useRef<CollectionQuery>({ sort: 'release', filter: 'all' });
   const sectionQueries = useRef<Record<'library' | 'discover', CollectionQuery>>({
     library: { sort: 'release', filter: 'all' },
     discover: { sort: 'release', filter: 'all' },
   });
   const [searchMembership, setSearchMembership] = useState<
-    Record<string, { saved: boolean; at: number; watchedAt?: string | null }>
+    Record<string, { saved: boolean; at: number } & Partial<ShelfDates>>
   >({});
   const [selection, setSelection] = useState<Set<string>>(new Set()),
     [selecting, setSelecting] = useState(false);
@@ -159,7 +182,7 @@ export default function AList({
     load: loadCatalogue,
     refresh: refreshCatalogue,
     recordMembership,
-    recordWatched: recordCatalogueWatched,
+    recordShelf: recordCatalogueShelf,
     rememberMovie,
   } = useCatalogue(initialCatalogue, notify);
   const {
@@ -183,7 +206,7 @@ export default function AList({
     loadLibrary,
     refreshLibrary,
     mutate: runMutation,
-    mutateWatched: runWatchMutation,
+    mutateShelf: runShelfMutation,
   } = useLibrary(sort, filter, notify, initialLibrary);
   const calendarState = useMovieCalendar(notify, refreshLibrary, initialLibrary);
   const {
@@ -204,7 +227,12 @@ export default function AList({
         const saved = value.saved;
         setSearchMembership((previous) => ({
           ...previous,
-          [value.id]: { saved, watchedAt: value.watchedAt, at: Date.now() },
+          [value.id]: {
+            saved,
+            watchedAt: value.watchedAt,
+            downloadedAt: value.downloadedAt,
+            at: Date.now(),
+          },
         }));
       }
       const update = (list: Movie[]) => list.map((item) => (item.id === value.id ? value : item));
@@ -220,10 +248,10 @@ export default function AList({
     error: detailError,
     open: openMovie,
     recordMembership: recordDetailMembership,
-    recordWatched: recordDetailWatched,
+    recordShelf: recordDetailShelf,
   } = useMovieDetails(applyDetails);
   const removing = libraryBusy && pendingAction === 'remove';
-  const busy = libraryBusy || settingsBusy || watchBusy,
+  const busy = libraryBusy || settingsBusy || !!shelving,
     stale = cataloguePage.stale;
   // Undo sits behind the modal details, so its time starts once they close.
   const noticePaused = !!notice?.undo && (busy || !!movie);
@@ -232,16 +260,24 @@ export default function AList({
     const timer = setTimeout(() => setNotice(null), notice.undo ? 10000 : 6500);
     return () => clearTimeout(timer);
   }, [notice, noticePaused]);
-  const watchedShelf = view === 'library' && libraryDisplayFilter === 'watched';
-  const changingShelf = view === 'library' && (filter === 'watched') !== watchedShelf && pageBusy;
+  const requestedShelf = shelfForFilter(filter);
+  const shelf = view === 'library' ? shelfForFilter(libraryDisplayFilter) : 'watchlist';
+  // Downloaded and Watched are out of the release calendar, so they show no release tools.
+  const archived = shelf !== 'watchlist';
+  const changingShelf = view === 'library' && requestedShelf !== shelf && pageBusy;
+  const shelfTotals: Record<Shelf, number> = {
+    watchlist: Math.max(0, page.total - (page.watchedTotal || 0) - (page.downloadedTotal || 0)),
+    downloaded: page.downloadedTotal || 0,
+    watched: page.watchedTotal || 0,
+  };
   const controlsFilter = changingShelf ? libraryDisplayFilter : filter;
   const controlsSort = changingShelf ? libraryDisplayQuery.sort : sort;
-  const allWatched =
+  const nothingToWatch =
     view === 'library' &&
-    !watchedShelf &&
+    !archived &&
     controlsFilter === 'all' &&
     page.total > 0 &&
-    page.total === page.watchedTotal;
+    shelfTotals.watchlist === 0;
   const initialize = useCallback(
     (signal?: AbortSignal) => {
       const intent = navigationIntent.current;
@@ -440,54 +476,50 @@ export default function AList({
   async function changeQuery(next: CollectionQuery) {
     await navigate(view, next);
   }
-  function changeLibrarySection(watched: boolean) {
-    if (watchBusy || watched === (filter === 'watched')) return;
-    if (watched) {
-      watchlistQuery.current = { sort, filter };
-      void changeQuery({ sort: 'added', filter: 'watched' });
-    } else void changeQuery(watchlistQuery.current);
+  function changeLibrarySection(next: Shelf) {
+    if (shelving || next === requestedShelf) return;
+    if (requestedShelf === 'watchlist') watchlistQuery.current = { sort, filter };
+    void changeQuery(
+      next === 'watchlist' ? watchlistQuery.current : { sort: 'added', filter: next },
+    );
   }
-  /** One path for details, selections and Undo. `restore` returns films to their original watched dates. */
-  async function changeWatched(
+  /** One path for details, selections and Undo. `restore` returns films to their original dates. */
+  async function changeShelf(
     films: Movie[],
-    watched: boolean,
-    {
-      undoing = false,
-      restore,
-    }: { undoing?: boolean; restore?: Record<string, string | null> } = {},
+    change: ShelfChange,
+    { undoing = false, restore }: { undoing?: boolean; restore?: Record<string, ShelfDates> } = {},
   ) {
-    if (!films.length || busy || !ready || watchMutation.current) return null;
+    if (!films.length || busy || !ready || shelfMutation.current) return null;
+    const problem = `Couldn’t update ${change.mark} status. Please try again.`;
     const single = films.length === 1 ? films[0] : null;
     const undoFor = (changed: Movie[], unchanged: Movie[]): NoticeUndo | undefined => {
       // A failed Undo stays available for the films it has not returned yet.
       const undoable = undoing ? unchanged : changed;
       return undoable.length
-        ? { action: 'watched', watched: undoing ? !watched : watched, films: undoable }
+        ? {
+            action: 'shelf',
+            change: undoing ? { ...change, on: !change.on } : change,
+            films: undoable,
+          }
         : undefined;
     };
     const failed = (message: string, changed: Movie[], unchanged: Movie[]) => {
       if (single) setSaveFailure({ id: single.id, message });
       notify(message, true, undoFor(changed, unchanged));
     };
-    watchMutation.current = true;
-    setWatchingMovie(single?.id || null);
-    setWatchBusy(true);
+    shelfMutation.current = true;
+    setShelving({ mark: change.mark, id: single?.id || null });
     setSaveFailure(null);
     try {
-      const result = await runWatchMutation(
-        watched,
+      const result = await runShelfMutation(
+        change,
         films.map((film) => film.id),
         (result) => {
-          recordCatalogueWatched(result.watched);
-          recordDetailWatched(result.watched);
+          recordCatalogueShelf(result.shelf);
+          recordDetailShelf(result.shelf);
           const update = (value: Movie): Movie =>
-            Object.hasOwn(result.watched, value.id)
-              ? {
-                  ...value,
-                  saved: true,
-                  watchedAt: result.watched[value.id],
-                  tracked: !result.watched[value.id],
-                }
+            Object.hasOwn(result.shelf, value.id)
+              ? withShelf(value, true, result.shelf[value.id])
               : value;
           setCatalogue((list) => list.map(update));
           setLibrary((list) =>
@@ -495,17 +527,17 @@ export default function AList({
               .map(update)
               .filter(
                 (value) =>
-                  !Object.hasOwn(result.watched, value.id) ||
-                  (libraryDisplayFilter === 'watched' ? !!value.watchedAt : !value.watchedAt),
+                  !Object.hasOwn(result.shelf, value.id) ||
+                  shelfOf(value) === shelfForFilter(libraryDisplayFilter),
               ),
           );
           setMovie((value) => (value ? update(value) : value));
           setSearchMembership((previous) => ({
             ...previous,
             ...Object.fromEntries(
-              Object.entries(result.watched).map(([id, watchedAt]) => [
+              Object.entries(result.shelf).map(([id, dates]) => [
                 id,
-                { saved: true, watchedAt, at: Date.now() },
+                { saved: true, ...dates, at: Date.now() },
               ]),
             ),
           }));
@@ -518,25 +550,31 @@ export default function AList({
       if (result.remainingIds.length)
         failed(
           single
-            ? 'Couldn’t update watched status. Please try again.'
+            ? problem
             : `Updated ${result.completedIds.length} of ${result.requestedIds.length} films. ${result.remainingIds.length} remain to check or retry.`,
           changedFilms,
           films.filter((film) => result.remainingIds.includes(film.id)),
         );
-      else
+      else {
+        const places = new Set(Object.values(result.shelf).map(shelfOf));
+        const outcome = change.on
+          ? `marked as ${change.mark}.`
+          : places.size === 1
+            ? `moved to ${shelfLabel([...places][0])}.`
+            : `no longer marked as ${change.mark}.`;
         notify(
-          `${single ? single.title : `${films.length} films`} ${watched ? 'marked as watched.' : 'moved to To Watch.'}`,
+          `${single ? single.title : `${films.length} films`} ${outcome}`,
           false,
           undoFor(changedFilms, []),
         );
+      }
       return result;
     } catch {
-      failed('Couldn’t update watched status. Please try again.', [], films);
+      failed(problem, [], films);
       return null;
     } finally {
-      watchMutation.current = false;
-      setWatchingMovie(null);
-      setWatchBusy(false);
+      shelfMutation.current = false;
+      setShelving(null);
       if (calendar) void loadTracked();
     }
   }
@@ -550,11 +588,11 @@ export default function AList({
     removalFocus.current = { id: next?.id || null, intent };
     restoreRemovalFocus();
   }
-  async function changeSelectionWatched() {
+  async function changeSelectionShelf(change: ShelfChange) {
     const intent = navigationIntent.current;
-    const result = await changeWatched(
+    const result = await changeShelf(
       library.filter((film) => selection.has(film.id)),
-      !watchedShelf,
+      change,
     );
     if (!result || intent !== navigationIntent.current) return;
     setSelection(new Set(result.remainingIds));
@@ -589,36 +627,33 @@ export default function AList({
   }
 
   const mutate = useCallback(
-    async (action: 'add' | 'remove', ids: string[], watchedAt?: Record<string, string | null>) => {
-      return runMutation(action, ids, watchedAt, (result) => {
+    async (action: 'add' | 'remove', ids: string[], restore?: Record<string, ShelfDates>) => {
+      return runMutation(action, ids, restore, (result) => {
         recordMembership(result.membership);
         recordDetailMembership(result.membership);
-        const restored = watchedAt
-          ? Object.fromEntries(
-              Object.entries(watchedAt).filter(([id]) => result.changedIds.includes(id)),
-            )
-          : undefined;
-        if (restored) {
-          recordCatalogueWatched(restored);
-          recordDetailWatched(restored);
+        const restored = Object.fromEntries(
+          Object.entries(restore || {}).filter(([id]) => result.changedIds.includes(id)),
+        );
+        if (restore) {
+          recordCatalogueShelf(restored);
+          recordDetailShelf(restored);
         }
         setSearchMembership((previous) => ({
           ...previous,
           ...Object.fromEntries(
             Object.entries(result.membership).map(([id, saved]) => [
               id,
-              { saved, at: Date.now(), watchedAt: saved ? restored?.[id] : null },
+              {
+                saved,
+                at: Date.now(),
+                ...(saved ? restored[id] : { watchedAt: null, downloadedAt: null }),
+              },
             ]),
           ),
         }));
         const update = (m: Movie) =>
           Object.hasOwn(result.membership, m.id)
-            ? {
-                ...m,
-                saved: result.membership[m.id],
-                watchedAt: result.membership[m.id] ? restored?.[m.id] || m.watchedAt || null : null,
-                tracked: result.membership[m.id] && !(restored?.[m.id] || m.watchedAt),
-              }
+            ? withShelf(m, result.membership[m.id], restored[m.id])
             : m;
         setCatalogue((list) => list.map(update));
         setMovie((current) => (current ? update(current) : current));
@@ -629,8 +664,8 @@ export default function AList({
       runMutation,
       recordMembership,
       recordDetailMembership,
-      recordCatalogueWatched,
-      recordDetailWatched,
+      recordCatalogueShelf,
+      recordDetailShelf,
       setCatalogue,
       setMovie,
       calendar,
@@ -656,7 +691,8 @@ export default function AList({
     const intent = navigationIntent.current;
     const snapshots = [
       ...new Map(
-        [...library, ...catalogue, ...(movie ? [movie] : [])]
+        // Later copies win: the library knows the shelf dates that Undo must restore.
+        [...catalogue, ...library, ...(movie ? [movie] : [])]
           .filter((m) => ids.includes(m.id))
           .map((m) => [m.id, m]),
       ).values(),
@@ -666,8 +702,10 @@ export default function AList({
     const completed = new Set(result.completedIds),
       changed = new Set(result.changedIds),
       removed = snapshots.filter((m) => changed.has(m.id));
-    setSelection(new Set(result.remainingIds));
-    setSelecting(result.remainingIds.length > 0);
+    if (selecting) {
+      setSelection(new Set(result.remainingIds));
+      setSelecting(result.remainingIds.length > 0);
+    }
     setMovie((current) => (current && completed.has(current.id) ? null : current));
     focusAfterLeaving(completed, intent);
     if (result.remainingIds.length) {
@@ -696,27 +734,30 @@ export default function AList({
       );
     }
   }
+  // Cards are memoized, so they get one stable handler that always runs the latest removal.
+  const latestRemove = useRef(remove);
+  useEffect(() => {
+    latestRemove.current = remove;
+  });
+  const removeCard = useCallback((film: Movie) => latestRemove.current([film.id]), []);
   async function undo() {
     const change = notice?.undo;
     if (!change || busy || !ready) return;
     setNotice(null);
-    if (change.action === 'watched') {
-      await changeWatched(change.films, !change.watched, {
-        undoing: true,
-        // Films leaving Watched return with the date they were originally watched.
-        restore: change.watched
-          ? undefined
-          : Object.fromEntries(change.films.map((film) => [film.id, film.watchedAt || null])),
-      });
+    if (change.action === 'shelf') {
+      await changeShelf(
+        change.films,
+        { ...change.change, on: !change.change.on },
+        // Films returning to a shelf keep the date they were first put there.
+        { undoing: true, restore: change.change.on ? undefined : originalDates(change.films) },
+      );
       return;
     }
     const removed = change.films;
     const result = await mutate(
       'add',
       removed.map((m) => m.id),
-      Object.fromEntries(
-        removed.filter((m) => m.watchedAt).map((m) => [m.id, m.watchedAt || null]),
-      ),
+      originalDates(removed),
     );
     if (!result) return;
     if (result.remainingIds.length) {
@@ -754,9 +795,11 @@ export default function AList({
               : JSON.stringify([
                   page.total,
                   page.watchedTotal,
+                  page.downloadedTotal,
                   library.map((film) => [
                     film.id,
                     film.watchedAt,
+                    film.downloadedAt,
                     film.releaseCheckedAt,
                     film.releases,
                   ]),
@@ -820,47 +863,35 @@ export default function AList({
           {view === 'library' && (
             <MovingTabs
               className="library-sections"
-              value={filter === 'watched' ? 'watched' : 'watchlist'}
+              value={requestedShelf}
               label="Library Sections"
             >
-              <button
-                className={filter !== 'watched' ? 'active' : ''}
-                aria-pressed={filter !== 'watched'}
-                aria-busy={changingShelf && filter !== 'watched'}
-                disabled={!ready || watchBusy}
-                onClick={() => changeLibrarySection(false)}
-              >
-                To Watch{' '}
-                <span className="count" aria-hidden="true">
-                  <span>{Math.max(0, page.total - (page.watchedTotal || 0))}</span>
-                  {changingShelf && filter !== 'watched' && (
-                    <LoaderCircle className="shelf-pending-icon spin" size={14} />
-                  )}
-                </span>
-              </button>
-              <button
-                className={filter === 'watched' ? 'active' : ''}
-                aria-pressed={filter === 'watched'}
-                aria-busy={changingShelf && filter === 'watched'}
-                disabled={!ready || watchBusy}
-                onClick={() => changeLibrarySection(true)}
-              >
-                Watched{' '}
-                <span className="count" aria-hidden="true">
-                  <span>{page.watchedTotal || 0}</span>
-                  {changingShelf && filter === 'watched' && (
-                    <LoaderCircle className="shelf-pending-icon spin" size={14} />
-                  )}
-                </span>
-              </button>
+              {shelves.map(({ id, label }) => (
+                <button
+                  key={id}
+                  className={requestedShelf === id ? 'active' : ''}
+                  aria-pressed={requestedShelf === id}
+                  aria-busy={changingShelf && requestedShelf === id}
+                  disabled={!ready || !!shelving}
+                  onClick={() => changeLibrarySection(id)}
+                >
+                  {label}{' '}
+                  <span className="count" aria-hidden="true">
+                    <span>{shelfTotals[id]}</span>
+                    {changingShelf && requestedShelf === id && (
+                      <LoaderCircle className="shelf-pending-icon spin" size={14} />
+                    )}
+                  </span>
+                </button>
+              ))}
             </MovingTabs>
           )}
           <div className="library-content">
             <CalendarSetupPrompt
-              active={calendarSetupOffered && ready && page.trackedCount > 0 && !watchedShelf}
+              active={calendarSetupOffered && ready && page.trackedCount > 0 && !archived}
               onOpen={openCalendar}
             />
-            {view === 'library' && !watchedShelf && ready && page.trackedCount > 0 && (
+            {view === 'library' && !archived && ready && page.trackedCount > 0 && (
               <LibraryWeek entries={page.weekReleases} currentDay={currentDay} onOpen={openMovie}>
                 {upcoming && (
                   <aside className="next-up">
@@ -902,9 +933,7 @@ export default function AList({
                 <div className="collection-identity">
                   <h2 id="collection-heading" tabIndex={-1}>
                     {view === 'library'
-                      ? watchedShelf
-                        ? 'Watched Films'
-                        : 'Saved Films'
+                      ? shelves.find(({ id }) => id === shelf)!.heading
                       : 'All Films'}
                     <span
                       className="heading-count"
@@ -923,14 +952,12 @@ export default function AList({
                       )}
                     </span>
                   </h2>
-                  {!watchedShelf && <span className="collection-market">US release dates</span>}
+                  {!archived && <span className="collection-market">US release dates</span>}
                 </div>
                 <span className="collection-status" role="status">
                   {(view === 'library' ? libraryLoadReason : catalogueLoadReason) === 'replace'
                     ? changingShelf
-                      ? filter === 'watched'
-                        ? 'Opening Watched…'
-                        : 'Opening To Watch…'
+                      ? `Opening ${shelfLabel(requestedShelf)}…`
                       : 'Updating films…'
                     : ''}
                 </span>
@@ -972,14 +999,14 @@ export default function AList({
                   </div>
                 </div>
               </div>
-              <div className={`toolbar ${watchedShelf ? 'watched-toolbar' : ''}`}>
-                {!watchedShelf && (
+              <div className={`toolbar ${archived ? 'archive-toolbar' : ''}`}>
+                {!archived && (
                   <MovingTabs className="filter-list" value={controlsFilter} label="Filter Films">
                     {filmFilters.map(([id, label]) => (
                       <button
                         key={id}
                         aria-label={label}
-                        disabled={watchBusy || (view === 'library' && !ready)}
+                        disabled={!!shelving || (view === 'library' && !ready)}
                         aria-pressed={controlsFilter === id}
                         className={controlsFilter === id ? 'active' : ''}
                         onClick={() => changeFilter(id)}
@@ -989,13 +1016,13 @@ export default function AList({
                     ))}
                   </MovingTabs>
                 )}
-                {!watchedShelf && (
+                {!archived && (
                   <label className="sort-control mobile-filter">
                     <span className="sr-only">Filter Films</span>
                     <select
                       aria-label="Filter Films"
                       value={controlsFilter}
-                      disabled={watchBusy || (view === 'library' && !ready)}
+                      disabled={!!shelving || (view === 'library' && !ready)}
                       onChange={(event) => changeFilter(event.target.value)}
                     >
                       {filmFilters.map(([id, label]) => (
@@ -1014,7 +1041,7 @@ export default function AList({
                     <select
                       aria-label="Sort Films"
                       value={controlsSort}
-                      disabled={watchBusy || (view === 'library' && !ready)}
+                      disabled={!!shelving || (view === 'library' && !ready)}
                       onChange={(e) => changeSort(e.target.value)}
                     >
                       <option value="release">Release Date</option>
@@ -1022,7 +1049,9 @@ export default function AList({
                       <option value="theatrical">Theatrical Date</option>
                       {view === 'library' && (
                         <option value="added">
-                          {watchedShelf ? 'Recently Watched' : 'Recently Added'}
+                          {shelf === 'watchlist'
+                            ? 'Recently Added'
+                            : `Recently ${shelfLabel(shelf)}`}
                         </option>
                       )}
                     </select>
@@ -1039,7 +1068,8 @@ export default function AList({
                       setSelection(e.target.checked ? new Set(movies.map((m) => m.id)) : new Set())
                     }
                   />
-                  Select these {movies.length} films <span>{selection.size} selected</span>
+                  {movies.length === 1 ? 'Select this film' : `Select these ${movies.length} films`}{' '}
+                  <span>{selection.size} selected</span>
                 </label>
               )}
               {collectionError && (
@@ -1084,43 +1114,49 @@ export default function AList({
                   ) : movies.length === 0 ? (
                     <div className="empty-state">
                       <h3>
-                        {watchedShelf
-                          ? 'No Watched Films Yet'
-                          : allWatched
+                        {archived
+                          ? `No ${shelfLabel(shelf)} Films Yet`
+                          : nothingToWatch
                             ? 'No Films to Watch'
                             : controlsFilter !== 'all' || page.total || view === 'discover'
                               ? 'No Films Match This Filter'
                               : 'A good film is worth keeping.'}
                       </h3>
                       <p>
-                        {watchedShelf
+                        {shelf === 'watched'
                           ? 'Mark a saved film as watched to keep it here.'
-                          : allWatched
-                            ? 'You’ve watched every film in your library. Find something new or revisit Watched.'
-                            : controlsFilter !== 'all'
-                              ? view === 'discover'
-                                ? 'Try another filter to explore more films.'
-                                : 'Try another filter to see more of your films.'
-                              : view === 'discover'
-                                ? 'Search by title to find a film.'
-                                : 'Find a film, save it here, and we’ll follow its journey home.'}
+                          : shelf === 'downloaded'
+                            ? 'Mark a saved film as downloaded to keep it here, without calendar reminders.'
+                            : nothingToWatch
+                              ? shelfTotals.downloaded
+                                ? 'Every film in your library is downloaded or watched. Pick one to play or find something new.'
+                                : 'You’ve watched every film in your library. Find something new or revisit Watched.'
+                              : controlsFilter !== 'all'
+                                ? view === 'discover'
+                                  ? 'Try another filter to explore more films.'
+                                  : 'Try another filter to see more of your films.'
+                                : view === 'discover'
+                                  ? 'Search by title to find a film.'
+                                  : 'Find a film, save it here, and we’ll follow its journey home.'}
                       </p>
                       <button
                         className="button primary"
                         onClick={() =>
-                          watchedShelf
-                            ? changeLibrarySection(false)
-                            : allWatched
-                              ? changeLibrarySection(true)
+                          archived
+                            ? changeLibrarySection('watchlist')
+                            : nothingToWatch
+                              ? changeLibrarySection(
+                                  shelfTotals.downloaded ? 'downloaded' : 'watched',
+                                )
                               : controlsFilter !== 'all'
                                 ? changeFilter('all')
                                 : document.querySelector<HTMLInputElement>('#film-search')?.focus()
                         }
                       >
-                        {watchedShelf
+                        {archived
                           ? 'Browse To Watch'
-                          : allWatched
-                            ? 'Browse Watched'
+                          : nothingToWatch
+                            ? `Browse ${shelfTotals.downloaded ? 'Downloaded' : 'Watched'}`
                             : controlsFilter !== 'all'
                               ? 'Show All Films'
                               : view === 'library' && !page.total
@@ -1145,6 +1181,7 @@ export default function AList({
                       ready={ready}
                       onOpen={openMovie}
                       onSave={save}
+                      onRemove={removeCard}
                       onToggle={toggle}
                     />
                   )}
@@ -1175,7 +1212,7 @@ export default function AList({
                 </div>
               )}
             </section>
-            {!watchedShelf && (
+            {!archived && (
               <aside className="legend">
                 <div>
                   <span className="legend-title">A Note on the Dates</span>
@@ -1213,19 +1250,43 @@ export default function AList({
           <strong>{selection.size}</strong>
           <span className="batch-count-label"> selected</span>
         </span>
+        {shelf !== 'watched' && (
+          <button
+            disabled={busy || !ready}
+            aria-busy={shelving?.mark === 'downloaded'}
+            onClick={() =>
+              void changeSelectionShelf({ mark: 'downloaded', on: shelf !== 'downloaded' })
+            }
+          >
+            {shelving?.mark === 'downloaded' ? (
+              <LoaderCircle aria-hidden="true" size={16} className="spin" />
+            ) : shelf === 'downloaded' ? (
+              <RotateCcw aria-hidden="true" size={16} />
+            ) : (
+              <Download aria-hidden="true" size={16} />
+            )}
+            <span>
+              <span className="batch-verb">{shelf === 'downloaded' ? 'Move to ' : 'Mark '}</span>
+              {shelf === 'downloaded' ? 'To Watch' : 'Downloaded'}
+            </span>
+          </button>
+        )}
         <button
           disabled={busy || !ready}
-          aria-busy={watchBusy}
-          onClick={() => void changeSelectionWatched()}
+          aria-busy={shelving?.mark === 'watched'}
+          onClick={() => void changeSelectionShelf({ mark: 'watched', on: shelf !== 'watched' })}
         >
-          {watchBusy ? (
+          {shelving?.mark === 'watched' ? (
             <LoaderCircle aria-hidden="true" size={16} className="spin" />
-          ) : watchedShelf ? (
+          ) : shelf === 'watched' ? (
             <RotateCcw aria-hidden="true" size={16} />
           ) : (
             <CircleCheck aria-hidden="true" size={16} />
           )}
-          <span>{watchBusy ? 'Updating…' : watchedShelf ? 'Mark Unwatched' : 'Mark Watched'}</span>
+          <span>
+            <span className="batch-verb">Mark </span>
+            {shelf === 'watched' ? 'Unwatched' : 'Watched'}
+          </span>
         </button>
         <button
           disabled={busy || !ready}
@@ -1285,8 +1346,8 @@ export default function AList({
               busy={busy}
               pending={pendingIds.has(movie.id)}
               saving={pendingAction === 'add' && pendingIds.has(movie.id)}
-              watching={watchBusy && watchingMovie === movie.id}
-              onWatched={() => void changeWatched([movie], !movie.watchedAt)}
+              shelving={shelving?.id === movie.id ? shelving.mark : null}
+              onShelf={(change) => void changeShelf([movie], change)}
               onSave={() => void save(movie)}
               onRemove={() => void remove([movie.id])}
             />
@@ -1306,8 +1367,8 @@ export default function AList({
             busy={busy}
             pending={pendingIds.has(movie.id)}
             saving={pendingAction === 'add' && pendingIds.has(movie.id)}
-            watching={watchBusy && watchingMovie === movie.id}
-            onWatched={() => void changeWatched([movie], !movie.watchedAt)}
+            shelving={shelving?.id === movie.id ? shelving.mark : null}
+            onShelf={(change) => void changeShelf([movie], change)}
             loading={detailBusy}
             error={saveFailure?.id === movie.id ? saveFailure.message : detailError}
             onSave={() => void save(movie)}

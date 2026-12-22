@@ -41,6 +41,12 @@ const lookupState = new Map<
   { lookupVersion: number; nextCheckAt: string; outcome?: string; failures?: number }
 >();
 const watched = new Map<string, string>();
+const downloaded = new Map<string, string>();
+const shelfColumns = [
+  ['watched_at', watched],
+  ['downloaded_at', downloaded],
+] as const;
+const onCalendar = (id: string) => saved.has(id) && !watched.has(id) && !downloaded.has(id);
 let saved = new Set<string>(),
   includeRumors = true,
   feedToken = initialToken,
@@ -64,6 +70,7 @@ function reset() {
   refreshAfter.clear();
   lookupState.clear();
   watched.clear();
+  downloaded.clear();
   for (const m of films) {
     m.releaseCheckedAt = new Date().toISOString();
     refreshAfter.set(m.id, '2099-01-01T00:00:00Z');
@@ -73,8 +80,9 @@ reset();
 const membership = (m: Movie) => ({
   ...m,
   saved: saved.has(m.id),
-  tracked: saved.has(m.id) && !watched.has(m.id),
+  tracked: onCalendar(m.id),
   watchedAt: saved.has(m.id) ? watched.get(m.id) || null : null,
+  downloadedAt: saved.has(m.id) ? downloaded.get(m.id) || null : null,
   addedAt: '2026-10-26T00:00:00Z',
 });
 const account = () => ({ id: user.id, feed_token: feedToken, include_rumors: includeRumors });
@@ -85,15 +93,16 @@ function page(args: Record<string, unknown>) {
     filter = String(args.p_filter || 'all'),
     offset = Number(args.p_offset || 0),
     limit = Number(args.p_limit || 25),
-    active = all.filter((m) => !m.watchedAt),
+    active = all.filter((m) => m.tracked),
+    arrived = filter === 'watched' ? 'watchedAt' : 'downloadedAt',
     filtered =
-      filter === 'watched'
+      filter === 'watched' || filter === 'downloaded'
         ? all
-            .filter((m) => m.watchedAt)
+            .filter((m) => m[arrived] && (filter === 'watched' || !m.watchedAt))
             .sort((a, b) =>
               sort === 'title'
                 ? a.title.localeCompare(b.title)
-                : (b.watchedAt || '').localeCompare(a.watchedAt || '') ||
+                : (b[arrived] || '').localeCompare(a[arrived] || '') ||
                   a.title.localeCompare(b.title),
             )
         : discoverMovies(active, filter, sort, today);
@@ -126,7 +135,8 @@ function page(args: Record<string, unknown>) {
       : filtered.slice(offset, offset + limit),
     total: Number(flags.renderCount) || all.length,
     filteredTotal: Number(flags.renderCount) || filtered.length,
-    watchedTotal: all.length - active.length,
+    watchedTotal: all.filter((m) => m.watchedAt).length,
+    downloadedTotal: all.filter((m) => m.downloadedAt && !m.watchedAt).length,
     trackedCount: active.length,
     knownCount: active.length,
     listedEvents: active.flatMap((m) => calendarReleaseGroups(m, false)).length,
@@ -308,6 +318,7 @@ export const server = createServer(async (req, res) => {
             flags.revision || 0,
             [...saved].sort(),
             [...watched].sort(),
+            [...downloaded].sort(),
             includeRumors,
           ]),
         )
@@ -322,7 +333,9 @@ export const server = createServer(async (req, res) => {
       !deleted && args.p_token === feedToken
         ? {
             revision:
-              String(saved.size) + String(includeRumors) + JSON.stringify([...watched].sort()),
+              String(saved.size) +
+              String(includeRumors) +
+              JSON.stringify([[...watched].sort(), [...downloaded].sort()]),
             sourcesVersion: 'fixture',
             modifiedAt: new Date().toISOString(),
             includeRumors,
@@ -332,7 +345,7 @@ export const server = createServer(async (req, res) => {
   if (name === 'a_list_calendar_feed')
     return json(
       !deleted && args.p_token === feedToken
-        ? { movies: films.filter((m) => saved.has(m.id) && !watched.has(m.id)), includeRumors }
+        ? { movies: films.filter((m) => onCalendar(m.id)), includeRumors }
         : null,
     );
   if (name === 'a_list_export_library')
@@ -459,28 +472,29 @@ export const server = createServer(async (req, res) => {
   }
   if (name === 'a_list_library') {
     if (req.method === 'POST')
-      for (const row of body as { movie_id: string; watched_at?: string | null }[]) {
-        saved.add(row.movie_id);
-        if (Object.hasOwn(row, 'watched_at')) {
-          if (row.watched_at) watched.set(row.movie_id, row.watched_at);
-          else watched.delete(row.movie_id);
-        }
+      for (const row of body as Record<string, string | null>[]) {
+        const id = row.movie_id!;
+        saved.add(id);
+        for (const [column, dates] of shelfColumns)
+          if (Object.hasOwn(row, column)) {
+            if (row[column]) dates.set(id, row[column]);
+            else dates.delete(id);
+          }
       }
-    if (req.method === 'PATCH' && Object.hasOwn(args, 'watched_at')) {
-      for (const item of ids)
-        if (saved.has(item)) {
-          if (
-            args.watched_at &&
-            !(url.searchParams.get('watched_at') === 'is.null' && watched.has(item))
-          )
-            watched.set(item, String(args.watched_at));
-          else if (!args.watched_at) watched.delete(item);
-        }
-    }
+    if (req.method === 'PATCH')
+      for (const [column, dates] of shelfColumns)
+        if (Object.hasOwn(args, column))
+          for (const item of ids)
+            if (saved.has(item)) {
+              if (!args[column]) dates.delete(item);
+              else if (!(url.searchParams.get(column) === 'is.null' && dates.has(item)))
+                dates.set(item, String(args[column]));
+            }
     if (req.method === 'DELETE')
       for (const item of ids) {
         saved.delete(item);
         watched.delete(item);
+        downloaded.delete(item);
       }
     return json(
       req.method === 'GET'
@@ -488,8 +502,9 @@ export const server = createServer(async (req, res) => {
             .filter((m) => saved.has(m.id) && ids.includes(m.id))
             .map((m) => ({
               movie_id: m.id,
-              tracked: !watched.has(m.id),
+              tracked: onCalendar(m.id),
               watched_at: watched.get(m.id) || null,
+              downloaded_at: downloaded.get(m.id) || null,
               added_at: '2026-10-26T00:00:00Z',
             }))
         : null,

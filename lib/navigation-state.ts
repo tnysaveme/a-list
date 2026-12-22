@@ -20,7 +20,7 @@ export function readNavigation(
       'available',
       'unknown',
       'rumored',
-      ...(section === 'library' ? ['watched'] : []),
+      ...(section === 'library' ? ['downloaded', 'watched'] : []),
     ].includes(filter)
       ? filter
       : 'all',

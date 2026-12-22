@@ -43,6 +43,8 @@ export type Movie = {
   addedAt?: string;
   /** Personal library state; excluded from the release calendar when set. */
   watchedAt?: string | null;
+  /** Personal library state; a downloaded film no longer needs release reminders. */
+  downloadedAt?: string | null;
   tracked?: boolean;
   saved?: boolean;
   discoveredFrom?: 'When To Stream';

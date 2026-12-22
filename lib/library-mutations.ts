@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { checked } from './db-result';
+import type { LibraryState, Stamps } from './library-shelf';
 
 export class MovieOnlyError extends Error {
   constructor() {
@@ -8,23 +9,35 @@ export class MovieOnlyError extends Error {
   }
 }
 
+/** Undo only: original dates to put back with a restored film. */
+export type RestoredDates = { watchedAt?: Stamps; downloadedAt?: Stamps };
+const marks = {
+  watch: ['watched_at', true],
+  unwatch: ['watched_at', false],
+  download: ['downloaded_at', true],
+  undownload: ['downloaded_at', false],
+} as const;
+export const isShelfAction = (action: string): action is keyof typeof marks =>
+  Object.hasOwn(marks, action);
+
 export async function writeLibrary(
   db: SupabaseClient,
   userId: string,
   action: string,
   ids: string[],
-  restored?: Record<string, string | null>,
+  restored: RestoredDates = {},
 ) {
   if (action === 'remove') {
     checked(await db.from('a_list_library').delete().eq('user_id', userId).in('movie_id', ids));
-  } else if (action === 'watch' || action === 'unwatch') {
+  } else if (isShelfAction(action)) {
+    const [column, on] = marks[action];
     let update = db
       .from('a_list_library')
-      .update({ watched_at: action === 'watch' ? new Date().toISOString() : null })
+      .update({ [column]: on ? new Date().toISOString() : null })
       .eq('user_id', userId)
       .in('movie_id', ids);
-    // Retrying a confirmed/lost response must preserve the first watched timestamp.
-    if (action === 'watch') update = update.is('watched_at', null);
+    // Retrying a confirmed/lost response must preserve the first timestamp.
+    if (on) update = update.is(column, null);
     checked(await update);
   } else if (action === 'add' || action === 'track') {
     const rows = checked(await db.from('a_list_movies').select('id,movie').in('id', ids)) || [];
@@ -49,7 +62,12 @@ export async function writeLibrary(
             movie_id: r.id,
             movie: r.movie,
             tracked: true,
-            ...(restored && Object.hasOwn(restored, r.id) ? { watched_at: restored[r.id] } : {}),
+            ...(restored.watchedAt && Object.hasOwn(restored.watchedAt, r.id)
+              ? { watched_at: restored.watchedAt[r.id] }
+              : {}),
+            ...(restored.downloadedAt && Object.hasOwn(restored.downloadedAt, r.id)
+              ? { downloaded_at: restored.downloadedAt[r.id] }
+              : {}),
           })),
           { onConflict: 'user_id,movie_id' },
         ),
@@ -58,19 +76,25 @@ export async function writeLibrary(
   } else throw new Error('Unknown library action');
 }
 
-export async function readLibraryState(db: SupabaseClient, userId: string, ids: string[]) {
+export async function readLibraryState(
+  db: SupabaseClient,
+  userId: string,
+  ids: string[],
+): Promise<LibraryState> {
   const rows =
     checked(
       await db
         .from('a_list_library')
-        .select('movie_id,watched_at')
+        .select('movie_id,watched_at,downloaded_at')
         .eq('user_id', userId)
         .in('movie_id', ids),
     ) || [];
-  const saved = new Set(rows.map((row) => row.movie_id));
-  const watched = new Map(rows.map((row) => [row.movie_id, row.watched_at as string | null]));
+  const saved = new Map(rows.map((row) => [row.movie_id, row]));
+  const stamps = (column: 'watched_at' | 'downloaded_at'): Stamps =>
+    Object.fromEntries(ids.map((id) => [id, saved.get(id)?.[column] || null]));
   return {
     membership: Object.fromEntries(ids.map((id) => [id, saved.has(id)])),
-    watched: Object.fromEntries(ids.map((id) => [id, watched.get(id) || null])),
+    watched: stamps('watched_at'),
+    downloaded: stamps('downloaded_at'),
   };
 }

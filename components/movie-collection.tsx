@@ -1,12 +1,13 @@
 'use client';
-import { memo } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { MembershipIcon } from './membership-icon';
-import { CalendarDays, CircleCheck } from 'lucide-react';
+import { CalendarDays, CircleCheck, Download } from 'lucide-react';
 import type { Movie } from '../lib/model';
 import { releaseForView } from '../lib/catalogue-view';
 import { releaseLabels } from '../lib/release-labels';
 import { MovieCardPoster } from './movie-card-poster';
 import { mediumDate, shortDateInYear } from '../lib/date-format';
+import { shelfForFilter, shelfOf } from '../lib/library-shelf';
 
 type Props = {
   movies: Movie[];
@@ -23,6 +24,7 @@ type Props = {
   ready: boolean;
   onOpen: (movie: Movie) => void;
   onSave: (movie: Movie) => Promise<void>;
+  onRemove: (movie: Movie) => Promise<void>;
   onToggle: (id: string) => void;
 };
 
@@ -45,23 +47,35 @@ const MovieInfo = memo(function MovieInfo({
   onToggle: Props['onToggle'];
 }) {
   const release = releaseForView(movie, filter, currentDay);
+  const shelf = shelfOf(movie);
+  const shelvedAt = shelf === 'watched' ? movie.watchedAt : movie.downloadedAt;
+  // The Downloaded and Watched shelves show when a film arrived there, not its release.
+  const archived = shelfForFilter(filter) !== 'watchlist';
   return (
     <div className="movie-info">
       <h3>{movie.title}</h3>
       <div className="movie-meta">
         {movie.year && <span>{movie.year}</span>}
-        {movie.watchedAt && (
-          <span className="movie-watched">
-            <CircleCheck size={12} aria-hidden="true" /> Watched
-            {filter === 'watched' && (
+        {shelvedAt && (
+          <span className="movie-shelf">
+            {shelf === 'watched' ? (
+              <CircleCheck size={12} aria-hidden="true" />
+            ) : (
+              <Download size={12} aria-hidden="true" />
+            )}{' '}
+            {shelf === 'watched' ? 'Watched' : 'Downloaded'}
+            {archived && (
               <>
                 {' '}
-                · <time dateTime={movie.watchedAt}>{mediumDate(movie.watchedAt)}</time>
+                ·{' '}
+                <time dateTime={shelvedAt}>
+                  {currentDay ? shortDateInYear(shelvedAt, currentDay) : mediumDate(shelvedAt)}
+                </time>
               </>
             )}
           </span>
         )}
-        {filter !== 'watched' && (
+        {!archived && (
           <span className={`release-line ${release?.confidence || 'unknown'}`}>
             {release ? (
               <>
@@ -108,6 +122,7 @@ type CardProps = Pick<
   | 'ready'
   | 'onOpen'
   | 'onSave'
+  | 'onRemove'
   | 'onToggle'
 > & {
   movie: Movie;
@@ -138,9 +153,20 @@ const MovieCard = memo(function MovieCard({
   ready,
   onOpen,
   onSave,
+  onRemove,
   onToggle,
 }: CardProps) {
   const release = releaseForView(m, filter, currentDay);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  const unavailable = busy || !ready;
+  useEffect(() => {
+    // Browsers drop focus from a disabled button; return it so add and remove can be repeated.
+    if (unavailable || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    if (document.activeElement === document.body)
+      saveButton.current?.focus({ preventScroll: true });
+  }, [unavailable]);
   return (
     <article data-movie-id={m.id} className={`movie-card ${selected ? 'is-selected' : ''}`}>
       <MovieCardPoster
@@ -159,7 +185,17 @@ const MovieCard = memo(function MovieCard({
         preview={
           <>
             <p className="film-preview-meta">
-              {[m.year, m.rating, m.watchedAt ? 'Watched' : saved ? 'In Your Library' : null]
+              {[
+                m.year,
+                m.rating,
+                m.watchedAt
+                  ? 'Watched'
+                  : m.downloadedAt
+                    ? 'Downloaded'
+                    : saved
+                      ? 'In Your Library'
+                      : null,
+              ]
                 .filter(Boolean)
                 .join(' · ')}
             </p>
@@ -193,8 +229,9 @@ const MovieCard = memo(function MovieCard({
           />
         </label>
         <button
+          ref={saveButton}
           hidden={selecting}
-          disabled={busy || !ready}
+          disabled={unavailable}
           aria-busy={pending}
           className={`save-button ${saved ? 'is-saved' : ''}`}
           aria-label={
@@ -203,11 +240,21 @@ const MovieCard = memo(function MovieCard({
               : !membershipKnown
                 ? `Check saved state for ${m.title}`
                 : saved
-                  ? `${m.title} is saved`
+                  ? `Remove ${m.title} from your library`
                   : `Save ${m.title}`
           }
-          aria-pressed={membershipKnown ? saved : undefined}
-          onClick={() => (saved || !membershipKnown ? onOpen(m) : onSave(m))}
+          title={
+            pending || !membershipKnown
+              ? undefined
+              : saved
+                ? 'Remove from Library'
+                : 'Save to Library'
+          }
+          onClick={() => {
+            if (!membershipKnown) return onOpen(m);
+            restoreFocus.current = true;
+            void (saved ? onRemove(m) : onSave(m));
+          }}
         >
           <MembershipIcon
             saved={saved}

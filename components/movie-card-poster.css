@@ -51,9 +51,12 @@
   opacity: 0;
   transition: opacity var(--dur-short) var(--ease-out);
 }
-.movie-card-poster .poster-button:focus-visible,
-.movie-card-poster.is-focus .poster-button,
 .movie-card-poster .poster-button[aria-pressed='true'] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: var(--space-2xs);
+}
+.movie-card-poster .poster-button:focus-visible,
+.movie-card-poster.is-focus .poster-button {
   outline: 2px solid var(--color-focus);
   outline-offset: var(--space-2xs);
 }

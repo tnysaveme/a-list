@@ -428,17 +428,37 @@ a svg {
 .library-sections[data-indicator-ready] > button.active {
   background: none;
 }
-.toolbar.watched-toolbar {
+@media (min-width: 40rem) {
+  /* Without filters, the lone sort control joins the heading row. */
+  .collection:has(> .archive-toolbar) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-sm);
+  }
+  .collection:has(> .archive-toolbar) > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .collection:has(> .archive-toolbar) > .section-heading {
+    flex: 1 1 0;
+    margin-bottom: var(--space-md);
+  }
+  .collection > .toolbar.archive-toolbar {
+    flex: 0 0 auto;
+  }
+}
+.toolbar.archive-toolbar {
   grid-template-columns: minmax(0, 1fr);
 }
-.watched-toolbar .sort-layout {
+.archive-toolbar .sort-layout {
   margin-inline-start: auto;
   width: min(100%, 220px);
 }
-.watched-toolbar .sort-control {
+.archive-toolbar .sort-control {
   flex: 1 1 auto;
 }
-.movie-watched {
+.movie-shelf {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
@@ -994,10 +1014,6 @@ input[type='checkbox'] {
   height: var(--space-compact);
   cursor: pointer;
 }
-.is-selected .poster-wrap {
-  outline: 2px solid var(--color-ink);
-  outline-offset: var(--space-2xs);
-}
 .batch-bar {
   position: fixed;
   bottom: max(var(--space-lg), env(safe-area-inset-bottom));
@@ -1053,6 +1069,10 @@ input[type='checkbox'] {
   color: var(--color-ink);
   font-size: var(--text-sm);
   box-shadow: 0 8px 32px var(--color-shadow);
+}
+/* Feedback stays above the selection actions instead of covering them. */
+body:has(.batch-bar[data-state='open']) .toast {
+  bottom: calc(max(var(--space-lg), env(safe-area-inset-bottom)) + 5rem);
 }
 .toast > span {
   min-width: 0;
@@ -1754,11 +1774,11 @@ input[type='checkbox'] {
     grid-column: 1;
     grid-row: 2;
   }
-  .movie-list .movie-meta > .movie-watched {
+  .movie-list .movie-meta > .movie-shelf {
     grid-row: 3;
   }
   .movie-list .movie-meta > .release-line,
-  .movie-list .movie-meta:not(:has(.release-line)) > .movie-watched {
+  .movie-list .movie-meta:not(:has(.release-line)) > .movie-shelf {
     grid-column: 2;
     grid-row: 1 / -1;
   }
@@ -1791,26 +1811,56 @@ input[type='checkbox'] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 29.99rem) {
+@media (max-width: 39.99rem) {
+  /* Same icon-over-label actions as the film sheet; the verb stays for screen readers. */
   .batch-bar {
     flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-xs);
-    font-size: var(--text-xs);
-    padding-inline: var(--space-sm);
+    justify-content: space-between;
+    gap: var(--space-2xs);
+    width: calc(100% - var(--space-xl));
+    max-width: 26rem;
+    padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
   }
   .batch-bar > span {
-    gap: var(--space-2xs);
+    display: grid;
+    gap: 0;
     font-size: var(--text-xs);
+    line-height: 1.35;
   }
   .batch-bar > span > svg {
     display: none;
   }
+  .batch-bar > span > strong {
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+  }
   .batch-bar > button {
+    flex-direction: column;
     flex-shrink: 0;
+    gap: var(--space-2xs);
     font-size: var(--text-xs);
-    padding-inline: var(--space-2xs);
+    line-height: 1.35;
+    padding: var(--space-2xs) var(--space-xs);
     white-space: nowrap;
+  }
+  .batch-verb {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 29.99rem) {
+  .batch-bar {
+    padding-inline: var(--space-sm) var(--space-2xs);
+  }
+  .batch-bar > button {
+    padding-inline: var(--space-2xs);
+  }
+  .library-sections > button {
+    gap: var(--space-2xs);
+    padding-inline: var(--space-2xs);
   }
   .subscribe-button {
     font-size: var(--text-xs);
@@ -1823,13 +1873,25 @@ input[type='checkbox'] {
     padding-inline: var(--space-xs);
   }
 }
-/* Keep the count, two labelled actions and close on one row at normal text sizes. */
-@media (max-width: 26.99rem) {
-  .batch-bar > button:not(:last-child) > svg {
-    display: none;
-  }
-}
+/* Keep the count, three labelled actions and close on one row at normal text sizes. */
 @media (max-width: 23.99rem) {
+  /* Counts sit under the labels here, so three-digit totals still fit on one row. */
+  .library-sections > button {
+    flex-direction: column;
+    gap: 0;
+    padding: var(--space-2xs);
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
+  .batch-bar {
+    gap: 0;
+    width: calc(100% - var(--space-md));
+    max-width: none;
+    padding-inline: var(--space-sm) 0;
+  }
+  .batch-bar > button {
+    padding-inline: var(--space-2xs);
+  }
   .batch-bar .batch-count-label {
     position: absolute;
     width: 1px;
@@ -2535,6 +2597,18 @@ html[data-motion-input='keyboard'] .dialog::backdrop {
     font-size: var(--text-xs);
     line-height: 1.35;
   }
+  /* A saved film has up to three actions: icons sit over one-word labels so none wrap. */
+  .dialog-mobile-actions > .film-library-actions[data-compact] {
+    flex-wrap: nowrap;
+    gap: var(--space-2xs);
+  }
+  .dialog-mobile-actions > .film-library-actions[data-compact] .film-control {
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    padding-inline: var(--space-2xs);
+    background: none;
+  }
   .dialog-mobile-actions:has(.film-library-actions) {
     gap: var(--space-xs);
   }
@@ -2543,7 +2617,28 @@ html[data-motion-input='keyboard'] .dialog::backdrop {
     padding-inline: var(--space-xs);
   }
 }
+@media (max-width: 21.99rem) {
+  /* The smallest phones keep the whole heading on one line; the button keeps its name. */
+  .collection:has(> .archive-toolbar) .selection-button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 @media (max-width: 39.99rem) {
+  /* Three shelves share the row evenly and only wrap when text is enlarged. */
+  .library-sections {
+    display: flex;
+  }
+  .library-sections > button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .archive-toolbar .sort-layout {
+    width: 100%;
+  }
   .selection-button {
     width: auto;
     padding-inline: var(--space-sm);

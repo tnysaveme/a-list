@@ -884,7 +884,6 @@ test('save feedback precedes confirmation and does not wait for listing reconcil
     await save.click();
     const cardSave = page.locator('[data-movie-id="1"] .save-button');
     await expect(cardSave).toHaveAttribute('aria-busy', 'true');
-    await expect(cardSave).toHaveAttribute('aria-pressed', 'true');
     await expect(cardSave.locator('.membership-icon')).toHaveAttribute('data-membership', 'saved');
     await expect(cardSave).toHaveAccessibleName('Saving Fixture Film 00…');
     const latency = await page.evaluate(
@@ -897,8 +896,8 @@ test('save feedback precedes confirmation and does not wait for listing reconcil
     });
     expect(latency).toBeLessThan(200);
     releaseMembership();
-    await expect(cardSave).toHaveAttribute('aria-pressed', 'true');
     await expect(cardSave).toHaveAttribute('aria-busy', 'false');
+    await expect(cardSave).toHaveAccessibleName('Remove Fixture Film 00 from your library');
   } finally {
     releaseMembership();
     releaseListing();
@@ -1473,7 +1472,7 @@ test('catalogue fallback preserves confirmed membership changes in a library lar
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
-  await page.getByRole('button', { name: 'Fixture Film 00 is saved', exact: true }).click();
+  await page.getByRole('button', { name: 'View Fixture Film 00', exact: true }).click();
   await page.getByRole('button', { name: /Remove from Library/ }).click();
   await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
   // Exercise browser recovery even when the server's last-good catalogue cache could mask
@@ -1657,10 +1656,10 @@ test('section navigation animates content and the active tab, and rapid reversal
     }
   });
   await page.screenshot({ path: 'outputs/review/section-transition-desktop.png' });
-  await page.getByRole('button', { name: /library/i }).click();
+  await page.getByRole('button', { name: /^my library/i }).click();
   await discover.click();
   await expect(discover).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: /library/i })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: /^my library/i })).toHaveAttribute(
     'aria-pressed',
     'false',
   );
@@ -1761,7 +1760,7 @@ test('reduced motion fades sections while keyboard navigation stays immediate', 
       frames.every((frame) => !frame.transform || frame.transform === 'none'),
     ),
   ).toBe(true);
-  const library = page.getByRole('button', { name: /library/i });
+  const library = page.getByRole('button', { name: /^my library/i });
   await library.focus();
   await library.press('Enter');
   await expect(library).toHaveAttribute('aria-pressed', 'true');
@@ -1786,7 +1785,7 @@ test('section switching still animates when native view transitions are unavaila
   await expect
     .poll(() => page.locator('.section-content').evaluate((el) => el.getAnimations().length))
     .toBe(1);
-  await page.getByRole('button', { name: /library/i }).click();
+  await page.getByRole('button', { name: /^my library/i }).click();
   await expect(page.getByRole('heading', { name: 'Your Library', exact: true })).toBeVisible();
 });
 
@@ -1819,7 +1818,7 @@ test('section and layout transitions keep mobile and tablet controls aligned in 
         'true',
       );
       await page.screenshot({ path: `outputs/review/section-list-${width}-${colorScheme}.png` });
-      await page.getByRole('button', { name: /library/i }).click();
+      await page.getByRole('button', { name: /^my library/i }).click();
       await expect(page.getByRole('heading', { name: 'Your Library', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Grid View', exact: true }).click();
       await expect(page.locator('.movie-grid')).not.toHaveAttribute(
@@ -1907,7 +1906,7 @@ test('a fallback initialization response cannot override explicit Discover navig
   const initialized = page.waitForResponse('**/api/init');
   release();
   await initialized;
-  await expect(page.getByRole('button', { name: /library/i })).toHaveText(/27/);
+  await expect(page.getByRole('button', { name: /^my library/i })).toHaveText(/27/);
   await expect(page.getByRole('heading', { name: 'Discover', exact: true })).toBeVisible();
 });
 
@@ -1954,12 +1953,12 @@ test('current-tab clicks and a recent section round trip reuse retained library 
     if (/\/api\/(library|catalogue)\?/.test(request.url()))
       calls.push(new URL(request.url()).pathname);
   });
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /library/i }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /^my library/i }).click();
   expect(calls).toEqual([]);
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
   await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByRole('heading', { name: 'Discover', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /library/i }).click();
+  await page.getByRole('button', { name: /^my library/i }).click();
   await expect(page.getByRole('heading', { name: 'Your Library', exact: true })).toBeVisible();
   expect(calls).toEqual(['/api/catalogue']);
 });
@@ -2107,9 +2106,11 @@ test('saving draws the check immediately and rejected saves restore the add stat
   await page.getByRole('option', { name: /Fixture Film 29/ }).click();
   await page.addStyleTag({ content: ':root { --dur-medium: 1200ms; }' });
   let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const hold = () =>
+    new Promise<void>((resolve) => {
+      release = resolve;
+    });
+  let gate = hold();
   let fail = true;
   await page.route('**/api/library', async (route) => {
     await gate;
@@ -2136,8 +2137,8 @@ test('saving draws the check immediately and rejected saves restore the add stat
     page.getByRole('dialog').getByText('Fixture save failed', { exact: true }),
   ).toBeVisible();
   fail = false;
+  gate = hold();
   await page.getByRole('button', { name: 'Save to Library', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Remove from Library/ })).toBeEnabled();
   const check = page.locator('.film-control .membership-check path');
   await expect
     .poll(() =>
@@ -2159,6 +2160,8 @@ test('saving draws the check immediately and rejected saves restore the add stat
     }
   });
   await page.screenshot({ path: 'outputs/review/membership-save-confirmation.png' });
+  release();
+  await expect(page.getByRole('button', { name: 'Remove from Library' })).toBeEnabled();
 });
 
 test('confirmed removal moves neighbors and Undo reverses an unfinished exit without duplicate interactive cards', async ({
@@ -2730,8 +2733,9 @@ for (const [layout, width] of [
     await expect(page.locator('.movie-card')).toHaveCount(25);
     await page.getByRole('button', { name: 'More Films', exact: true }).click();
     const card = page.locator('.movie-card[data-movie-id="26"]');
-    await card.getByRole('button', { name: 'Fixture Film 25 is saved', exact: true }).click();
-    await page.getByRole('button', { name: /Remove from Library/ }).click();
+    await card
+      .getByRole('button', { name: 'Remove Fixture Film 25 from your library', exact: true })
+      .click();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     const toast = page
       .getByRole('status')
@@ -2743,7 +2747,7 @@ for (const [layout, width] of [
     await page.screenshot({ path: `outputs/review/discover-removal-${layout}.png` });
     await toast.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(
-      card.getByRole('button', { name: 'Fixture Film 25 is saved', exact: true }),
+      card.getByRole('button', { name: 'Remove Fixture Film 25 from your library', exact: true }),
     ).toBeEnabled();
     expect(
       (await (await page.request.get('/api/library/membership?ids=26')).json()).membership['26'],
@@ -2758,7 +2762,7 @@ for (const section of ['discover', 'library'] as const) {
     await page.goto(`/?section=${section}`);
     await page
       .getByRole('button', {
-        name: section === 'discover' ? 'Fixture Film 00 is saved' : 'View Fixture Film 00',
+        name: 'View Fixture Film 00',
         exact: true,
       })
       .click();
@@ -2797,7 +2801,7 @@ test('a rejected Discover removal shows the error inside the still-open dialog',
   page,
 }) => {
   await page.goto('/?section=discover');
-  await page.getByRole('button', { name: 'Fixture Film 00 is saved', exact: true }).click();
+  await page.getByRole('button', { name: 'View Fixture Film 00', exact: true }).click();
   await page.route('**/api/library', (route) =>
     route.fulfill({
       status: 503,

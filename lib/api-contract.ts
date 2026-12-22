@@ -2,6 +2,7 @@ import type { ReleaseHistoryEntry } from './release-history';
 import type { Movie } from './model';
 import type { CataloguePage } from './catalogue-view';
 import type { LibraryPage } from './pagination';
+import type { LibraryState } from './library-shelf';
 export type LibraryInit = LibraryPage & {
   feedPath: string;
   feedPublic: boolean;
@@ -25,16 +26,17 @@ export type GetResponse<P extends GetPath> = P extends 'revision'
       : P extends `catalogue${string}`
         ? CataloguePage
         : P extends `library/membership?${string}`
-          ? { membership: Record<string, boolean>; watched: Record<string, string | null> }
+          ? LibraryState
           : P extends `search?${string}`
             ? { movies: Movie[] }
             : LibraryPage;
 export type PostRequests = {
   init: Record<string, never>;
   library: {
-    action: 'add' | 'remove' | 'track' | 'watch' | 'unwatch';
+    action: 'add' | 'remove' | 'track' | 'watch' | 'unwatch' | 'download' | 'undownload';
     ids: string[];
     watchedAt?: Record<string, string | null>;
+    downloadedAt?: Record<string, string | null>;
   };
   settings: { includeRumors: boolean };
   'account/reset-calendar': { confirmation: 'RESET' };
@@ -42,11 +44,7 @@ export type PostRequests = {
 };
 export type PostResponses = {
   init: LibraryInit;
-  library: {
-    ok: true;
-    watched?: Record<string, string | null>;
-    membership?: Record<string, boolean>;
-  };
+  library: { ok: true } & Partial<LibraryState>;
   settings: { ok: true };
   'account/reset-calendar': { feedPath: string };
   'account/delete': { deleted: true };

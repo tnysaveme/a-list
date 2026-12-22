@@ -367,8 +367,10 @@ test('Calendar explains watched exclusions and counts only films in the feed', a
   await page.getByRole('button', { name: 'Calendar Settings', exact: true }).click();
   const calendar = page.getByRole('dialog', { name: 'Your Movie Calendar' });
   await expect(calendar.locator('.calendar-summary')).toContainText('0films in your feed');
-  await expect(calendar).toContainText('Mark a film as unwatched');
-  await expect(calendar.locator('.calendar-intro')).toContainText('Watched films are excluded');
+  await expect(calendar).toContainText('Move a film back to To Watch');
+  await expect(calendar.locator('.calendar-intro')).toContainText(
+    'Downloaded and Watched films are excluded',
+  );
   await expect(calendar.getByRole('button', { name: 'Download .ics' })).toBeDisabled();
 });
 
@@ -387,6 +389,7 @@ test('enlarged text keeps navigation, search and dialog actions reachable on nar
       page.getByRole('button', { name: 'Open A-List menu', exact: true }),
       page.getByRole('button', { name: 'Discover', exact: true }),
       page.getByRole('button', { name: 'To Watch', exact: true }),
+      page.getByRole('button', { name: 'Downloaded', exact: true }),
       page.getByRole('button', { name: 'Watched', exact: true }),
     ]) {
       const box = await control.boundingBox();

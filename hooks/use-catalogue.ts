@@ -12,6 +12,7 @@ import { cataloguePage, type CatalogueOptions, type CataloguePage } from '../lib
 import { getApi } from '../lib/client-api';
 import { CatalogueMemory } from '../lib/catalogue-memory';
 import type { Movie } from '../lib/model';
+import type { ShelfDates } from '../lib/library-shelf';
 import { refreshLoadedPages } from '../lib/collection-pages';
 import { useCollectionAnchor } from './use-collection-anchor';
 
@@ -58,10 +59,10 @@ export function useCatalogue(
     },
     [memory],
   );
-  const recordWatched = useCallback(
-    (values: Record<string, string | null>) => {
+  const recordShelf = useCallback(
+    (values: Record<string, ShelfDates>) => {
       freshAt.current = 0;
-      memory.recordWatched(values);
+      memory.recordShelf(values);
     },
     [memory],
   );
@@ -205,7 +206,7 @@ export function useCatalogue(
     load,
     refresh,
     recordMembership,
-    recordWatched,
+    recordShelf,
     rememberMovie,
   };
 }

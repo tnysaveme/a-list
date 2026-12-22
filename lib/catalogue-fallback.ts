@@ -6,7 +6,13 @@ export function fallbackMovies(snapshot: Movie[], known: ReadonlyMap<string, Mov
     const recent = known.get(movie.id);
     return recent
       ? { ...recent }
-      : { ...movie, saved: undefined, tracked: undefined, watchedAt: undefined };
+      : {
+          ...movie,
+          saved: undefined,
+          tracked: undefined,
+          watchedAt: undefined,
+          downloadedAt: undefined,
+        };
   });
 }
 export function catalogueFreshness(page: {

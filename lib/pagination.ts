@@ -3,6 +3,8 @@ export type LibraryPage = {
   movies: Movie[];
   total: number;
   watchedTotal?: number;
+  /** Downloaded films that have not been watched yet. */
+  downloadedTotal?: number;
   filteredTotal: number;
   trackedCount: number;
   knownCount: number;
@@ -22,7 +24,7 @@ export function pageOptions(url: URL) {
     offset = Number(raw);
   if (
     !['release', 'title', 'added', 'theatrical'].includes(sort) ||
-    !['all', 'soon', 'available', 'unknown', 'rumored', 'watched'].includes(filter) ||
+    !['all', 'soon', 'available', 'unknown', 'rumored', 'downloaded', 'watched'].includes(filter) ||
     !/^\d+$/.test(raw) ||
     !Number.isSafeInteger(offset) ||
     offset > 100000

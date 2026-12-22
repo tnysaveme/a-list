@@ -108,7 +108,9 @@ export function MovieSearch({
                     ? 'Saving to your library'
                     : movie.watchedAt
                       ? 'Watched · saved to your library'
-                      : 'Saved to your library'}
+                      : movie.downloadedAt
+                        ? 'Downloaded · saved to your library'
+                        : 'Saved to your library'}
                 </span>
               )}
             </span>

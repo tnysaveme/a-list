@@ -34,7 +34,9 @@ function render() {
     add(
       card,
       'p',
-      [movie.year, movie.watchedAt ? 'Watched' : 'To Watch'].filter(Boolean).join(' · '),
+      [movie.year, movie.watchedAt ? 'Watched' : movie.downloadedAt ? 'Downloaded' : 'To Watch']
+        .filter(Boolean)
+        .join(' · '),
     );
     if (!movie.releases.length) add(card, 'p', 'TBA');
     for (const release of movie.releases) {

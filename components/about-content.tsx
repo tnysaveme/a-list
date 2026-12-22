@@ -60,12 +60,12 @@ export function AboutContent({ onClose }: { onClose: () => void }) {
       <h3>A Calendar That Follows Along</h3>
       <p>
         Films in To Watch add their sourced dates to your private calendar feed. Marking a film
-        watched keeps it in your library and removes its calendar events. Mark it as unwatched to
-        restore them. Open Calendar Settings and subscribe once to see them in your calendar app.
-        Source checks run in the background; your calendar app decides when to fetch the latest
-        dates. Films without dates stay in your library and appear in the feed when a date is found.
-        You can include or exclude unconfirmed dates; days with only unconfirmed releases are marked
-        tentative.
+        downloaded or watched keeps it in your library and removes its calendar events. Move it back
+        to To Watch to restore them. Open Calendar Settings and subscribe once to see them in your
+        calendar app. Source checks run in the background; your calendar app decides when to fetch
+        the latest dates. Films without dates stay in your library and appear in the feed when a
+        date is found. You can include or exclude unconfirmed dates; days with only unconfirmed
+        releases are marked tentative.
       </p>
       <p>
         Each film gets one reminder per release day, combining releases on the same date. Reminders

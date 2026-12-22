@@ -8,4 +8,5 @@ export type LibraryRow = {
   tracked: boolean;
   added_at: string;
   watched_at: string | null;
+  downloaded_at: string | null;
 };

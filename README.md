@@ -26,8 +26,9 @@ Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `A
 - Grid/list views; sorting by home release, title, theatrical release, or date saved.
 - Available films show the most recent release first; Coming Soon stays nearest-first.
 - Movie details with source links and Available, Coming Soon, TBA, and Unconfirmed release labels.
-- Automatic calendar tracking for every saved film, including films waiting for a date.
-- Individual and batch removal and watched changes, each with a ten-second Undo.
+- Automatic calendar tracking for every film in To Watch, including films waiting for a date.
+- To Watch, Downloaded and Watched shelves; only To Watch films stay in the calendar.
+- Individual and batch removal, downloaded and watched changes, each with a ten-second Undo.
 - Updating Apple Calendar subscription, unconfirmed dates included as tentative events by default, and downloadable `.ics` snapshots.
 - Optional calendar setup reminder after saving a film, with browser-local dismissal and expandable setup help. Feed inclusion does not imply an active external subscription.
 - Automatic When To Stream discovery, with conservative identity matching and one-click saving from Discover.
@@ -85,7 +86,7 @@ Discovery computes release dates once per film before sorting and uses indexed l
 
 ## Reminders
 
-Your Library separates **To Watch** from **Watched**. In a saved film's details, use **Mark as Watched** to keep it in your history and remove its calendar events. **Mark as Unwatched** moves it back and restores those events. **Select** marks several films at once. Every watched change offers Undo, which also restores the original watched date. Watched dates persist per account, appear in exports, and survive Remove → Undo. Calendar subscriptions pick up these changes on their next refresh. See [the Watched release record](docs/archive/watched-library-2026-11-04.md) for migration and verification details.
+Your Library separates **To Watch**, **Downloaded** and **Watched**. In a saved film's details, use **Mark as Downloaded** when you already have it: the film leaves your calendar without counting as watched, and **Move to To Watch** brings its events back. Use **Mark as Watched** to keep it in your history and remove its calendar events. **Mark as Unwatched** returns it to Downloaded if you had downloaded it, or otherwise to To Watch with those events restored. **Select** marks several films at once. The poster button adds a film to your library or removes it. Every change offers Undo, which also restores the original dates. Downloaded and watched dates persist per account, appear in exports, and survive Remove → Undo. Calendar subscriptions pick up these changes on their next refresh. See [the Watched release record](docs/archive/watched-library-2026-11-04.md) for migration and verification details.
 
 Every dated calendar event is a **30-minute reminder block from 13:00–13:30 GMT (UTC) on its release day**, with a display alarm at the start. Start and end timestamps use UTC, so daylight-saving changes cannot move the GMT reminder time. The event description distinguishes the reminder block from the film's actual availability time. When a date changes, its block and alert follow it. Unconfirmed dates are included by default as labelled tentative events with the same reminders. Calendar settings still allow opting out. Downloads include the same blocks and alarms. The format revision advances existing subscriptions while retaining event UIDs.
 

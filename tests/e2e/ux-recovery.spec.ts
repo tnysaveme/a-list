@@ -281,7 +281,7 @@ test('calendar setup follows the first confirmed save, stays optional, and remem
   await page.reload();
   await page.getByRole('button', { name: 'Save Fixture Film 00', exact: true }).click();
   await expect(
-    page.getByRole('button', { name: 'Fixture Film 00 is saved', exact: true }),
+    page.getByRole('button', { name: 'Remove Fixture Film 00 from your library', exact: true }),
   ).toBeVisible();
   await expect(reminder).toHaveCount(0);
 });
@@ -1062,6 +1062,7 @@ for (const [width, scale] of [
     await page.getByRole('button', { name: 'Select Films', exact: true }).click();
     await page.getByRole('button', { name: 'Select Fixture Film 00', exact: true }).first().click();
     const bar = page.locator('.batch-bar');
+    await expect(bar.getByRole('button', { name: 'Mark Downloaded' })).toBeVisible();
     await expect(bar.getByRole('button', { name: 'Mark Watched' })).toBeVisible();
     const problems = await bar.evaluate((node) => {
       const outer = node.getBoundingClientRect();

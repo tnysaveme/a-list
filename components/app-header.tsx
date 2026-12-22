@@ -17,6 +17,7 @@ import {
 import './app-header.css';
 import { Wordmark } from './wordmark';
 import { useFilmSearch } from '../hooks/use-film-search';
+import { withShelf, type ShelfDates } from '../lib/library-shelf';
 import { searchMatches } from '../lib/search-results';
 import type { Movie } from '../lib/model';
 import { MovieSearch } from './movie-search';
@@ -24,7 +25,8 @@ import { useExitPresence } from '../hooks/use-exit-presence';
 import { ExitContent } from './feedback-surface';
 
 const noFilms: Movie[] = [];
-const emptyMembership: Record<string, { saved: boolean; at: number }> = {};
+type HeaderMembership = Record<string, { saved: boolean; at: number } & Partial<ShelfDates>>;
+const emptyMembership: HeaderMembership = {};
 
 const noSubscription = () => () => {};
 const searchShortcut = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K');
@@ -37,7 +39,7 @@ type AppHeaderProps = {
   library?: Movie[];
   savedIds: Set<string>;
   savingIds?: Set<string>;
-  membership?: Record<string, { saved: boolean; at: number; watchedAt?: string | null }>;
+  membership?: HeaderMembership;
   onSelectMovie: (movie: Movie) => void;
   onCalendar: () => void;
   onAccount: () => void;
@@ -118,19 +120,7 @@ export function AppHeader({
             membership[movie.id] &&
             membership[movie.id].at >= resultsAt &&
             results.some((result) => result.id === movie.id)
-              ? {
-                  ...movie,
-                  saved: membership[movie.id].saved,
-                  watchedAt:
-                    membership[movie.id].watchedAt === undefined
-                      ? movie.watchedAt
-                      : membership[movie.id].watchedAt,
-                  tracked:
-                    membership[movie.id].saved &&
-                    !(membership[movie.id].watchedAt === undefined
-                      ? movie.watchedAt
-                      : membership[movie.id].watchedAt),
-                }
+              ? withShelf(movie, membership[movie.id].saved, membership[movie.id])
               : movie,
           )
         : [],

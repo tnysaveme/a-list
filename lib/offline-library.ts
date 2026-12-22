@@ -3,6 +3,7 @@ export type OfflineMovie = {
   title: string;
   year: string;
   watchedAt: string | null;
+  downloadedAt: string | null;
   releases: { date: string; kind: string; platform: string; confidence: string }[];
 };
 export type OfflineSnapshot = { owner: string; syncedAt: string; movies: OfflineMovie[] };
@@ -14,6 +15,7 @@ export function offlineMovies(rows: Record<string, unknown>[]): OfflineMovie[] {
     title: String(row.title || 'Untitled film'),
     year: String(row.year || ''),
     watchedAt: typeof row.watchedAt === 'string' ? row.watchedAt : null,
+    downloadedAt: typeof row.downloadedAt === 'string' ? row.downloadedAt : null,
     releases: Array.isArray(row.releases)
       ? row.releases.map((release) => ({
           date: String(release.date || ''),

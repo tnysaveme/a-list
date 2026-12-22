@@ -8,6 +8,7 @@ test('offline projection keeps reading data and excludes account, feed and sourc
       title: '<script>Example</script>',
       year: '2026',
       watchedAt: null,
+      downloadedAt: '2026-12-22T00:00:00Z',
       email: 'private@example.invalid',
       feedPath: '/api/feed/secret.ics',
       access_token: 'secret',
@@ -28,6 +29,7 @@ test('offline projection keeps reading data and excludes account, feed and sourc
       title: '<script>Example</script>',
       year: '2026',
       watchedAt: null,
+      downloadedAt: '2026-12-22T00:00:00Z',
       releases: [
         { date: '2026-12-01', kind: 'Digital', confidence: 'rumored', platform: 'Example' },
       ],

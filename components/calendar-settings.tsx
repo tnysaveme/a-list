@@ -68,13 +68,13 @@ export function CalendarSettings({
       </span>
       <h2>Your Calendar</h2>
       <p className="calendar-intro">
-        Films in To Watch are included in your private feed. Watched films are excluded. Subscribe
-        once to see their release dates in your calendar.
+        Films in To Watch are included in your private feed. Downloaded and Watched films are
+        excluded. Subscribe once to see their release dates in your calendar.
       </p>
       {trackedCount === 0 && (
         <p className="calendar-tip">
           {page.total > 0
-            ? 'Mark a film as unwatched to include its release dates here.'
+            ? 'Move a film back to To Watch to include its release dates here.'
             : 'Save a film to your library to add its sourced release dates here.'}
         </p>
       )}
@@ -208,8 +208,8 @@ export function CalendarSettings({
         <div className="tracked-list">
           <h3>Included in Your Feed</h3>
           <p className="calendar-tip">
-            Mark a film as watched or remove it from your library to remove its dates from this
-            feed.
+            Mark a film as downloaded or watched, or remove it from your library to remove its dates
+            from this feed.
           </p>
           {tracked.map((m) => {
             const release = calendarRelease(m, includeRumors, currentDay);

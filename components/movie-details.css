@@ -169,13 +169,9 @@
   color: var(--color-accent-ink);
 }
 .film-saved,
-.film-watch-toggle {
+.film-shelf-action {
   border-color: var(--color-clear);
   background: var(--color-paper-2);
-}
-.film-remove-icon {
-  margin-inline-start: var(--space-2xs);
-  color: var(--color-muted);
 }
 .film-library-note {
   max-width: 52ch;

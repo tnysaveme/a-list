@@ -4,16 +4,14 @@ import { rememberedDetail, rememberDetail, type DetailMemory } from '../lib/deta
 import { waitForForeground, DETAIL_POLL_LIMIT, detailPollDelay } from '../lib/foreground';
 import { getApi } from '../lib/client-api';
 import { sanitizeMovie, type Movie } from '../lib/model';
+import { completeState, shelfDates, withShelf, type ShelfDates } from '../lib/library-shelf';
 
-type MembershipState = { saved: boolean; watchedAt?: string | null };
-function withMembership(value: Movie, state: MembershipState): Movie {
-  const watchedAt = state.saved
-    ? state.watchedAt === undefined
-      ? value.watchedAt
-      : state.watchedAt
-    : null;
-  return { ...value, saved: state.saved, tracked: state.saved && !watchedAt, watchedAt };
-}
+type MembershipState = { saved: boolean } & Partial<ShelfDates>;
+const sameShelf = (a: Partial<ShelfDates>, b: Partial<ShelfDates>) =>
+  (a.watchedAt || null) === (b.watchedAt || null) &&
+  (a.downloadedAt || null) === (b.downloadedAt || null);
+const withMembership = (value: Movie, state: MembershipState): Movie =>
+  withShelf(value, state.saved, state);
 
 export function useMovieDetails(onUpdate: (movie: Movie) => void) {
   const [movie, setMovie] = useState<Movie | null>(null),
@@ -23,23 +21,21 @@ export function useMovieDetails(onUpdate: (movie: Movie) => void) {
   const membershipVersion = useRef(0);
   const detailMemory = useRef<DetailMemory>(new Map());
   const opened = useRef<Movie | null>(null);
-  const membership = useRef(
-    new Map<string, { saved: boolean; watchedAt?: string | null; version: number }>(),
-  );
+  const membership = useRef(new Map<string, MembershipState & { version: number }>());
   const recordMembership = useCallback((values: Record<string, boolean>) => {
     const version = ++membershipVersion.current;
     for (const [id, saved] of Object.entries(values))
       membership.current.set(id, {
         ...membership.current.get(id),
         saved,
-        ...(!saved ? { watchedAt: null } : {}),
+        ...(!saved ? { watchedAt: null, downloadedAt: null } : {}),
         version,
       });
   }, []);
-  const recordWatched = useCallback((values: Record<string, string | null>) => {
+  const recordShelf = useCallback((values: Record<string, ShelfDates>) => {
     const version = ++membershipVersion.current;
-    for (const [id, watchedAt] of Object.entries(values))
-      membership.current.set(id, { saved: true, watchedAt, version });
+    for (const [id, dates] of Object.entries(values))
+      membership.current.set(id, { saved: true, ...dates, version });
   }, []);
   useEffect(() => {
     if (!movieId) return;
@@ -61,28 +57,23 @@ export function useMovieDetails(onUpdate: (movie: Movie) => void) {
       if (latest.version > version) return snapshot(withMembership(value, latest));
       if (
         latest.saved === value.saved &&
-        (latest.watchedAt === undefined || (latest.watchedAt || null) === (value.watchedAt || null))
+        (latest.watchedAt === undefined || sameShelf(latest, value))
       )
         return snapshot(value);
       // Metadata responses are not allowed to contradict a confirmed write on their own.
       // Recheck account state so genuine changes in another tab can still be accepted.
       const checkedAt = membershipVersion.current;
       try {
-        const state = await getApi(
-          `library/membership?ids=${encodeURIComponent(value.id)}`,
-          controller.signal,
+        const state = completeState(
+          await getApi(`library/membership?ids=${encodeURIComponent(value.id)}`, controller.signal),
+          [value.id],
         );
         controller.signal.throwIfAborted();
         const current = membership.current.get(value.id);
         if (current && current.version > checkedAt) return snapshot(withMembership(value, current));
-        if (
-          typeof state.membership[value.id] !== 'boolean' ||
-          !Object.hasOwn(state.watched, value.id)
-        )
-          throw new Error('Incomplete saved state');
         const confirmed = {
           saved: state.membership[value.id],
-          watchedAt: state.membership[value.id] ? state.watched[value.id] : null,
+          ...shelfDates(state, value.id),
           version: ++membershipVersion.current,
         };
         membership.current.set(value.id, confirmed);
@@ -99,20 +90,18 @@ export function useMovieDetails(onUpdate: (movie: Movie) => void) {
       let data;
       if (reusable) {
         const before = membershipVersion.current;
-        const state = await getApi(
-          `library/membership?ids=${encodeURIComponent(id)}`,
-          controller.signal,
+        const state = completeState(
+          await getApi(`library/membership?ids=${encodeURIComponent(id)}`, controller.signal),
+          [id],
         );
         controller.signal.throwIfAborted();
-        if (typeof state.membership[id] !== 'boolean' || !Object.hasOwn(state.watched, id))
-          throw new Error('Incomplete saved state');
         const latest = membership.current.get(id);
         const confirmed =
           latest && latest.version > before
             ? latest
             : {
                 saved: state.membership[id],
-                watchedAt: state.membership[id] ? state.watched[id] : null,
+                ...shelfDates(state, id),
                 version: ++membershipVersion.current,
               };
         membership.current.set(id, confirmed);
@@ -129,11 +118,7 @@ export function useMovieDetails(onUpdate: (movie: Movie) => void) {
         const value = protect(reconciled.movie, reconciled.version);
         setMovie((current) => (current?.id === id ? value : current));
         // Account state is ready even while the source metadata is still refreshing.
-        if (
-          !published ||
-          published.saved !== value.saved ||
-          (published.watchedAt || null) !== (value.watchedAt || null)
-        ) {
+        if (!published || published.saved !== value.saved || !sameShelf(published, value)) {
           onUpdate(value);
           published = value;
         }
@@ -178,7 +163,13 @@ export function useMovieDetails(onUpdate: (movie: Movie) => void) {
     const latest = membership.current.get(value.id);
     const cached = rememberedDetail(detailMemory.current, value);
     const details = cached
-      ? { ...cached, saved: value.saved, tracked: value.tracked, watchedAt: value.watchedAt }
+      ? {
+          ...cached,
+          saved: value.saved,
+          tracked: value.tracked,
+          watchedAt: value.watchedAt,
+          downloadedAt: value.downloadedAt,
+        }
       : value;
     setMovie(sanitizeMovie(latest ? withMembership(details, latest) : details));
   }, []);
@@ -189,6 +180,6 @@ export function useMovieDetails(onUpdate: (movie: Movie) => void) {
     error: detailError,
     open,
     recordMembership,
-    recordWatched,
+    recordShelf,
   };
 }
