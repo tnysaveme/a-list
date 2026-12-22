@@ -168,3 +168,5 @@ Apply `20261029222520_collection_revision.sql` before deploying minute-level bro
 Film details return stored results while due source checks run after the response. Fresh reopens reuse a one-minute detail cache with independent membership checks. Optional Date changes history loads only when opened. See [lookup efficiency and recovery](docs/archive/wts-efficiency-and-recovery-2026-11-13.md) for movie-only exclusions, adaptive retries, per-film diagnostics and `npm run wts:timings`.
 
 The latest evidence-backed coverage fixes, actionable source checks, recovery tests and retained measurement limits are recorded in [WTS coverage and observability](docs/archive/wts-coverage-and-observability-2026-11-14.md).
+
+Improvements under consideration are listed in [next ideas](docs/next-ideas.md).
