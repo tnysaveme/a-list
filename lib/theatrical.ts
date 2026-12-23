@@ -16,12 +16,12 @@ const dayAfter = (value: string, days: number) =>
   new Date(time(value) + days * DAY).toISOString().slice(0, 10);
 
 /**
- * "Feb" or "Jan–Feb": months only, because an estimate has no exact day. The year appears only
+ * "Feb" or "Jan – Feb": months only, because an estimate has no exact day. The year appears only
  * for films that open far enough ahead for a month name to be ambiguous.
  */
 function monthRange(from: string, to: string, today: string) {
   const months =
-    from.slice(0, 7) === to.slice(0, 7) ? monthName(from) : `${monthName(from)}–${monthName(to)}`;
+    from.slice(0, 7) === to.slice(0, 7) ? monthName(from) : `${monthName(from)} – ${monthName(to)}`;
   return time(to) - time(today) < 300 * DAY ? months : `${months} ${to.slice(0, 4)}`;
 }
 

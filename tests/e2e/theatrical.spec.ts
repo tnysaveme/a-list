@@ -64,10 +64,10 @@ test('films without a home date show their cinema date and a labelled estimate, 
   const card = (id: string) => page.locator(`.movie-grid [data-movie-id="${id}"] .release-line`);
   await expect(page.locator('.movie-grid [data-movie-id]')).toHaveCount(3);
   await expect(card('2')).toContainText(status(upcoming).label);
-  await expect(card('2')).toContainText(`Home date TBA · Est. ${status(upcoming).estimate}`);
+  await expect(card('2')).toContainText(`TBA · Est ${status(upcoming).estimate}`);
   await expect(card('3')).toContainText(status(overdue).label);
-  await expect(card('3')).toContainText('Home date TBA');
-  await expect(card('3')).not.toContainText('Est.');
+  await expect(card('3')).toContainText('TBA');
+  await expect(card('3')).not.toContainText('Est');
   await expect(card('4')).toHaveText('TBA');
   // Cinema dates carry no home-release marker.
   await expect(page.locator('.movie-grid .release-line .release-confidence')).toHaveCount(0);

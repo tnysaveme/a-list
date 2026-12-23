@@ -28,11 +28,11 @@ test('cinema dates read as upcoming, current or past, never as a home release', 
 });
 
 test('estimates name months only and stop once the usual window has passed', () => {
-  assert.equal(at('2026-12-25')?.estimate, 'Jan–Feb');
-  assert.equal(at('2026-12-18')?.estimate, 'Jan–Feb');
-  assert.equal(at('2026-11-27')?.estimate, 'Dec–Jan');
-  assert.equal(at('2026-06-01', '2026-06-01')?.estimate, 'Jun–Jul');
-  assert.equal(at('2027-12-17')?.estimate, 'Jan–Feb 2028');
+  assert.equal(at('2026-12-25')?.estimate, 'Jan – Feb');
+  assert.equal(at('2026-12-18')?.estimate, 'Jan – Feb');
+  assert.equal(at('2026-11-27')?.estimate, 'Dec – Jan');
+  assert.equal(at('2026-06-01', '2026-06-01')?.estimate, 'Jun – Jul');
+  assert.equal(at('2027-12-17')?.estimate, 'Jan – Feb 2028');
   // Months already gone are not offered as a guess.
   assert.equal(at('2026-06-05', '2026-07-10')?.estimate, 'Jul');
   assert.equal(at('2026-11-07')?.estimate, 'Dec');

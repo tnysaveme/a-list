@@ -54,7 +54,7 @@ export function AboutContent({ onClose }: { onClose: () => void }) {
       </p>
       <p>
         TBA means we don’t have a verified home-release date to show yet. For those films we show
-        the US theatre date when a source lists one. “Est.” marks our own guess at the home release:
+        the US theatre date when a source lists one. “Est” marks our own guess at the home release:
         most films arrive 3–7 weeks after they open in theatres. Estimates never join your calendar.
         You can still save the film. We keep checking, and we keep the last saved dates if a source
         is temporarily unavailable. Dates can change as sources update their listings.

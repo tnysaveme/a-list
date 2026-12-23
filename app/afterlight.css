@@ -876,13 +876,20 @@ a svg {
 }
 .unknown-date {
   grid-column: 1 / -1;
+  color: var(--color-ink);
+}
+.unknown-date strong {
+  font-weight: 600;
 }
 .release-estimate {
+  margin-left: var(--space-2xs);
+  color: var(--color-muted);
+  font-size: 0.85em;
   white-space: nowrap;
 }
 .theatrical-date {
-  color: var(--color-ink);
   font-weight: 500;
+  text-wrap: balance;
 }
 .status {
   display: inline-flex;
