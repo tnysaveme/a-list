@@ -47,6 +47,7 @@ import {
   SIX_HOURS,
   WTS_DISCOVERY_CACHE_MS,
   MATCH_RULE_VERSION,
+  releaseRetryDelay,
   UnresolvedRelease,
   type FeedEntry,
   type MatchRow,
@@ -54,7 +55,6 @@ import {
 import { invalidateReleaseCaches } from './release-store';
 import { mergeMovies, type Movie } from './model';
 import { recordSourceCheck } from './source-checks';
-import { TRANSIENT_RETRY_MS } from './source-health';
 import { releaseSearchTitle } from './release-evidence';
 import { reconcileReleaseDates, type ReleaseAudit } from './release-reconciliation';
 import {
@@ -599,8 +599,9 @@ export async function expandReleases(
             entry.outcome = outcome;
             entry.partial = partial;
             entry.checkedAt = now;
+            entry.failures = partial ? (entry.failures || 0) + 1 : 0;
             entry.nextCheckAt = new Date(
-              Date.now() + (partial ? TRANSIENT_RETRY_MS : SIX_HOURS),
+              Date.now() + (partial ? releaseRetryDelay(entry.failures) : SIX_HOURS),
             ).toISOString();
             decisions.push({
               source: entry.report.release.source,
@@ -638,11 +639,15 @@ export async function expandReleases(
             db,
           );
           if (!metadata) metadata = existing.movie || (await getMetadataEvidence(id, signal)).movie;
+          const withdrawnKinds = [
+            ...(profileEvidence?.withdrawnKinds || []),
+            ...(profileEvidence?.removedKinds || []),
+          ];
           const movie = expansionMovie(
             metadata,
             verifiedReports.map((report) => report.release),
             existing.movie,
-            profileEvidence?.withdrawnKinds.map((kind) => ({
+            withdrawnKinds.map((kind) => ({
               source: releaseProfile!.sourceFilmUrl,
               kind,
             })),
@@ -653,7 +658,8 @@ export async function expandReleases(
               !!existing.movie?.releases.some(
                 (release) =>
                   release.source === releaseProfile?.sourceFilmUrl &&
-                  profileEvidence.unknownKinds.includes(release.kind),
+                  profileEvidence.unknownKinds.includes(release.kind) &&
+                  !withdrawnKinds.includes(release.kind),
               ));
           const previousIssues = movie.releaseCheck?.issues || [],
             retainedIssues = previousIssues.filter((issue) => issue.provider !== 'wts');
@@ -700,8 +706,9 @@ export async function expandReleases(
           }
           entry.movieId = movie.id;
           entry.checkedAt = now;
+          entry.failures = partial ? (entry.failures || 0) + 1 : 0;
           entry.nextCheckAt = new Date(
-            Date.now() + (partial ? TRANSIENT_RETRY_MS : SIX_HOURS),
+            Date.now() + (partial ? releaseRetryDelay(entry.failures) : SIX_HOURS),
           ).toISOString();
           entry.outcome = 'matched';
           entry.partial = partial;
@@ -712,7 +719,7 @@ export async function expandReleases(
               existing.movie,
               verifiedReports.map((report) => report.release),
               releaseProfile?.sourceFilmUrl || entry.report.release.source,
-              profileEvidence?.withdrawnKinds,
+              withdrawnKinds,
               profileEvidence?.unknownKinds,
             ),
             ...(partial
@@ -746,12 +753,13 @@ export async function expandReleases(
           entry.outcome = outcome;
           if (!signal.aborted) {
             entry.checkedAt = now;
+            entry.failures = outcome === 'source_unavailable' ? (entry.failures || 0) + 1 : 0;
             entry.nextCheckAt = new Date(
               Date.now() +
                 (outcome === 'imports_paused'
                   ? SIX_HOURS
                   : outcome === 'source_unavailable'
-                    ? TRANSIENT_RETRY_MS
+                    ? releaseRetryDelay(entry.failures)
                     : 24 * 3600_000),
             ).toISOString();
           }

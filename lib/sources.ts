@@ -14,7 +14,7 @@ import {
   type ReviewedReportIdentity,
 } from './reviewed-report-identities';
 import { releaseConfidence } from './release-confidence';
-import { sameReleaseTitle, profileFields } from './release-evidence';
+import { sameReleaseTitle, profileFields, unrecognizedReleaseLabel } from './release-evidence';
 export type ReleaseReport = {
   inventory?: boolean;
   title: string;
@@ -369,9 +369,9 @@ export function parseReports(xml: string, target?: Pick<Movie, 'title'>): Releas
       : title.match(
           /(?<![\p{L}\p{N}])([\p{Lu}][\p{Lu}\p{M}0-9 ’':,!?.&-]{2,}?)\s+(?:Sets|Gets|Digital|Streaming|Now Available|Is Now|Will Stream)/u,
         )?.[1];
-    const date = reportDate(description, title);
-    if (!film || !date || !source.startsWith('https://whentostream.com/')) continue;
-    const platform = reportPlatform(description);
+    const listed = reportWindow(description, title);
+    if (!film || !listed || !source.startsWith('https://whentostream.com/')) continue;
+    const { date, platform } = listed;
     if (!platform && /\bSVOD\b|subscription/i.test(description)) continue;
     const publishedAt =
       text(item[1].match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1] || '') || undefined;
@@ -428,6 +428,12 @@ export function parseReportProfiles(xml: string, movie: Pick<Movie, 'title' | 'y
     )
     .slice(0, 2);
 }
+// Subscription services named by the source. Longer names precede their prefixes.
+const SERVICES =
+  'HBO Max|Netflix|Shudder|Hulu|Peacock|Disney\\+|Prime Video|Paramount\\+|MGM\\+|Apple TV\\+?|' +
+  'AMC\\+|Starz|MUBI|The Criterion Channel|Criterion Channel|Screambox|Sundance Now|Fandor|' +
+  'Crunchyroll|Kanopy|PBS App|Wonder Project';
+const servicePattern = new RegExp(`(?<![\\p{L}\\p{N}])(${SERVICES})(?=[^\\p{L}\\p{N}]|$)`, 'iu');
 /** Read only labelled home-release fields on this native film page. TBA never supplies a date. */
 export function profileReleaseEvidence(html: string, reference: ReportReference) {
   const native = profileReference(html, reference.title, text);
@@ -484,20 +490,19 @@ export function profileReleaseEvidence(html: string, reference: ReportReference)
         /(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s*[,.]\s*|\s+)20\d{2}\b/gi,
       ),
     ];
-    const platformPattern =
-      /\b(HBO Max|Netflix|Shudder|Hulu|Peacock|Disney\+|Prime Video|Paramount\+|MGM\+|Apple TV\+?)(?=\W|$)/i;
     let date = dates.length === 1 ? dateFromText(dates[0][0]) : null;
-    let platform = kind === 'Subscription' ? field.match(platformPattern)?.[1] : undefined;
+    let platform = kind === 'Subscription' ? field.match(servicePattern)?.[1] : undefined;
     // A native SVOD field can list separate platform premieres. Accept only complete,
     // unambiguous date (platform) segments and retain the first subscription availability.
     if (kind === 'Subscription' && dates.length > 1) {
-      const segments = input.split(';').map((part) => part.trim());
+      // A comma separates windows only after a closed platform; dates contain commas too.
+      const segments = input.split(/;|(?<=\))\s*,/).map((part) => part.trim());
       const windows = segments.map((part) => {
         const listed = dates.find((candidate) => part.startsWith(candidate[0]));
         if (!listed) return null;
         const remainder = part.slice(listed[0].length).trim();
         const name = remainder.match(/^\(([^()]+)\)$/)?.[1];
-        const recognized = name?.match(platformPattern)?.[1];
+        const recognized = name?.match(servicePattern)?.[1];
         const value = dateFromText(listed[0]);
         return value && recognized && recognized.toLowerCase() === name?.toLowerCase()
           ? { date: value, platform: recognized }
@@ -536,7 +541,13 @@ export function profileReleaseEvidence(html: string, reference: ReportReference)
       },
     });
   }
-  return { reports, withdrawnKinds, unknownKinds, absentKinds, malformedKinds };
+  // A field the source deleted no longer lists its window. Trust its absence only when the
+  // rest of the page is fully understood; a renamed or unreadable field proves nothing.
+  const removedKinds =
+    reports.length && !malformedKinds.length && !unrecognizedReleaseLabel(html, text)
+      ? [...absentKinds]
+      : [];
+  return { reports, withdrawnKinds, unknownKinds, absentKinds, malformedKinds, removedKinds };
 }
 export function parseProfileReports(
   html: string,
@@ -544,28 +555,37 @@ export function parseProfileReports(
   requiredKind?: Release['kind'],
 ): ReleaseReport[] {
   const evidence = profileReleaseEvidence(html, reference);
-  if (requiredKind && evidence.unknownKinds.includes(requiredKind))
+  if (
+    requiredKind &&
+    evidence.unknownKinds.includes(requiredKind) &&
+    !evidence.removedKinds.includes(requiredKind)
+  )
     throw new Error('Release profile date format changed');
   return evidence.reports;
 }
 export const normalized = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-const reportPlatform = (description: string) => {
-  const arriving = description.match(
-    /\b(?:arriving|(?:will )?begin streaming|streaming|(?:will )?launch|(?:will )?premiere|(?:will )?debut) on (HBO Max|Netflix|Shudder|Hulu|Peacock|Disney\+|Prime Video|Paramount\+|MGM\+|Apple TV\+?)(?=\W|$)/i,
-  )?.[1];
-  if (arriving) return arriving;
-  const platform = description.match(
-    /\bon (?:the )?(HBO Max|Netflix|Shudder|Hulu|Peacock|Disney\+|Prime Video|Paramount\+|MGM\+|Apple TV\+?)\s+(?:streaming\s+)?platform\b/i,
-  )?.[1];
-  if (platform) return platform;
-  // Some original-film announcements name the service first, then refer to its platform.
-  const original = description.match(
-    /^(Netflix|Shudder|Hulu|Peacock|Disney\+|Prime Video|Paramount\+|MGM\+|Apple TV\+?)(?=\W|$)[\s\S]*?\b(?:will launch|will begin streaming|premieres?|debuts?) on (?:their|its) platform on\b/i,
-  )?.[1];
-  return original;
-};
+const reportPlatforms = (description: string) =>
+  [
+    new RegExp(
+      `\\b(?:arriving|(?:will )?begin streaming|streaming|(?:will )?launch|(?:will )?premiere|(?:will )?debut) on (${SERVICES})(?=\\W|$)`,
+      'gi',
+    ),
+    new RegExp(`\\bon (?:the )?(${SERVICES})\\s+(?:streaming\\s+)?platform\\b`, 'gi'),
+    // Some original-film announcements name the service first, then refer to its platform.
+    new RegExp(
+      `^(${SERVICES})(?=\\W|$)[\\s\\S]*?\\b(?:will launch|will begin streaming|premieres?|debuts?) on (?:their|its) platform on\\b`,
+      'gi',
+    ),
+  ].flatMap((pattern) =>
+    [...description.matchAll(pattern)].map((match) => ({ name: match[1], index: match.index })),
+  );
+const reportPlatform = (description: string): string | undefined =>
+  reportPlatforms(description)[0]?.name;
 /** Bind each date to its nearest release context, rather than a trailer's cinema date. */
-function reportDate(description: string, headline: string): string | null {
+function reportWindow(
+  description: string,
+  headline: string,
+): { date: string; platform?: string } | null {
   const dates = [
     ...description.matchAll(
       /(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s*[,.]\s*|\s+)20\d{2}\b/gi,
@@ -574,7 +594,8 @@ function reportDate(description: string, headline: string): string | null {
   const service = reportPlatform(description);
   let previousEnd = 0;
   for (const date of dates) {
-    const context = description.slice(previousEnd, date.index);
+    const start = previousEnd;
+    const context = description.slice(start, date.index);
     previousEnd = date.index! + date[0].length;
     const markers = [
       ...context.matchAll(
@@ -589,7 +610,15 @@ function reportDate(description: string, headline: string): string | null {
           /\b(digital|pvod|tvod|svod|vod)\b/i.test(context))
       : !!reportPlatform(context) ||
         (dates.length === 1 && /\b(digital|streaming|pvod|tvod|svod|vod)\b/i.test(headline));
-    if (home) return dateFromText(date[0]);
+    if (home) {
+      const value = dateFromText(date[0]);
+      if (!value) return null;
+      // An article can recap an earlier service; the date belongs to the one named beside it.
+      const beside = reportPlatforms(description)
+        .filter((named) => named.index >= start && named.index < date.index!)
+        .sort((a, b) => b.index - a.index)[0]?.name;
+      return { date: value, platform: beside || service };
+    }
   }
   return null;
 }
@@ -601,11 +630,11 @@ export function parseReportDetail(html: string, release: Release): Release | nul
     html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ||
       new URL(release.source).pathname.replace(/-/g, ' '),
   );
-  const date = reportDate(description, headline);
+  const listed = reportWindow(description, headline);
   if (!description) throw new Error('Release report format changed');
-  if (!date || /no longer|withdrawn|postponed|no date|cancelled|canceled/i.test(description))
+  if (!listed || /no longer|withdrawn|postponed|no date|cancelled|canceled/i.test(description))
     return null;
-  const platform = reportPlatform(description);
+  const { date, platform } = listed;
   if (!platform && /\bSVOD\b|subscription/i.test(description)) return null;
   return {
     ...release,

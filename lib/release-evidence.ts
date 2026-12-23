@@ -43,6 +43,21 @@ export function profileFields(html: string, readText: (html: string) => string) 
   return fields;
 }
 
+/** A release-like label outside the known fields means the page format may have changed. */
+export function unrecognizedReleaseLabel(html: string, readText: (html: string) => string) {
+  const body = html.match(/<article\b[^>]*>[\s\S]*?<\/article>/i)?.[0] || '';
+  return [...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
+    .flatMap((paragraph) => paragraph[1].split(/<br\s*\/?>/gi))
+    .some((part) => {
+      const label = readText(part).match(/^([^:]{2,60}):/)?.[1];
+      return (
+        !!label &&
+        /\b(?:dates?|release|digital|streaming|rental|purchase|[pst]?vod)\b/i.test(label) &&
+        !/^(?:Theater Date|(?:VOD|PVOD|SVOD) Release Date)\s*$/i.test(label)
+      );
+    });
+}
+
 /** Presentation labels can differ; sequel numbers and ordinary subtitles remain significant. */
 function presentationTitle(title: string, concert: boolean) {
   return title

@@ -70,6 +70,20 @@
       "title": "EPIC: ELVIS PRESLEY IN CONCERT",
       "sourceId": "11952",
       "malformedKinds": ["PVOD"]
+    },
+    {
+      "file": "verity-2026.html",
+      "url": "https://whentostream.com/verity-2026/",
+      "title": "Verity",
+      "sourceId": "28251",
+      "capturedAt": "2026-12-23"
+    },
+    {
+      "file": "making-marie-antoinette-2026.html",
+      "url": "https://whentostream.com/making-marie-antoinette-2026/",
+      "title": "Making Marie Antoinette",
+      "sourceId": "34648",
+      "capturedAt": "2026-12-23"
     }
   ]
 }

@@ -6,4 +6,6 @@ The first three manifest profiles are permanent live anchors. Each daily probe a
 
 `regressions` records genuine upstream malformed content excluded from the healthy live canary set: EPIC has the truncated PVOD year `202`. Its valid subscription date survives; the invalid rental date is never inferred. Project Hail Mary's two clearly labelled subscription platform premieres exercise earliest-availability selection with the corresponding platform. Same-platform conflicts, incomplete segments and unknown platforms remain withheld.
 
+Two excerpts captured on 23 December 2026 record later source changes. Verity separates its two platform premieres with a comma; a comma is accepted only straight after a closed platform. Making Marie Antoinette lost its PVOD field when WTS relabelled the window; a deleted field withdraws the date it once supplied only when every remaining release field is understood.
+
 Investigate failures before replacing snapshots or changing parser rules. Legitimate date changes are allowed; native identity, field presence and valid date structure remain required.

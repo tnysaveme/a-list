@@ -4,6 +4,7 @@ import { imdbId, titleKey, verifiedIdentityId } from './film-identity';
 import { evidenceAgreement, profileFingerprint, type SourceProfile } from './release-profile';
 import type { MetadataEvidence } from './metadata';
 import type { Movie, Release } from './model';
+import { TRANSIENT_RETRY_MS } from './source-health';
 import type { ReleaseReport } from './sources';
 import type { ReviewedReportIdentity } from './reviewed-report-identities';
 
@@ -31,6 +32,7 @@ export type FeedEntry = {
   queueVersion?: number;
   partial?: boolean;
   attempts?: number;
+  failures?: number;
 };
 export type MatchRow = {
   source_id: string;
@@ -231,6 +233,10 @@ export function feedRevision(report: ReleaseReport) {
       }),
     )
     .digest('hex');
+}
+/** The recent feed backs off like the durable queue; an unchanged broken page stays broken. */
+export function releaseRetryDelay(failures: number) {
+  return Math.min(24 * 3600_000, TRANSIENT_RETRY_MS * 2 ** Math.min(7, Math.max(0, failures - 1)));
 }
 export function mergeReleaseFeed(
   previous: FeedEntry[],

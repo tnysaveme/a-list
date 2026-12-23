@@ -1090,6 +1090,83 @@ test('all-TBA retains verified identity without manufacturing releases; malforme
   }
 });
 
+test('a window the native page deleted is withdrawn, while a renamed field keeps the saved date', async () => {
+  for (const renamed of [false, true]) {
+    const fixture = film(0),
+      source = fixture.profile.sourceFilmUrl;
+    const saved = {
+      kind: 'PVOD' as const,
+      date: '2026-11-06',
+      confidence: 'listed' as const,
+      source,
+      sourceName: 'When To Stream',
+      filmImdbId: fixture.movie.id,
+    };
+    const primary = {
+      ...saved,
+      kind: 'Digital' as const,
+      source: 'https://www.dvdsreleasedates.com/movies/1/film',
+      sourceName: 'DVDs Release Dates',
+    };
+    fixture.movie.releases = [saved, primary];
+    const fake = store([fixture]);
+    const page = fixture.page.replace(
+      '</article>',
+      `<p>SVOD Release Date: November 6, 2026 (MUBI)</p>${renamed ? '<p>Rental Date: November 6, 2026</p>' : ''}</article>`,
+    );
+    const entry = {
+      ...fixture.entry,
+      report: { ...fixture.entry.report, release: { ...fixture.entry.report.release, source } },
+    };
+    const result = await expandReleases([entry], {
+      db: fake.db,
+      publishUnknown: true,
+      checkpoint: false,
+      sourcePages: new Map([[source, page]]),
+    });
+    assert.equal(result.matched, 1);
+    assert.equal(!!result.decisions[0].partial, renamed);
+    const releases = fake.movies.get(fixture.movie.id)!.movie.releases;
+    assert.equal(
+      releases.some((r) => r.kind === 'PVOD'),
+      renamed,
+    );
+    assert.ok(releases.some((r) => r.sourceName === 'DVDs Release Dates'));
+    assert.equal(releases.find((r) => r.kind === 'Subscription')?.platform, 'MUBI');
+  }
+});
+
+test('an unchanged unreadable page backs off in the recent feed and recovers once readable', async () => {
+  const fixture = film(0),
+    fake = store([fixture]),
+    source = fixture.profile.sourceFilmUrl;
+  const page = (field: string) =>
+    fixture.page.replace(
+      '</article>',
+      `<p>VOD Release Date: ${field}</p><p>SVOD Release Date: November 11, 2026 (Netflix)</p></article>`,
+    );
+  const report = {
+    ...fixture.entry.report,
+    release: { ...fixture.entry.report.release, source },
+  };
+  let entry = mergeReleaseFeed([], [report], now)[0];
+  const pass = async (field: string) => {
+    await expandReleases([{ ...entry, nextCheckAt: undefined }], {
+      db: fake.db,
+      publishUnknown: true,
+      sourcePages: new Map([[source, page(field)]]),
+    });
+    entry = mergeReleaseFeed(fake.state.feed, [entry.report], new Date().toISOString())[0];
+    return (Date.parse(entry.nextCheckAt!) - Date.now()) / 60_000;
+  };
+  for (const minutes of [15, 30, 60, 120, 240, 480, 960, 1440, 1440]) {
+    const delay = await pass('April 7, 202');
+    assert.ok(delay > minutes - 1 && delay <= minutes, `${delay} for ${minutes}`);
+  }
+  assert.ok((await pass('April 7, 2026')) > 300);
+  assert.equal(entry.failures, 0);
+});
+
 test('service originals with N/A rental fields publish a complete subscription window and stable calendar event', async () => {
   const fixture = film(0),
     fake = store([fixture]);
