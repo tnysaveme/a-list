@@ -25,6 +25,7 @@ Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `A
 - Live movie search and a persistent personal library.
 - Grid/list views; sorting by home release, title, theatrical release, or date saved.
 - Available films show the most recent release first; Coming Soon stays nearest-first.
+- Theatre dates and labelled home-release estimates for films that are still TBA.
 - Movie details with source links and Available, Coming Soon, TBA, and Unconfirmed release labels.
 - Automatic calendar tracking for every film in To Watch, including films waiting for a date.
 - To Watch, Downloaded and Watched shelves; only To Watch films stay in the calendar.
@@ -38,7 +39,7 @@ Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `A
 
 Dates and metadata come from [DVDs Release Dates](https://www.dvdsreleasedates.com/digital-releases/) and [When To Stream](https://whentostream.com/). Each release retains its source URL and last-check date. Catalogue ingestion includes the last twelve months of digital releases and next month, so already released films retain their dates. Opening film details checks missing or six-hour-old release data directly; the browser applies those results to cards. While visible and online, it checks a small private revision every minute, synchronizes the active view once, then refreshes loaded pages only when that revision changes. `lib/catalogue.json` is the sourced initial snapshot collected on 2026-10-24; it is an explicitly marked fallback and never populates your library automatically.
 
-A listed date means a third-party source lists it. Unconfirmed dates remain tentative and are included in the calendar by default, with an opt-out in calendar settings. Generic digital listings do not imply PVOD pricing. DVD and theatrical dates are never substituted for digital releases, and missing dates remain unknown.
+A listed date means a third-party source lists it. Unconfirmed dates remain tentative and are included in the calendar by default, with an opt-out in calendar settings. Generic digital listings do not imply PVOD pricing. DVD and theatrical dates are never substituted for digital releases, and missing dates remain unknown. Films without a home date show their US theatrical date and, until the usual window passes, a month-level estimate; `lib/theatrical.ts` produces both as display text only.
 
 Ordinary on-demand film checks use a six-hour cache. The scheduled ingestion job runs every ten minutes, refreshes saved films when due even while the app is closed, and checks WTS announcements and edited profiles on each normal pass. Calendar requests read stored results. Source failures retain the last saved data. Apple's refresh interval controls when changed events appear. Coverage and availability depend on the source sites and their HTML/RSS formats. Posters and Google Fonts are fetched from their respective providers.
 

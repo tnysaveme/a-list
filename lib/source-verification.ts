@@ -1,5 +1,5 @@
 import { withReleaseConflict } from './release-provenance';
-import type { Movie } from './model';
+import type { Movie, Release } from './model';
 import { filmIndex, verifiedIdentityId, conflictingIdentity } from './film-identity';
 import { assertListingSource, listingImdbId } from './source-identity';
 import {
@@ -134,6 +134,22 @@ export type ReportDecisions = {
   conflict: number;
 };
 
+/**
+ * A film's own page lists every current window; an announcement covers one of them at one moment.
+ * Letting the two replace each other on every catalogue pass made dates and history flip.
+ */
+function reportReplaces(current: Release, report: Release) {
+  if (current.source === report.source) return true;
+  const ownPage =
+    current.source === report.filmIdentitySource ||
+    (current.filmIdentityMethod !== 'structured' && current.filmIdentitySource === current.source);
+  const sameWindow =
+    current.date === report.date &&
+    current.platform === report.platform &&
+    current.confidence === report.confidence;
+  return !ownPage && !sameWindow;
+}
+
 /** Shared import gate for current enrichment and future independent report discovery. */
 export function attachVerifiedReports(movies: Movie[], reports: ReleaseReport[]) {
   const index = filmIndex(movies),
@@ -170,11 +186,9 @@ export function attachVerifiedReports(movies: Movie[], reports: ReleaseReport[])
         // Preserve the main source's listed dates and the current calendar window model.
         if (updated.has(release.kind)) continue;
         if (existing === -1) releases.push(release);
-        else if (
-          releases[existing].confidence === 'rumored' ||
-          releases[existing].sourceName === 'When To Stream'
-        )
-          releases[existing] = release;
+        else if (releases[existing].sourceName === 'When To Stream') {
+          if (reportReplaces(releases[existing], release)) releases[existing] = release;
+        } else if (releases[existing].confidence === 'rumored') releases[existing] = release;
         else releases[existing] = withReleaseConflict(releases[existing], release);
         updated.add(release.kind);
       }

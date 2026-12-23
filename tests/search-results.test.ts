@@ -36,7 +36,12 @@ test('a newer search response can withdraw a date; merging does not resurrect st
   const found = searchMatches([fresh], [stale], 'prada', '2026-10-23');
   assert.equal(found.length, 1);
   assert.equal(found[0].releases.length, 0);
-  assert.equal(searchReleaseSummary(found[0], '2026-10-23'), 'TBA');
+  assert.equal(
+    searchReleaseSummary(found[0], '2026-10-23'),
+    'TBA · Opened in theatres May 1',
+    'A cinema date never replaces TBA',
+  );
+  assert.equal(searchReleaseSummary({ ...found[0], theatrical: undefined }, '2026-10-23'), 'TBA');
 });
 test('search labels distinguish subscription, future dates, and unconfirmed reports', () => {
   const subscription = {

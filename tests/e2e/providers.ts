@@ -207,7 +207,14 @@ export const server = createServer(async (req, res) => {
       )) {
         const film = films.find((movie) => movie.id === id);
         if (film) {
-          for (const key of ['title', 'year', 'poster', 'overview', 'rating'] as const)
+          for (const key of [
+            'title',
+            'year',
+            'poster',
+            'overview',
+            'rating',
+            'theatrical',
+          ] as const)
             if (typeof value[key] === 'string') film[key] = value[key];
         }
       }

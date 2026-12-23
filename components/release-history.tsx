@@ -88,11 +88,9 @@ export function ReleaseHistory({ movieId, version }: { movieId: string; version:
                     · <time dateTime={entry.changedAt}>{mediumDate(entry.changedAt)}</time>
                     {entry.reason === 'confidence_changed'
                       ? ' · Confirmation updated'
-                      : entry.reason === 'source_changed'
-                        ? ' · Source updated'
-                        : entry.reason === 'platform_changed'
-                          ? ' · Platform updated'
-                          : ''}
+                      : entry.reason === 'platform_changed'
+                        ? ' · Platform updated'
+                        : ''}
                   </small>
                 </li>
               ))}

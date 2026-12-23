@@ -117,6 +117,43 @@ test('release attachment requires matching evidence on both sources and never in
   );
 });
 
+test('a feed announcement never replaces the film’s own page or swaps an identical window', () => {
+  const page = 'https://whentostream.com/the-return-2026/';
+  const ownPage = {
+    ...report.release,
+    platform: 'MGM+',
+    date: '2026-12-01',
+    source: page,
+    filmImdbId: imdb,
+    filmIdentityMethod: 'corroborated' as const,
+    filmIdentitySource: page,
+  };
+  const announcement = (release: Partial<typeof ownPage> = {}) => ({
+    title: movie.title,
+    imdbId: imdb,
+    identityVerifiedAt: checkedAt,
+    release: { ...ownPage, source: report.release.source, ...release },
+  });
+  const attach = (current: ReleaseReport['release'], incoming: ReleaseReport) =>
+    attachVerifiedReports([{ ...linked, releases: [current] }], [incoming]).movies[0].releases;
+  // One film page can list two services; the announcement is only about the second.
+  assert.deepEqual(attach(ownPage, announcement({ platform: 'Prime Video', date: '2026-12-23' })), [
+    ownPage,
+  ]);
+  assert.deepEqual(attach(ownPage, announcement()), [ownPage]);
+  assert.deepEqual(
+    attach({ ...ownPage, filmIdentityMethod: 'structured' }, announcement({ date: '2026-12-23' })),
+    [{ ...ownPage, filmIdentityMethod: 'structured' }],
+  );
+  // Between two announcements, new information still wins and a repeat changes nothing.
+  const earlier = announcement({ source: 'https://whentostream.com/earlier/' }).release;
+  assert.deepEqual(attach(earlier, announcement()), [earlier]);
+  assert.equal(attach(earlier, announcement({ date: '2026-12-08' }))[0].date, '2026-12-08');
+  // The same page always refreshes its own window.
+  const moved = { ...announcement(), release: { ...ownPage, date: '2026-12-15' } };
+  assert.equal(attach(ownPage, moved)[0].date, '2026-12-15');
+});
+
 test('native source identity conflicts and multiple IMDb links cannot certify a film', () => {
   assert.equal(listingImdbId(detail()), imdb);
   assert.equal(

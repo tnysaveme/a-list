@@ -2,6 +2,7 @@ import { availableRelease, displayRelease, type Movie } from './model';
 import { releaseLabels } from './release-labels';
 import { mediumDate } from './date-format';
 import { titleMatcher } from './title-match';
+import { theatricalStatus } from './theatrical';
 
 /** Loaded films match immediately; the server response then fills in the rest. */
 export function searchMatches(
@@ -49,7 +50,10 @@ export function keepShown(matches: Movie[], shown: Movie[]): Movie[] {
 export function searchReleaseSummary(movie: Movie, today: string): string {
   const available = availableRelease(movie, today);
   const release = displayRelease(movie, today);
-  if (!release) return releaseLabels.unknown;
+  if (!release) {
+    const theatrical = theatricalStatus(movie, today);
+    return theatrical ? `${releaseLabels.unknown} · ${theatrical.label}` : releaseLabels.unknown;
+  }
   const date = mediumDate(release.date);
   const window =
     release.platform ||

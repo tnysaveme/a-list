@@ -7,6 +7,7 @@ import { releaseForView } from '../lib/catalogue-view';
 import { releaseLabels } from '../lib/release-labels';
 import { MovieCardPoster } from './movie-card-poster';
 import { mediumDate, shortDateInYear } from '../lib/date-format';
+import { theatricalStatus } from '../lib/theatrical';
 import { shelfForFilter, shelfOf } from '../lib/library-shelf';
 
 type Props = {
@@ -46,6 +47,7 @@ const MovieInfo = memo(function MovieInfo({
   onToggle: Props['onToggle'];
 }) {
   const release = releaseForView(movie, filter, currentDay);
+  const theatrical = release ? null : theatricalStatus(movie, currentDay);
   const shelf = shelfOf(movie);
   const shelvedAt = shelf === 'watched' ? movie.watchedAt : movie.downloadedAt;
   // The Downloaded and Watched shelves show when a film arrived there, not its release.
@@ -94,6 +96,19 @@ const MovieInfo = memo(function MovieInfo({
                   )}
                 </span>
                 <span className="release-kind">{release.platform || release.kind}</span>
+              </>
+            ) : theatrical ? (
+              <>
+                <span className="unknown-date theatrical-date">{theatrical.label}</span>
+                <span className="unknown-date">
+                  Home date {releaseLabels.unknown}
+                  {theatrical.estimate && (
+                    <>
+                      {' · '}
+                      <span className="release-estimate">Est. {theatrical.estimate}</span>
+                    </>
+                  )}
+                </span>
               </>
             ) : (
               <span className="unknown-date">{releaseLabels.unknown}</span>
@@ -152,6 +167,7 @@ const MovieCard = memo(function MovieCard({
   onToggle,
 }: CardProps) {
   const release = releaseForView(m, filter, currentDay);
+  const theatrical = release ? null : theatricalStatus(m, currentDay);
   return (
     <article data-movie-id={m.id} className={`movie-card ${selected ? 'is-selected' : ''}`}>
       <MovieCardPoster
@@ -192,12 +208,16 @@ const MovieCard = memo(function MovieCard({
               <CalendarDays size={18} aria-hidden="true" />
               <div>
                 <strong>
-                  {release ? shortDateInYear(release.date, currentDay) : releaseLabels.unknown}
+                  {release
+                    ? shortDateInYear(release.date, currentDay)
+                    : theatrical?.label || releaseLabels.unknown}
                 </strong>
                 <span>
                   {release
                     ? `${release.platform || release.kind}${release.confidence === 'rumored' ? ' · Unconfirmed' : release.date <= currentDay ? ' · Available' : ' · Coming Soon'}`
-                    : 'Open the film for its latest release information.'}
+                    : theatrical
+                      ? `Home date ${releaseLabels.unknown}${theatrical.estimate ? ` · Est. ${theatrical.estimate}` : ''}`
+                      : 'Open the film for its latest release information.'}
                 </span>
               </div>
             </div>

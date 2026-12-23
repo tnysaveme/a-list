@@ -20,6 +20,7 @@ import {
 import { availableRelease, displayRelease, type Movie } from '../lib/model';
 import { shelfOf, type ShelfChange } from '../lib/library-shelf';
 import { releaseLabels } from '../lib/release-labels';
+import { theatricalStatus } from '../lib/theatrical';
 import { FilmPoster } from './film-poster';
 import './movie-details.css';
 import { releaseStatusNotice } from '../lib/release-status';
@@ -68,6 +69,7 @@ export function MovieDetails({
   const series = movie.mediaType === 'series';
   const release = displayRelease(movie, currentDay);
   const available = !!availableRelease(movie, currentDay);
+  const theatrical = theatricalStatus(movie, currentDay);
   // An available film needs no countdown; its later windows stay in Home Releases.
   const arrival = release && !available ? relativeDay(release.date, currentDay) : null;
   const collapsible = !!movie.overview && movie.overview.length > 180;
@@ -286,7 +288,22 @@ export function MovieDetails({
             <div className="film-no-release">
               <CalendarDays size={24} aria-hidden="true" />
               <div>
-                <strong>{releaseLabels.unknown}</strong>
+                <strong>
+                  {releaseLabels.unknown}
+                  {theatrical?.estimate && ` · Our Estimate: ${theatrical.estimate}`}
+                </strong>
+                {theatrical?.estimate && (
+                  <p>
+                    Most films reach home 3–7 weeks after they open in US theatres. This is a guess
+                    from that pattern, not a listed date, and it stays out of your calendar.
+                  </p>
+                )}
+                {theatrical?.overdue && (
+                  <p>
+                    Most films reach home 3–7 weeks after they open in US theatres. This one is
+                    taking longer.
+                  </p>
+                )}
                 <p>
                   {movie.releaseLookupStatus
                     ? 'We’re still checking the release sources for this film.'

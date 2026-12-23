@@ -9,12 +9,6 @@ export type ReleaseHistoryEntry = {
   previous: ReleaseHistoryValue | null;
   current: ReleaseHistoryValue | null;
   changedAt: string;
-  reason:
-    | 'listed'
-    | 'date_changed'
-    | 'withdrawn'
-    | 'source_changed'
-    | 'confidence_changed'
-    | 'platform_changed';
+  reason: 'listed' | 'date_changed' | 'withdrawn' | 'confidence_changed' | 'platform_changed';
   sourceRevision: string | null;
 };

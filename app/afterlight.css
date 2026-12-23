@@ -877,6 +877,13 @@ a svg {
 .unknown-date {
   grid-column: 1 / -1;
 }
+.release-estimate {
+  white-space: nowrap;
+}
+.theatrical-date {
+  color: var(--color-ink);
+  font-weight: 500;
+}
 .status {
   display: inline-flex;
   align-items: center;

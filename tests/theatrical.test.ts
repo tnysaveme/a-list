@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { theatricalStatus } from '../lib/theatrical';
+import { calendarReleases, type Movie } from '../lib/model';
+import { discoverMovies } from '../lib/catalogue-view';
+
+const film = (theatrical?: string, extra: Partial<Movie> = {}): Movie => ({
+  id: '1',
+  title: 'A Film',
+  year: '2026',
+  poster: '',
+  source: 'https://www.dvdsreleasedates.com/movies/1/a-film',
+  checkedAt: '2026-12-23T00:00:00Z',
+  releases: [],
+  theatrical,
+  ...extra,
+});
+const today = '2026-12-23';
+const at = (theatrical?: string, day = today) => theatricalStatus(film(theatrical), day);
+
+test('cinema dates read as upcoming, current or past, never as a home release', () => {
+  assert.equal(at('2026-12-25')?.label, 'In theatres Dec 25');
+  assert.equal(at('2027-01-08')?.label, 'In theatres Jan 8, 2027');
+  assert.equal(at('2026-12-23')?.label, 'In theatres today');
+  assert.equal(at('2026-11-06')?.label, 'In theatres since Nov 6');
+  assert.equal(at('2026-10-24')?.label, 'In theatres since Oct 24');
+  assert.equal(at('2026-10-23')?.label, 'Opened in theatres Oct 23');
+});
+
+test('estimates name months only and stop once the usual window has passed', () => {
+  assert.equal(at('2026-12-25')?.estimate, 'Jan–Feb');
+  assert.equal(at('2026-12-18')?.estimate, 'Jan–Feb');
+  assert.equal(at('2026-11-27')?.estimate, 'Dec–Jan');
+  assert.equal(at('2026-06-01', '2026-06-01')?.estimate, 'Jun–Jul');
+  assert.equal(at('2027-12-17')?.estimate, 'Jan–Feb 2028');
+  // Months already gone are not offered as a guess.
+  assert.equal(at('2026-06-05', '2026-07-10')?.estimate, 'Jul');
+  assert.equal(at('2026-11-07')?.estimate, 'Dec');
+  assert.equal(at('2026-11-07')?.overdue, false);
+  assert.equal(at('2026-11-06')?.estimate, null);
+  assert.equal(at('2026-11-06')?.overdue, true);
+  assert.equal(at('2026-03-20')?.overdue, false);
+});
+
+test('a listed home date, a series or an unusable date gives no cinema status', () => {
+  const listed = film('2026-11-06', {
+    releases: [
+      {
+        kind: 'Digital',
+        date: '2027-01-05',
+        confidence: 'listed',
+        source: 'https://www.dvdsreleasedates.com/movies/1/a-film',
+        sourceName: 'DVDs Release Dates',
+      },
+    ],
+  });
+  assert.equal(theatricalStatus(listed, today), null);
+  assert.equal(theatricalStatus(film('2026-11-06', { mediaType: 'series' }), today), null);
+  for (const value of [undefined, '', 'soon', '2026-13-40']) assert.equal(at(value), null);
+  assert.equal(at('2026-11-06', ''), null);
+});
+
+test('a cinema date or estimate stays out of the calendar and the dated filters', () => {
+  const movie = film('2026-12-25');
+  assert.deepEqual(calendarReleases(movie), []);
+  assert.equal(discoverMovies([movie], 'soon', 'release', today).length, 0);
+  assert.equal(discoverMovies([movie], 'available', 'release', today).length, 0);
+  assert.equal(discoverMovies([movie], 'unknown', 'release', today).length, 1);
+});
