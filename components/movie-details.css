@@ -47,6 +47,11 @@
 .film-control[data-state='loading'] {
   cursor: progress;
 }
+/* This film's change is already on screen; only the confirmation is outstanding. */
+.film-library-actions[data-confirming] .film-control[aria-disabled='true'] {
+  opacity: 1;
+  cursor: progress;
+}
 .film-control[data-state='error'] {
   color: var(--color-danger);
 }

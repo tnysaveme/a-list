@@ -1,5 +1,5 @@
 'use client';
-import { memo, useEffect, useRef } from 'react';
+import { memo } from 'react';
 import { MembershipIcon } from './membership-icon';
 import { CalendarDays, CircleCheck, Download } from 'lucide-react';
 import type { Movie } from '../lib/model';
@@ -20,7 +20,6 @@ type Props = {
   libraryById: Map<string, Movie>;
   pendingIds: Set<string>;
   pendingAction?: 'add' | 'remove' | null;
-  busy: boolean;
   ready: boolean;
   onOpen: (movie: Movie) => void;
   onSave: (movie: Movie) => Promise<void>;
@@ -118,7 +117,6 @@ type CardProps = Pick<
   | 'filter'
   | 'currentDay'
   | 'selecting'
-  | 'busy'
   | 'ready'
   | 'onOpen'
   | 'onSave'
@@ -129,7 +127,6 @@ type CardProps = Pick<
   selected: boolean;
   saved: boolean;
   pending: boolean;
-  saving: boolean;
   membershipKnown: boolean;
   eager: boolean;
   priority: boolean;
@@ -145,11 +142,9 @@ const MovieCard = memo(function MovieCard({
   selected,
   saved,
   pending,
-  saving,
   membershipKnown,
   eager,
   priority,
-  busy,
   ready,
   onOpen,
   onSave,
@@ -157,16 +152,6 @@ const MovieCard = memo(function MovieCard({
   onToggle,
 }: CardProps) {
   const release = releaseForView(m, filter, currentDay);
-  const saveButton = useRef<HTMLButtonElement>(null);
-  const restoreFocus = useRef(false);
-  const unavailable = busy || !ready;
-  useEffect(() => {
-    // Browsers drop focus from a disabled button; return it so add and remove can be repeated.
-    if (unavailable || !restoreFocus.current) return;
-    restoreFocus.current = false;
-    if (document.activeElement === document.body)
-      saveButton.current?.focus({ preventScroll: true });
-  }, [unavailable]);
   return (
     <article data-movie-id={m.id} className={`movie-card ${selected ? 'is-selected' : ''}`}>
       <MovieCardPoster
@@ -222,6 +207,7 @@ const MovieCard = memo(function MovieCard({
       >
         <label className="poster-checkbox" hidden={!selecting}>
           <input
+            className="select-mark"
             type="checkbox"
             checked={selected}
             onChange={() => onToggle(m.id)}
@@ -229,14 +215,14 @@ const MovieCard = memo(function MovieCard({
           />
         </label>
         <button
-          ref={saveButton}
           hidden={selecting}
-          disabled={unavailable}
+          disabled={!ready}
+          aria-disabled={pending || undefined}
           aria-busy={pending}
           className={`save-button ${saved ? 'is-saved' : ''}`}
           aria-label={
             pending
-              ? `${saving ? 'Saving' : 'Removing'} ${m.title}…`
+              ? `${saved ? 'Saving' : 'Removing'} ${m.title}…`
               : !membershipKnown
                 ? `Check saved state for ${m.title}`
                 : saved
@@ -251,16 +237,16 @@ const MovieCard = memo(function MovieCard({
                 : 'Save to Library'
           }
           onClick={() => {
+            if (pending) return;
             if (!membershipKnown) return onOpen(m);
-            restoreFocus.current = true;
             void (saved ? onRemove(m) : onSave(m));
           }}
         >
           <MembershipIcon
             saved={saved}
             pending={pending}
-            optimistic={saving}
-            unknown={!membershipKnown && !saving}
+            optimistic
+            unknown={!membershipKnown && !pending}
           />
         </button>
       </MovieCardPoster>
@@ -283,7 +269,6 @@ export const MovieCollection = memo(function MovieCollection({
   savedIds,
   libraryById,
   pendingIds,
-  pendingAction,
   ...props
 }: Props) {
   return (
@@ -296,7 +281,7 @@ export const MovieCollection = memo(function MovieCollection({
           selected={selection.has(movie.id)}
           saved={savedIds.has(movie.id)}
           pending={pendingIds.has(movie.id)}
-          saving={pendingAction === 'add' && pendingIds.has(movie.id)}
+
           membershipKnown={typeof movie.saved === 'boolean' || libraryById.has(movie.id)}
           eager={index < 5}
           priority={index === 0}

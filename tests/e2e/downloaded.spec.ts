@@ -183,6 +183,7 @@ test('the poster button removes and re-adds a film, and Undo keeps its shelf', a
   expect((await state(page, '1')).saved).toBe(false);
   await toast.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(card(page, '1')).toBeVisible();
+  await expect(toast).toContainText('Film restored to your library.');
   expect(await state(page, '1')).toEqual({ saved: true, watched: null, downloaded: original });
 
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
@@ -242,3 +243,163 @@ for (const width of [320, 390])
     await expect(actions.getByRole('button', { name: 'Move to To Watch' })).toBeEnabled();
     await even('.dialog-mobile-actions .film-control', 3);
   });
+
+/** Holds every membership read, so nothing can be confirmed until `release` runs. */
+async function holdConfirmation(page: Page) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/library/membership?**', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  return release;
+}
+const rejectWrites = (page: Page) =>
+  page.route('**/api/library', (route) =>
+    route.fulfill({ status: 503, json: { error: 'Fixture failure' } }),
+  );
+
+test('poster taps remove films at once and are confirmed together with one Undo', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const heading = page.locator('.heading-count');
+  const before = Number(await heading.innerText());
+  const release = await holdConfirmation(page);
+  try {
+    for (const [id, film] of [
+      ['1', '00'],
+      ['2', '01'],
+      ['3', '02'],
+    ]) {
+      await card(page, id).hover();
+      await card(page, id)
+        .getByRole('button', { name: `Remove Fixture Film ${film} from your library` })
+        .click();
+      await expect(card(page, id)).toHaveCount(0);
+    }
+    await expect(heading).toHaveText(String(before - 3));
+    await expect(page.locator('.toast')).toHaveCount(0);
+    expect((await state(page, '1')).saved).toBe(true);
+  } finally {
+    release();
+  }
+  const toast = page.locator('.toast');
+  await expect(toast).toContainText('2 films removed from your library.');
+  for (const id of ['1', '2', '3']) expect((await state(page, id)).saved).toBe(false);
+  await expect(heading).toHaveText(String(before - 3));
+  await toast.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(card(page, '2')).toBeVisible();
+  await expect(card(page, '3')).toBeVisible();
+  await expect(toast).toContainText('Films restored to your library.');
+});
+
+test('a rejected poster removal puts the film back in place with the reason', async ({ page }) => {
+  await page.goto('/');
+  const ids = () =>
+    page
+      .locator('.movie-grid > .movie-card')
+      .evaluateAll((cards) => cards.map((node) => (node as HTMLElement).dataset.movieId));
+  const heading = page.locator('.heading-count');
+  const before = await ids(),
+    total = await heading.innerText();
+  await rejectWrites(page);
+  const release = await holdConfirmation(page);
+  try {
+    await card(page, '2').hover();
+    await card(page, '2').locator('.save-button').click();
+    await expect(card(page, '2')).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(page.getByRole('alert').filter({ hasText: 'wasn’t removed' })).toBeVisible();
+  await expect(card(page, '2')).toBeVisible();
+  expect(await ids()).toEqual(before);
+  await expect(heading).toHaveText(total);
+});
+
+test('details, shelves and counts show a download before it is confirmed', async ({ page }) => {
+  await page.goto('/');
+  const heading = page.locator('.heading-count');
+  const before = Number(await heading.innerText());
+  await page.getByRole('button', { name: 'View Fixture Film 00', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  let release = await holdConfirmation(page);
+  try {
+    const mark = dialog.getByRole('button', { name: 'Mark as Downloaded', exact: true });
+    await mark.focus();
+    await page.keyboard.press('Enter');
+    const moved = dialog.getByRole('button', { name: 'Move to To Watch', exact: true });
+    await expect(moved).toBeVisible();
+    await expect(moved).toBeFocused();
+    await expect(moved).toHaveCSS('opacity', '1');
+    await expect(dialog).toContainText('Kept out of your calendar feed');
+    await expect(card(page, '1')).toHaveCount(0);
+    await expect(heading).toHaveText(String(before - 1));
+    await page.keyboard.press('Escape');
+    // Another shelf can be opened while the change is still being confirmed.
+    await shelf(page, 'Downloaded').click();
+  } finally {
+    release();
+  }
+  await expect(card(page, '1')).toBeVisible();
+  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+
+  await page.unroute('**/api/library/membership?**');
+  await rejectWrites(page);
+  release = await holdConfirmation(page);
+  await page.getByRole('button', { name: 'View Fixture Film 00', exact: true }).click();
+  try {
+    await dialog.getByRole('button', { name: 'Mark as Watched', exact: true }).click();
+    await expect(
+      dialog.getByRole('button', { name: 'Mark as Unwatched', exact: true }),
+    ).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(dialog.getByRole('button', { name: 'Mark as Watched', exact: true })).toBeEnabled();
+  await expect(dialog).toContainText('Couldn’t update watched status');
+});
+
+test('a batch leaves at once and a rejected batch returns still selected', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Select Films', exact: true }).click();
+  const box = page.getByRole('checkbox', { name: 'Select Fixture Film 00', exact: true });
+  await box.check();
+  await page.getByRole('checkbox', { name: 'Select Fixture Film 01', exact: true }).check();
+  await rejectWrites(page);
+  const release = await holdConfirmation(page);
+  try {
+    await page.locator('.batch-bar').getByRole('button', { name: 'Mark Downloaded' }).click();
+    await expect(card(page, '1')).toHaveCount(0);
+    await expect(card(page, '2')).toHaveCount(0);
+    await expect(page.locator('.batch-bar')).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(page.locator('.toast')).toContainText('2 remain to check or retry');
+  await expect(box).toBeChecked();
+  await expect(page.locator('.batch-bar')).toContainText('2 selected');
+});
+
+test('the select control is one round mark with a full touch target', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Select Films', exact: true }).click();
+  const box = page.getByRole('checkbox', { name: 'Select Fixture Film 00', exact: true });
+  for (const layout of ['Grid View', 'List View']) {
+    await page.getByRole('button', { name: layout, exact: true }).click();
+    await expect(box).toHaveCSS('appearance', 'none');
+    await expect(box).toHaveCSS('border-radius', '100px');
+    const mark = (await box.boundingBox())!,
+      target = (await box.locator('..').boundingBox())!;
+    expect(Math.abs(mark.width - mark.height)).toBeLessThan(0.5);
+    expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+    await expect(box.locator('..')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
+  await box.focus();
+  await page.keyboard.press('Space');
+  await expect(box).toBeChecked();
+  await expect(page.locator('.batch-bar')).toContainText('1 selected');
+});

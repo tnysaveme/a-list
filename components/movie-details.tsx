@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { availableRelease, displayRelease, type Movie } from '../lib/model';
-import { shelfOf, type ShelfChange, type ShelfMark } from '../lib/library-shelf';
+import { shelfOf, type ShelfChange } from '../lib/library-shelf';
 import { releaseLabels } from '../lib/release-labels';
 import { FilmPoster } from './film-poster';
 import './movie-details.css';
@@ -40,7 +40,8 @@ export type MovieDetailsProps = {
   onClose: () => void;
   onShelf?: (change: ShelfChange) => void;
   /** The shelf change being confirmed for this film. */
-  shelving?: ShelfMark | null;
+  /** This film's shelf change is shown but not confirmed yet. */
+  shelving?: boolean;
   actionsInFooter?: boolean;
 };
 
@@ -58,7 +59,7 @@ export function MovieDetails({
   onRemove,
   onClose,
   onShelf,
-  shelving = null,
+  shelving = false,
   actionsInFooter = false,
 }: MovieDetailsProps) {
   const id = useId();
@@ -354,7 +355,7 @@ export function MovieActions({
   onSave,
   onRemove,
   onShelf,
-  shelving = null,
+  shelving = false,
   descriptionId,
   compact = false,
 }: Pick<
@@ -416,55 +417,53 @@ export function MovieActions({
       ? 'Movies only'
       : saving
         ? 'Saving…'
-        : pending
-          ? saved
-            ? 'Removing…'
-            : 'Saving…'
-          : saved
-            ? 'Remove from Library'
-            : 'Save to Library';
+        : saved
+          ? 'Remove from Library'
+          : 'Save to Library';
   return (
-    <div className="film-library-actions" data-compact={(compact && saved) || undefined}>
+    <div
+      className="film-library-actions"
+      data-compact={(compact && saved) || undefined}
+      data-confirming={pending || shelving || undefined}
+    >
       {/* One element for both states: focus and the confirming check survive a save. */}
       <button
         className={`film-control ${saved ? 'film-saved' : 'film-save'}`}
-        disabled={busy || (!saved && (!ready || series))}
+        disabled={!saved && (!ready || series)}
+        // The result is already shown, so waiting keeps focus and never dims the buttons.
+        aria-disabled={busy || undefined}
         aria-describedby={series ? descriptionId : undefined}
         aria-busy={pending}
         aria-label={text}
         data-state={pending ? 'loading' : saved ? 'success' : undefined}
-        onClick={saved ? onRemove : onSave}
+        onClick={() => {
+          if (!busy) (saved ? onRemove : onSave)();
+        }}
       >
-        {saved && !pending ? (
+        {saved && !saving ? (
           // The tick confirms a save; once saved, the icon matches the action.
           <Trash2 size={16} aria-hidden="true" />
         ) : (
-          <MembershipIcon saved={saved} pending={pending} optimistic={saving} size={16} />
+          <MembershipIcon saved={saved} pending={pending} optimistic size={16} />
         )}
         <span>{compact ? text.replace(/ (?:from|to) Library$/, '') : text}</span>
       </button>
       {saved &&
         onShelf &&
-        shelfActions.map(({ change, icon: Icon, label, short }) => {
-          const updating = shelving === change.mark;
-          return (
-            <button
-              key={change.mark}
-              className="film-control film-shelf-action"
-              disabled={busy}
-              aria-busy={updating}
-              aria-label={updating ? 'Updating…' : label}
-              onClick={() => onShelf(change)}
-            >
-              {updating ? (
-                <LoaderCircle size={16} className="spin" aria-hidden="true" />
-              ) : (
-                <Icon size={16} aria-hidden="true" />
-              )}
-              <span>{updating ? 'Updating…' : compact ? short : label}</span>
-            </button>
-          );
-        })}
+        shelfActions.map(({ change, icon: Icon, label, short }) => (
+          <button
+            key={change.mark}
+            className="film-control film-shelf-action"
+            aria-disabled={busy || undefined}
+            aria-label={label}
+            onClick={() => {
+              if (!busy) onShelf(change);
+            }}
+          >
+            <Icon size={16} aria-hidden="true" />
+            <span>{compact ? short : label}</span>
+          </button>
+        ))}
     </div>
   );
 }

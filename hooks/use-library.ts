@@ -1,5 +1,6 @@
 'use client';
 import { releaseDay } from '../lib/release-day';
+import { moveTotals, type LibraryMove } from '../lib/optimistic-library';
 import type { MembershipChange } from '../lib/membership-motion';
 import { pointerMotionAllowed, transitionContent } from '../lib/content-motion';
 import {
@@ -117,6 +118,23 @@ export function useLibrary(
   const query = useRef({ sort, filter });
   const loading = useRef(false);
   const watching = useRef(false);
+  const idle = useRef<Promise<void>>(Promise.resolve());
+  /** Resolves once the change in progress is confirmed, so quick taps can follow in order. */
+  const whenIdle = useCallback(() => idle.current, []);
+  /** Tell the grid which films are about to move, before the server confirms it. */
+  const announceMove = useCallback((action: LibraryAction, ids: string[]) => {
+    setMembershipChange({
+      key: ++membershipVersion.current,
+      action,
+      ids,
+      pointer: pointerMotionAllowed(),
+    });
+  }, []);
+  /** Keep confirmed totals in step until the next library read replaces them. */
+  const applyMoves = useCallback(
+    (moves: LibraryMove[]) => setPage((current) => moveTotals(current, moves)),
+    [],
+  );
   const captureAnchor = useCollectionAnchor(library);
   useEffect(() => () => active.current?.abort(), []);
   const initialize = useCallback(
@@ -151,7 +169,20 @@ export function useLibrary(
     ) => {
       // A background event must not interrupt an explicit filter or pagination request.
       if (parent?.aborted) return false;
-      if (watching.current) return false;
+      if (watching.current) {
+        if (refresh) return false;
+        // Another view can be asked for while a shelf change is confirmed; it opens right after.
+        if (!append) {
+          setPageBusy(true);
+          setLoadReason('replace');
+        }
+        await idle.current;
+        if (parent?.aborted) {
+          setPageBusy(false);
+          setLoadReason(null);
+          return false;
+        }
+      }
       if (refresh && (loading.current || mutating.current)) return false;
       if (
         !refresh &&
@@ -309,9 +340,13 @@ export function useLibrary(
       onCommit?: (result: BatchResult) => void,
     ) => {
       if (mutating.current) return null;
-      const pointer = pointerMotionAllowed();
+      let settled!: () => void;
+      idle.current = new Promise((resolve) => {
+        settled = resolve;
+      });
       mutating.current = true;
       mutationIds.current = new Set(ids);
+      announceMove(action, ids);
       freshAt.current = 0;
       views.clear();
       query.current = applied.current;
@@ -346,13 +381,6 @@ export function useLibrary(
         });
         personalVersion.current++;
         const affected = new Set(result.completedIds);
-        if (result.completedIds.length)
-          setMembershipChange({
-            key: ++membershipVersion.current,
-            action,
-            ids: result.completedIds,
-            pointer,
-          });
         if (action === 'remove')
           setLibrary((current) => current.filter((movie) => !affected.has(movie.id)));
         // Publish every confirmed surface before releasing the optimistic overlay.
@@ -364,11 +392,12 @@ export function useLibrary(
         setBusy(false);
         setPendingIds(new Set());
         setPendingAction(null);
+        settled();
         // Confirmation is independent of the ancillary list read. Keep loaded pages.
         void refreshLibrary();
       }
     },
-    [refreshLibrary, setLibrary, views],
+    [announceMove, refreshLibrary, setLibrary, views],
   );
   const mutateShelf = useCallback(
     async (
@@ -377,10 +406,17 @@ export function useLibrary(
       onCommit?: (result: Awaited<ReturnType<typeof applyShelfBatch>>) => void,
       /** Undo only: original dates to put back instead of the current time. */
       restore?: Record<string, ShelfDates>,
+      /** Undo only: the films are coming back to the displayed shelf. */
+      returning = false,
     ) => {
       if (mutating.current) return null;
+      let settled!: () => void;
+      idle.current = new Promise((resolve) => {
+        settled = resolve;
+      });
       mutating.current = true;
       mutationIds.current = new Set(ids);
+      announceMove(returning ? 'add' : 'remove', ids);
       watching.current = true;
       freshAt.current = 0;
       views.clear();
@@ -421,10 +457,11 @@ export function useLibrary(
         mutationIds.current = new Set();
         watching.current = false;
         setBusy(false);
+        settled();
         void refreshLibrary();
       }
     },
-    [refreshLibrary, views],
+    [announceMove, refreshLibrary, views],
   );
   return {
     library,
@@ -438,6 +475,9 @@ export function useLibrary(
     pendingIds,
     pendingAction,
     membershipChange,
+    whenIdle,
+    announceMove,
+    applyMoves,
     displayFilter: displayQuery.filter,
     displayQuery,
     loadError,

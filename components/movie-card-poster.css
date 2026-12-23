@@ -86,6 +86,7 @@
 }
 .movie-card-poster .save-button[aria-busy='true'] {
   opacity: 1;
+  cursor: progress;
 }
 .movie-card-poster .save-button:active:not(:disabled) {
   opacity: 0.7;

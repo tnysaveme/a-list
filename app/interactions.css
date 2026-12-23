@@ -30,7 +30,7 @@
   .account-confirm input,
   .batch-bar > button,
   .toast button,
-  .poster-checkbox
+  .select-mark
 ) {
   transition:
     background-color var(--dur-hover) var(--ease-out),
@@ -72,10 +72,6 @@
 }
 .sort-control select:focus-visible {
   outline: none;
-}
-.poster-checkbox:has(input:focus-visible) {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
 }
 .preference-row input::before {
   transition:
@@ -215,8 +211,13 @@
     background: var(--color-hover-strong);
     color: var(--color-ink);
   }
-  .poster-checkbox:hover {
-    background: var(--color-on-dark);
+  .poster-checkbox:hover .select-mark:not(:checked) {
+    --mark-rest: var(--color-artwork-scrim);
+  }
+  .movie-list .poster-checkbox:hover .select-mark:not(:checked),
+  .select-all:hover .select-mark:not(:checked) {
+    --mark-ring: var(--color-ink);
+    --mark-rest: var(--color-clear);
   }
   .batch-bar > button:hover:where(:not(:disabled, [aria-disabled='true'])) {
     background: var(--color-on-action-hover);
@@ -257,7 +258,7 @@
     .login-input,
     .app-header-menu-item,
     .search-result,
-    .poster-checkbox,
+    .select-mark,
     .wordmark .brand-wordmark,
     .privacy-home .brand-wordmark
   ) {

@@ -63,7 +63,9 @@ import { isDialogNavigation } from '../hooks/use-dialog-history';
 import { phoneLayout, serverPhoneLayout, subscribePhoneLayout } from '../lib/phone-layout';
 import { OfflineLibrarySync } from '../components/offline-client';
 import { dayOfMonth, monthName, relativeDay } from '../lib/date-format';
+import { moveTotals, placeFilms, type LibraryMove } from '../lib/optimistic-library';
 import {
+  markDate,
   shelfForFilter,
   shelfOf,
   withShelf,
@@ -80,8 +82,18 @@ const filmFilters = [
   ['rumored', releaseLabels.unconfirmed],
 ];
 const AccountSettings = dynamic(() => import('../components/account-settings'));
-type NoticeUndo =
-  { action: 'remove'; films: Movie[] } | { action: 'shelf'; change: ShelfChange; films: Movie[] };
+/** Where films were listed, so Undo can put them straight back. */
+type ListPlace = { scene: string; order: string[] };
+type NoticeUndo = { films: Movie[]; place: ListPlace } & (
+  { action: 'remove' } | { action: 'shelf'; change: ShelfChange }
+);
+type Shelving = {
+  mark: ShelfMark;
+  /** Set when the change came from one film's details. */
+  id: string | null;
+  /** The dates these films will have once the change is confirmed. */
+  dates: Record<string, ShelfDates>;
+};
 const shelves: { id: Shelf; label: string; heading: string }[] = [
   { id: 'watchlist', label: 'To Watch', heading: 'Saved Films' },
   { id: 'downloaded', label: 'Downloaded', heading: 'Downloaded' },
@@ -95,7 +107,6 @@ const originalDates = (films: Movie[]): Record<string, ShelfDates> =>
       { watchedAt: film.watchedAt || null, downloadedAt: film.downloadedAt || null },
     ]),
   );
-const noPendingSaves = new Set<string>();
 
 export default function AList({
   initialCatalogue,
@@ -120,8 +131,13 @@ export default function AList({
     [sort, setSort] = useState(initialNavigation?.sort || 'release'),
     [layout, setLayout] = useState('grid');
   const [restoring, setRestoring] = useState(!!initialNavigation);
-  /** The shelf change in progress; `id` is set when it came from one film's details. */
-  const [shelving, setShelving] = useState<{ mark: ShelfMark; id: string | null } | null>(null);
+  const [shelving, setShelving] = useState<Shelving | null>(null);
+  /** Poster taps awaiting confirmation, keyed by film with the saved state each one asked for. */
+  const [cardChanges, setCardChanges] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const cardQueue = useRef(new Map<string, { film: Movie; saved: boolean }>());
+  const drainingCards = useRef(false);
+  /** Films that Undo is bringing back to the displayed list. */
+  const [returning, setReturning] = useState<{ films: Movie[]; order: string[] } | null>(null);
   const shelfMutation = useRef(false);
   const watchlistQuery = useRef<CollectionQuery>({ sort: 'release', filter: 'all' });
   const sectionQueries = useRef<Record<'library' | 'discover', CollectionQuery>>({
@@ -189,7 +205,7 @@ export default function AList({
     library,
     setLibrary,
     applyMovie: applyLibraryMovie,
-    page,
+    page: confirmedPage,
     ready,
     initializing,
     pageBusy,
@@ -197,6 +213,9 @@ export default function AList({
     pendingIds,
     pendingAction,
     membershipChange,
+    whenIdle,
+    announceMove,
+    applyMoves,
     loadReason: libraryLoadReason,
     displayFilter: libraryDisplayFilter,
     displayQuery: libraryDisplayQuery,
@@ -250,34 +269,16 @@ export default function AList({
     recordMembership: recordDetailMembership,
     recordShelf: recordDetailShelf,
   } = useMovieDetails(applyDetails);
-  const removing = libraryBusy && pendingAction === 'remove';
   const busy = libraryBusy || settingsBusy || !!shelving,
     stale = cataloguePage.stale;
   // Undo sits behind the modal details, so its time starts once they close.
-  const noticePaused = !!notice?.undo && (busy || !!movie);
+  // A failure that arrives while other details are open waits to be seen as well.
+  const noticePaused = (!!notice?.undo && (busy || !!movie)) || (!!notice?.error && !!movie);
   useEffect(() => {
     if (!notice || noticePaused) return;
     const timer = setTimeout(() => setNotice(null), notice.undo ? 10000 : 6500);
     return () => clearTimeout(timer);
   }, [notice, noticePaused]);
-  const requestedShelf = shelfForFilter(filter);
-  const shelf = view === 'library' ? shelfForFilter(libraryDisplayFilter) : 'watchlist';
-  // Downloaded and Watched are out of the release calendar, so they show no release tools.
-  const archived = shelf !== 'watchlist';
-  const changingShelf = view === 'library' && requestedShelf !== shelf && pageBusy;
-  const shelfTotals: Record<Shelf, number> = {
-    watchlist: Math.max(0, page.total - (page.watchedTotal || 0) - (page.downloadedTotal || 0)),
-    downloaded: page.downloadedTotal || 0,
-    watched: page.watchedTotal || 0,
-  };
-  const controlsFilter = changingShelf ? libraryDisplayFilter : filter;
-  const controlsSort = changingShelf ? libraryDisplayQuery.sort : sort;
-  const nothingToWatch =
-    view === 'library' &&
-    !archived &&
-    controlsFilter === 'all' &&
-    page.total > 0 &&
-    shelfTotals.watchlist === 0;
   const initialize = useCallback(
     (signal?: AbortSignal) => {
       const intent = navigationIntent.current;
@@ -376,15 +377,108 @@ export default function AList({
     [library, catalogue],
   );
   const detailsSavedId = movie?.saved && !collectionSavedIds.has(movie.id) ? movie.id : null;
-  const savedIds = useMemo(() => {
-    const ids = new Set(collectionSavedIds);
-    if (detailsSavedId) ids.add(detailsSavedId);
-    // A display-only overlay: never put unconfirmed saves into the catalogue cache.
-    if (pendingAction) for (const id of pendingIds) ids.add(id);
-    return ids;
-  }, [collectionSavedIds, detailsSavedId, pendingAction, pendingIds]);
+  /**
+   * Display-only overlay of changes the server has not confirmed yet. Lists, counts and film
+   * actions show the requested result at once; a failed change simply drops out of the overlay.
+   * Never put these values into the library or catalogue caches.
+   */
+  const optimistic = useMemo(() => {
+    const saved = new Map(cardChanges);
+    if (pendingAction) for (const id of pendingIds) saved.set(id, pendingAction === 'add');
+    const touched = new Set([...saved.keys(), ...Object.keys(shelving?.dates || {})]);
+    const present = (film: Movie): Movie =>
+      saved.has(film.id)
+        ? withShelf(film, saved.get(film.id)!)
+        : shelving && Object.hasOwn(shelving.dates, film.id)
+          ? withShelf(film, true, shelving.dates[film.id])
+          : film;
+    const displayed = shelfForFilter(libraryDisplayFilter);
+    const belongs = (film: Movie) => film.saved !== false && shelfOf(film) === displayed;
+    const kept = touched.size
+      ? library.filter((film) => !touched.has(film.id) || belongs(present(film)))
+      : library;
+    const shown = returning
+      ? placeFilms(kept, returning.films.map(present).filter(belongs), returning.order)
+      : kept;
+    const known = new Map(
+      [...(returning?.films || []), ...catalogue, ...library, ...(movie ? [movie] : [])]
+        .filter((film) => touched.has(film.id))
+        .map((film) => [film.id, film]),
+    );
+    const listed = new Set(library.map((film) => film.id)),
+      visible = new Set(shown.map((film) => film.id));
+    const moves = [...known.values()].map((film): LibraryMove => {
+      const next = present(film);
+      return {
+        id: film.id,
+        from: collectionSavedIds.has(film.id) || detailsSavedId === film.id ? shelfOf(film) : null,
+        to: next.saved === false ? null : shelfOf(next),
+        shown: visible.has(film.id) ? (listed.has(film.id) ? 0 : 1) : listed.has(film.id) ? -1 : 0,
+      };
+    });
+    const savedIds = new Set(collectionSavedIds);
+    if (detailsSavedId) savedIds.add(detailsSavedId);
+    for (const [id, value] of saved)
+      if (value) savedIds.add(id);
+      else savedIds.delete(id);
+    return {
+      savedIds,
+      pendingIds: new Set(saved.keys()),
+      library: shown,
+      catalogue: touched.size ? catalogue.map(present) : catalogue,
+      movie: movie && shelving && Object.hasOwn(shelving.dates, movie.id) ? present(movie) : movie,
+      moves,
+    };
+  }, [
+    cardChanges,
+    pendingAction,
+    pendingIds,
+    shelving,
+    returning,
+    library,
+    catalogue,
+    movie,
+    libraryDisplayFilter,
+    collectionSavedIds,
+    detailsSavedId,
+  ]);
+  const { savedIds } = optimistic;
+  const savingIds = useMemo(
+    () => new Set([...optimistic.pendingIds].filter((id) => optimistic.savedIds.has(id))),
+    [optimistic],
+  );
+  const page = useMemo(
+    () => moveTotals(confirmedPage, optimistic.moves),
+    [confirmedPage, optimistic.moves],
+  );
+  const latestMoves = useRef(optimistic.moves);
+  useEffect(() => {
+    latestMoves.current = optimistic.moves;
+  }, [optimistic.moves]);
+  const confirmMoves = useCallback(
+    (ids: string[]) => applyMoves(latestMoves.current.filter((move) => ids.includes(move.id))),
+    [applyMoves],
+  );
+  const requestedShelf = shelfForFilter(filter);
+  const shelf = view === 'library' ? shelfForFilter(libraryDisplayFilter) : 'watchlist';
+  // Downloaded and Watched are out of the release calendar, so they show no release tools.
+  const archived = shelf !== 'watchlist';
+  const changingShelf = view === 'library' && requestedShelf !== shelf && pageBusy;
+  const shelfTotals: Record<Shelf, number> = {
+    watchlist: Math.max(0, page.total - (page.watchedTotal || 0) - (page.downloadedTotal || 0)),
+    downloaded: page.downloadedTotal || 0,
+    watched: page.watchedTotal || 0,
+  };
+  const controlsFilter = changingShelf ? libraryDisplayFilter : filter;
+  const controlsSort = changingShelf ? libraryDisplayQuery.sort : sort;
+  const nothingToWatch =
+    view === 'library' &&
+    !archived &&
+    controlsFilter === 'all' &&
+    page.total > 0 &&
+    shelfTotals.watchlist === 0;
   const libraryById = useMemo(() => new Map(library.map((m) => [m.id, m])), [library]);
-  const movies = view === 'library' ? library : catalogue;
+  const movies = view === 'library' ? optimistic.library : optimistic.catalogue;
   const movieIds = useMemo(() => movies.map((movie) => movie.id), [movies]);
   function writeNavigation(target: CollectionNavigation, replace = false) {
     const url = navigationUrl(window.location.href, target);
@@ -477,7 +571,7 @@ export default function AList({
     await navigate(view, next);
   }
   function changeLibrarySection(next: Shelf) {
-    if (shelving || next === requestedShelf) return;
+    if (next === requestedShelf) return;
     if (requestedShelf === 'watchlist') watchlistQuery.current = { sort, filter };
     void changeQuery(
       next === 'watchlist' ? watchlistQuery.current : { sort: 'added', filter: next },
@@ -487,7 +581,11 @@ export default function AList({
   async function changeShelf(
     films: Movie[],
     change: ShelfChange,
-    { undoing = false, restore }: { undoing?: boolean; restore?: Record<string, ShelfDates> } = {},
+    {
+      undoing = false,
+      restore,
+      from,
+    }: { undoing?: boolean; restore?: Record<string, ShelfDates>; from?: ListPlace } = {},
   ) {
     if (!films.length || busy || !ready || shelfMutation.current) return null;
     const problem = `Couldn’t update ${change.mark} status. Please try again.`;
@@ -500,6 +598,7 @@ export default function AList({
             action: 'shelf',
             change: undoing ? { ...change, on: !change.on } : change,
             films: undoable,
+            place: from || place,
           }
         : undefined;
     };
@@ -507,29 +606,57 @@ export default function AList({
       if (single) setSaveFailure({ id: single.id, message });
       notify(message, true, undoFor(changed, unchanged));
     };
+    const place = currentPlace();
+    // Undo only fills the list it came from; elsewhere the next library read places the films.
+    const back = from?.scene === place.scene ? from.order : null;
+    const now = new Date().toISOString(),
+      date = markDate[change.mark];
     shelfMutation.current = true;
-    setShelving({ mark: change.mark, id: single?.id || null });
+    setShelving({
+      mark: change.mark,
+      id: single?.id || null,
+      dates: Object.fromEntries(
+        films.map((film) => [
+          film.id,
+          {
+            watchedAt: film.watchedAt || null,
+            downloadedAt: film.downloadedAt || null,
+            [date]: change.on ? restore?.[film.id]?.[date] || now : null,
+          },
+        ]),
+      ),
+    });
+    if (back) setReturning({ films, order: back });
     setSaveFailure(null);
     try {
       const result = await runShelfMutation(
         change,
         films.map((film) => film.id),
         (result) => {
+          confirmMoves(result.completedIds);
           recordCatalogueShelf(result.shelf);
           recordDetailShelf(result.shelf);
+          const displayed = shelfForFilter(libraryDisplayFilter);
           const update = (value: Movie): Movie =>
             Object.hasOwn(result.shelf, value.id)
               ? withShelf(value, true, result.shelf[value.id])
               : value;
           setCatalogue((list) => list.map(update));
           setLibrary((list) =>
-            list
-              .map(update)
-              .filter(
-                (value) =>
-                  !Object.hasOwn(result.shelf, value.id) ||
-                  shelfOf(value) === shelfForFilter(libraryDisplayFilter),
-              ),
+            placeFilms(
+              list
+                .map(update)
+                .filter(
+                  (value) => !Object.hasOwn(result.shelf, value.id) || shelfOf(value) === displayed,
+                ),
+              back
+                ? films
+                    .filter((film) => Object.hasOwn(result.shelf, film.id))
+                    .map(update)
+                    .filter((film) => shelfOf(film) === displayed)
+                : [],
+              back || [],
+            ),
           );
           setMovie((value) => (value ? update(value) : value));
           setSearchMembership((previous) => ({
@@ -543,6 +670,7 @@ export default function AList({
           }));
         },
         restore,
+        !!back,
       );
       if (!result) return null;
       const changed = new Set(result.changedIds);
@@ -575,8 +703,16 @@ export default function AList({
     } finally {
       shelfMutation.current = false;
       setShelving(null);
+      setReturning(null);
       if (calendar) void loadTracked();
     }
+  }
+  /** The displayed list, remembered so Undo can return films to the same positions. */
+  function currentPlace(): ListPlace {
+    return {
+      scene: `${view}:${libraryDisplayQuery.sort}:${libraryDisplayQuery.filter}`,
+      order: library.map((film) => film.id),
+    };
   }
   /** After films leave the shelf, focus the next remaining one instead of the page. */
   function focusAfterLeaving(completed: ReadonlySet<string>, intent: number) {
@@ -588,16 +724,25 @@ export default function AList({
     removalFocus.current = { id: next?.id || null, intent };
     restoreRemovalFocus();
   }
+  /** A batch leaves select mode at once; films the server did not change come back selected. */
+  function leaveSelection() {
+    setSelection(new Set());
+    setSelecting(false);
+  }
+  function reselect(ids: string[], intent: number) {
+    if (!ids.length || intent !== navigationIntent.current) return;
+    setSelection((current) => new Set([...current, ...ids]));
+    setSelecting(true);
+  }
   async function changeSelectionShelf(change: ShelfChange) {
-    const intent = navigationIntent.current;
-    const result = await changeShelf(
-      library.filter((film) => selection.has(film.id)),
-      change,
-    );
-    if (!result || intent !== navigationIntent.current) return;
-    setSelection(new Set(result.remainingIds));
-    setSelecting(result.remainingIds.length > 0);
-    focusAfterLeaving(new Set(result.completedIds), intent);
+    const intent = navigationIntent.current,
+      films = library.filter((film) => selection.has(film.id)),
+      ids = films.map((film) => film.id);
+    if (!films.length || busy || !ready) return;
+    leaveSelection();
+    focusAfterLeaving(new Set(ids), intent);
+    const result = await changeShelf(films, change);
+    reselect(result ? result.remainingIds : ids, intent);
   }
   function changeLayout(next: 'grid' | 'list') {
     if (next === layout) return;
@@ -627,8 +772,24 @@ export default function AList({
   }
 
   const mutate = useCallback(
-    async (action: 'add' | 'remove', ids: string[], restore?: Record<string, ShelfDates>) => {
+    async (
+      action: 'add' | 'remove',
+      ids: string[],
+      restore?: Record<string, ShelfDates>,
+      back?: { films: Movie[]; order: string[] } | null,
+    ) => {
       return runMutation(action, ids, restore, (result) => {
+        confirmMoves(result.completedIds);
+        if (back)
+          setLibrary((list) =>
+            placeFilms(
+              list,
+              back.films
+                .filter((film) => result.completedIds.includes(film.id))
+                .map((film) => withShelf(film, true)),
+              back.order,
+            ),
+          );
         recordMembership(result.membership);
         recordDetailMembership(result.membership);
         const restored = Object.fromEntries(
@@ -662,6 +823,8 @@ export default function AList({
     },
     [
       runMutation,
+      confirmMoves,
+      setLibrary,
       recordMembership,
       recordDetailMembership,
       recordCatalogueShelf,
@@ -674,7 +837,7 @@ export default function AList({
   );
   const save = useCallback(
     async (m: Movie) => {
-      const firstSave = page.total === 0;
+      const firstSave = confirmedPage.total === 0;
       setSaveFailure(null);
       const result = await mutate('add', [m.id]);
       if (firstSave && result?.changedIds.includes(m.id)) setCalendarSetupOffered(true);
@@ -684,7 +847,7 @@ export default function AList({
         notify(message, true);
       }
     },
-    [mutate, notify, page.total],
+    [mutate, notify, confirmedPage.total],
   );
   async function remove(ids: string[]) {
     setSaveFailure(null);
@@ -697,33 +860,33 @@ export default function AList({
           .map((m) => [m.id, m]),
       ).values(),
     ];
+    const place = currentPlace();
+    const batch = selecting;
+    // The film goes now. If the server disagrees, it returns with the reason.
+    if (batch) leaveSelection();
+    if (movie && ids.includes(movie.id)) setMovie(null);
+    focusAfterLeaving(new Set(ids), intent);
     const result = await mutate('remove', ids);
     if (!result) return;
     const completed = new Set(result.completedIds),
       changed = new Set(result.changedIds),
       removed = snapshots.filter((m) => changed.has(m.id));
-    if (selecting) {
-      setSelection(new Set(result.remainingIds));
-      setSelecting(result.remainingIds.length > 0);
-    }
-    setMovie((current) => (current && completed.has(current.id) ? null : current));
-    focusAfterLeaving(completed, intent);
-    if (result.remainingIds.length) {
-      if (movie && result.remainingIds.includes(movie.id))
-        setSaveFailure({
-          id: movie.id,
-          message: result.error || 'The film could not be removed. Please try again.',
-        });
+    if (batch) reselect(result.remainingIds, intent);
+    if (result.remainingIds.length && result.requestedIds.length === 1) {
+      const message = result.error || 'The film could not be removed. Please try again.';
+      setSaveFailure({ id: result.requestedIds[0], message });
+      notify(`${snapshots[0]?.title || 'The film'} wasn’t removed. ${message}`, true);
+    } else if (result.remainingIds.length) {
       notify(
         `Removed ${removed.length} of ${result.requestedIds.length} films. ${result.remainingIds.length} remain to check or retry. ${result.error || ''}`,
         true,
-        removed.length ? { action: 'remove', films: removed } : undefined,
+        removed.length ? { action: 'remove', films: removed, place } : undefined,
       );
     } else if (removed.length)
       notify(
         `${removed.length === 1 ? removed[0].title : removed.length + ' films'} removed from your library.`,
         false,
-        { action: 'remove', films: removed },
+        { action: 'remove', films: removed, place },
       );
     else if (completed.size) {
       const title = snapshots.find((film) => completed.has(film.id))?.title || 'This film';
@@ -734,12 +897,57 @@ export default function AList({
       );
     }
   }
-  // Cards are memoized, so they get one stable handler that always runs the latest removal.
-  const latestRemove = useRef(remove);
+  const latestCardActions = useRef({ save, remove, focusAfterLeaving });
   useEffect(() => {
-    latestRemove.current = remove;
+    latestCardActions.current = { save, remove, focusAfterLeaving };
   });
-  const removeCard = useCallback((film: Movie) => latestRemove.current([film.id]), []);
+  /**
+   * The poster button shows its result at once. Requests still run one at a time, in order,
+   * and removals tapped while another is being confirmed go together with one shared Undo.
+   */
+  const changeCard = useCallback(
+    async (film: Movie, saved: boolean) => {
+      const queue = cardQueue.current;
+      if (queue.has(film.id)) return;
+      queue.set(film.id, { film, saved });
+      setCardChanges((current) => new Map(current).set(film.id, saved));
+      announceMove(saved ? 'add' : 'remove', [film.id]);
+      if (!saved)
+        latestCardActions.current.focusAfterLeaving(
+          new Set(queue.keys()),
+          navigationIntent.current,
+        );
+      if (drainingCards.current) return;
+      drainingCards.current = true;
+      try {
+        while (queue.size) {
+          await whenIdle();
+          const waiting = [...queue.values()];
+          const group = waiting[0].saved
+            ? waiting.slice(0, 1)
+            : waiting.slice(
+                0,
+                waiting.findIndex((item) => item.saved) === -1
+                  ? waiting.length
+                  : waiting.findIndex((item) => item.saved),
+              );
+          const ids = group.map((item) => item.film.id);
+          try {
+            if (waiting[0].saved) await latestCardActions.current.save(waiting[0].film);
+            else await latestCardActions.current.remove(ids);
+          } finally {
+            for (const id of ids) queue.delete(id);
+            setCardChanges((current) => new Map([...current].filter(([id]) => !ids.includes(id))));
+          }
+        }
+      } finally {
+        drainingCards.current = false;
+      }
+    },
+    [announceMove, whenIdle],
+  );
+  const saveCard = useCallback((film: Movie) => changeCard(film, true), [changeCard]);
+  const removeCard = useCallback((film: Movie) => changeCard(film, false), [changeCard]);
   async function undo() {
     const change = notice?.undo;
     if (!change || busy || !ready) return;
@@ -749,23 +957,38 @@ export default function AList({
         change.films,
         { ...change.change, on: !change.change.on },
         // Films returning to a shelf keep the date they were first put there.
-        { undoing: true, restore: change.change.on ? undefined : originalDates(change.films) },
+        {
+          undoing: true,
+          restore: change.change.on ? undefined : originalDates(change.films),
+          from: change.place,
+        },
       );
       return;
     }
     const removed = change.films;
-    const result = await mutate(
-      'add',
-      removed.map((m) => m.id),
-      originalDates(removed),
-    );
+    const back =
+      change.place.scene === currentPlace().scene
+        ? { films: removed, order: change.place.order }
+        : null;
+    setReturning(back);
+    let result;
+    try {
+      result = await mutate(
+        'add',
+        removed.map((m) => m.id),
+        originalDates(removed),
+        back,
+      );
+    } finally {
+      setReturning(null);
+    }
     if (!result) return;
     if (result.remainingIds.length) {
       const remaining = new Set(result.remainingIds);
       notify(
         `Restored ${result.completedIds.length} of ${result.requestedIds.length} films. Retry the remaining films.`,
         true,
-        { action: 'remove', films: removed.filter((m) => remaining.has(m.id)) },
+        { ...change, films: removed.filter((m) => remaining.has(m.id)) },
       );
     } else notify(`${removed.length === 1 ? 'Film' : 'Films'} restored to your library.`);
   }
@@ -793,9 +1016,9 @@ export default function AList({
             busy
               ? 'pending'
               : JSON.stringify([
-                  page.total,
-                  page.watchedTotal,
-                  page.downloadedTotal,
+                  confirmedPage.total,
+                  confirmedPage.watchedTotal,
+                  confirmedPage.downloadedTotal,
                   library.map((film) => [
                     film.id,
                     film.watchedAt,
@@ -818,7 +1041,7 @@ export default function AList({
         library={library}
         savedIds={savedIds}
         membership={searchMembership}
-        savingIds={pendingAction === 'add' ? pendingIds : noPendingSaves}
+        savingIds={savingIds}
         onSelectMovie={openMovie}
         onCalendar={openCalendar}
         onAccount={() => {
@@ -872,7 +1095,7 @@ export default function AList({
                   className={requestedShelf === id ? 'active' : ''}
                   aria-pressed={requestedShelf === id}
                   aria-busy={changingShelf && requestedShelf === id}
-                  disabled={!ready || !!shelving}
+                  disabled={!ready}
                   onClick={() => changeLibrarySection(id)}
                 >
                   {label}{' '}
@@ -1006,7 +1229,7 @@ export default function AList({
                       <button
                         key={id}
                         aria-label={label}
-                        disabled={!!shelving || (view === 'library' && !ready)}
+                        disabled={view === 'library' && !ready}
                         aria-pressed={controlsFilter === id}
                         className={controlsFilter === id ? 'active' : ''}
                         onClick={() => changeFilter(id)}
@@ -1022,7 +1245,7 @@ export default function AList({
                     <select
                       aria-label="Filter Films"
                       value={controlsFilter}
-                      disabled={!!shelving || (view === 'library' && !ready)}
+                      disabled={view === 'library' && !ready}
                       onChange={(event) => changeFilter(event.target.value)}
                     >
                       {filmFilters.map(([id, label]) => (
@@ -1041,7 +1264,7 @@ export default function AList({
                     <select
                       aria-label="Sort Films"
                       value={controlsSort}
-                      disabled={!!shelving || (view === 'library' && !ready)}
+                      disabled={view === 'library' && !ready}
                       onChange={(e) => changeSort(e.target.value)}
                     >
                       <option value="release">Release Date</option>
@@ -1062,6 +1285,7 @@ export default function AList({
               {selecting && (
                 <label className="select-all">
                   <input
+                    className="select-mark"
                     type="checkbox"
                     checked={movies.length > 0 && movies.every((m) => selection.has(m.id))}
                     onChange={(e) =>
@@ -1175,12 +1399,10 @@ export default function AList({
                       selection={selection}
                       savedIds={savedIds}
                       libraryById={libraryById}
-                      pendingIds={pendingIds}
-                      pendingAction={pendingAction}
-                      busy={busy}
+                      pendingIds={optimistic.pendingIds}
                       ready={ready}
                       onOpen={openMovie}
-                      onSave={save}
+                      onSave={saveCard}
                       onRemove={removeCard}
                       onToggle={toggle}
                     />
@@ -1253,14 +1475,11 @@ export default function AList({
         {shelf !== 'watched' && (
           <button
             disabled={busy || !ready}
-            aria-busy={shelving?.mark === 'downloaded'}
             onClick={() =>
               void changeSelectionShelf({ mark: 'downloaded', on: shelf !== 'downloaded' })
             }
           >
-            {shelving?.mark === 'downloaded' ? (
-              <LoaderCircle aria-hidden="true" size={16} className="spin" />
-            ) : shelf === 'downloaded' ? (
+            {shelf === 'downloaded' ? (
               <RotateCcw aria-hidden="true" size={16} />
             ) : (
               <Download aria-hidden="true" size={16} />
@@ -1273,12 +1492,9 @@ export default function AList({
         )}
         <button
           disabled={busy || !ready}
-          aria-busy={shelving?.mark === 'watched'}
           onClick={() => void changeSelectionShelf({ mark: 'watched', on: shelf !== 'watched' })}
         >
-          {shelving?.mark === 'watched' ? (
-            <LoaderCircle aria-hidden="true" size={16} className="spin" />
-          ) : shelf === 'watched' ? (
+          {shelf === 'watched' ? (
             <RotateCcw aria-hidden="true" size={16} />
           ) : (
             <CircleCheck aria-hidden="true" size={16} />
@@ -1288,17 +1504,9 @@ export default function AList({
             {shelf === 'watched' ? 'Unwatched' : 'Watched'}
           </span>
         </button>
-        <button
-          disabled={busy || !ready}
-          aria-busy={removing}
-          onClick={() => remove([...selection])}
-        >
-          {removing ? (
-            <LoaderCircle aria-hidden="true" size={16} className="spin" />
-          ) : (
-            <Trash2 aria-hidden="true" size={16} />
-          )}
-          <span>{removing ? 'Removing…' : 'Remove'}</span>
+        <button disabled={busy || !ready} onClick={() => remove([...selection])}>
+          <Trash2 aria-hidden="true" size={16} />
+          <span>Remove</span>
         </button>
         <button
           className="icon-button"
@@ -1340,13 +1548,13 @@ export default function AList({
           movie && (
             <MovieActions
               compact
-              movie={movie}
+              movie={optimistic.movie || movie}
               saved={savedIds.has(movie.id)}
               ready={ready}
               busy={busy}
-              pending={pendingIds.has(movie.id)}
-              saving={pendingAction === 'add' && pendingIds.has(movie.id)}
-              shelving={shelving?.id === movie.id ? shelving.mark : null}
+              pending={optimistic.pendingIds.has(movie.id)}
+              saving={optimistic.pendingIds.has(movie.id) && savedIds.has(movie.id)}
+              shelving={shelving?.id === movie.id}
               onShelf={(change) => void changeShelf([movie], change)}
               onSave={() => void save(movie)}
               onRemove={() => void remove([movie.id])}
@@ -1360,14 +1568,14 @@ export default function AList({
           <MovieDetails
             key={movie.id}
             actionsInFooter={phone}
-            movie={movie}
+            movie={optimistic.movie || movie}
             currentDay={currentDay}
             saved={savedIds.has(movie.id)}
             ready={ready}
             busy={busy}
-            pending={pendingIds.has(movie.id)}
-            saving={pendingAction === 'add' && pendingIds.has(movie.id)}
-            shelving={shelving?.id === movie.id ? shelving.mark : null}
+            pending={optimistic.pendingIds.has(movie.id)}
+            saving={optimistic.pendingIds.has(movie.id) && savedIds.has(movie.id)}
+            shelving={shelving?.id === movie.id}
             onShelf={(change) => void changeShelf([movie], change)}
             loading={detailBusy}
             error={saveFailure?.id === movie.id ? saveFailure.message : detailError}
@@ -1385,7 +1593,7 @@ export default function AList({
       >
         <CalendarSettings
           state={calendarState}
-          page={page}
+          page={confirmedPage}
           ready={ready}
           busy={busy}
           currentDay={currentDay}

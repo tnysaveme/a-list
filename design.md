@@ -45,7 +45,7 @@ short prepositions lowercase within titles. Explanatory text, full-sentence stat
 messages and errors stay in sentence case. Preserve source-provided movie titles
 and the exact link-preview description. Never apply CSS capitalization to content.
 
-Primary: solid charcoal (light) or near-white (dark), clear action verb. Secondary: neutral bordered surface. Destructive: red with an existing explicit confirmation flow. Preserve existing optimistic updates, Undo, source certainty, release-date semantics, private-account behavior and calendar identities. Avoid decorative slogans where a functional label is clearer.
+Primary: solid charcoal (light) or near-white (dark), clear action verb. Secondary: neutral bordered surface. Destructive: red with an existing explicit confirmation flow. Saving, removing and moving films between shelves always shows the result at once: the list, counts and buttons change on the tap, a failure puts the film back with the reason, and Undo appears only after the server confirms. Do not add spinners or dim the pressed button for these actions. Multi-select uses one round mark: an empty ring, then a filled disc with a tick. It stays a native checkbox with a 44px target. Preserve Undo, source certainty, release-date semantics, private-account behavior and calendar identities. Avoid decorative slogans where a functional label is clearer.
 
 ## Screen allowances
 
@@ -102,6 +102,7 @@ Load Figtree and Inter before using these portable exports. The app’s `tokens.
   --color-on-dark: oklch(100% 0 0);
   --color-on-dark-muted: oklch(85% 0 0);
   --color-artwork-scrim: oklch(14% 0 0 / 0.8);
+  --color-artwork-veil: oklch(14% 0 0 / 0.5);
   --color-artwork-surface: oklch(100% 0 0 / 0.96);
   --color-artwork-ink: oklch(21% 0 0);
   --color-clear: oklch(0% 0 0 / 0);
@@ -202,6 +203,7 @@ Use with the root tokens and their dark override.
   --color-on-dark: oklch(100% 0 0);
   --color-on-dark-muted: oklch(85% 0 0);
   --color-artwork-scrim: oklch(14% 0 0 / 0.8);
+  --color-artwork-veil: oklch(14% 0 0 / 0.5);
   --color-artwork-surface: oklch(100% 0 0 / 0.96);
   --color-artwork-ink: oklch(21% 0 0);
   --color-clear: oklch(0% 0 0 / 0);
@@ -353,6 +355,10 @@ Light defaults; dark values remain in the CSS export.
     "artwork-scrim": {
       "$type": "color",
       "$value": "oklch(14% 0 0 / 0.8)"
+    },
+    "artwork-veil": {
+      "$type": "color",
+      "$value": "oklch(14% 0 0 / 0.5)"
     },
     "artwork-surface": {
       "$type": "color",

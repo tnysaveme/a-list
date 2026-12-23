@@ -354,6 +354,7 @@ test('removing a watched film and Undo preserve its original watched date', asyn
   await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.locator('.movie-grid > .movie-card')).toHaveCount(1);
+  await expect(page.locator('.toast')).toContainText('Film restored to your library.');
   const after = await (await page.request.get('/api/library/membership?ids=1')).json();
   expect(after.watched['1']).toBe(before.watched['1']);
   expect(after.membership['1']).toBe(true);
@@ -2797,9 +2798,7 @@ for (const section of ['discover', 'library'] as const) {
   });
 }
 
-test('a rejected Discover removal shows the error inside the still-open dialog', async ({
-  page,
-}) => {
+test('a rejected Discover removal restores the saved state and explains why', async ({ page }) => {
   await page.goto('/?section=discover');
   await page.getByRole('button', { name: 'View Fixture Film 00', exact: true }).click();
   await page.route('**/api/library', (route) =>
@@ -2809,18 +2808,20 @@ test('a rejected Discover removal shows the error inside the still-open dialog',
     }),
   );
   await page.getByRole('button', { name: /Remove from Library/ }).click();
-  const dialog = page.getByRole('dialog', { name: 'Fixture Film 00 details', exact: true });
-  await expect(dialog.locator('.film-warning')).toContainText(
-    'Could not remove this film. Please try again.',
-  );
-  await expect(dialog.locator('.film-warning')).toBeInViewport();
-  await expect(dialog.getByRole('button', { name: /Remove from Library/ })).toBeEnabled();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  const alert = page.getByRole('alert').filter({ hasText: 'Fixture Film 00 wasn’t removed.' });
+  await expect(alert).toContainText('Could not remove this film. Please try again.');
+  await expect(alert).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-movie-id="1"] .save-button')).toHaveAccessibleName(
+    'Remove Fixture Film 00 from your library',
+  );
   expect(
     (await (await page.request.get('/api/library/membership?ids=1')).json()).membership['1'],
   ).toBe(true);
   await page.unroute('**/api/library');
-  await dialog.getByRole('button', { name: /Remove from Library/ }).click();
+  await page.getByRole('button', { name: 'View Fixture Film 00', exact: true }).click();
+  await page.getByRole('button', { name: /Remove from Library/ }).click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(
     page.getByRole('status').filter({ hasText: 'Fixture Film 00 removed from your library.' }),

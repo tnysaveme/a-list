@@ -28,6 +28,7 @@
   --color-on-dark: oklch(100% 0 0);
   --color-on-dark-muted: oklch(85% 0 0);
   --color-artwork-scrim: oklch(14% 0 0 / 0.8);
+  --color-artwork-veil: oklch(14% 0 0 / 0.5);
   --color-artwork-surface: oklch(100% 0 0 / 0.96);
   --color-artwork-ink: oklch(21% 0 0);
   --color-clear: oklch(0% 0 0 / 0);
