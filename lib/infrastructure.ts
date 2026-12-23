@@ -3,6 +3,7 @@ import { requireConfiguration, ConfigurationError } from './configuration';
 import { runWithLease } from './lease';
 import { createHmac, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { Redis } from '@upstash/redis';
 import { Ratelimit } from '@upstash/ratelimit';
 import { observationFields, observationKey, type Timing } from './observations';
@@ -64,6 +65,24 @@ export async function remember(key: string, value: unknown, seconds: number) {
   } catch {
     console.warn(JSON.stringify({ event: 'cache_write_failed' }));
   }
+}
+/** Large shared JSON travels compressed: every reader otherwise downloads the whole value. */
+export async function rememberPacked(key: string, value: unknown, seconds: number) {
+  await remember(key, { gzip: gzipSync(JSON.stringify(value)).toString('base64') }, seconds);
+}
+export async function cachedPacked<T>(key: string): Promise<T | null> {
+  const packed = await cached<{ gzip?: string }>(key);
+  if (!packed?.gzip) return null;
+  try {
+    return JSON.parse(gunzipSync(Buffer.from(packed.gzip, 'base64')).toString()) as T;
+  } catch {
+    console.warn(JSON.stringify({ event: 'cache_read_failed' }));
+    return null;
+  }
+}
+/** Keeps an existing entry for longer without downloading it. False when there is none. */
+export async function extendCached(key: string, seconds: number) {
+  return (await cache().expire(`alist:${key}`, seconds)) === 1;
 }
 const limits = new Map<string, Ratelimit>();
 const policies = {

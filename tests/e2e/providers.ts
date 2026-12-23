@@ -168,7 +168,7 @@ function execute(command: unknown[]) {
     case 'hincrby':
       return 1;
     case 'expire':
-      return 1;
+      return redis.has(key) ? 1 : 0;
     case 'hgetall':
       return [];
     default:
@@ -506,9 +506,12 @@ export const server = createServer(async (req, res) => {
     return json(
       req.method === 'GET'
         ? films
-            .filter((m) => saved.has(m.id) && ids.includes(m.id))
+            .filter(
+              (m) => saved.has(m.id) && (!url.searchParams.has('movie_id') || ids.includes(m.id)),
+            )
             .map((m) => ({
               movie_id: m.id,
+              title: m.title,
               tracked: onCalendar(m.id),
               watched_at: watched.get(m.id) || null,
               downloaded_at: downloaded.get(m.id) || null,

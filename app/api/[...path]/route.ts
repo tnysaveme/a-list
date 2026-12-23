@@ -8,6 +8,7 @@ import {
   getLibraryPage,
   getMovie,
   searchMovies,
+  searchStored,
   updateLibrary,
   updateSettings,
   getCalendarFeed,
@@ -96,6 +97,10 @@ async function handle(request: Request, deadline?: { signal: AbortSignal; endsAt
         return json({ error: 'Invalid library page' }, 400);
       }
       return json(await getLibraryPage(ctx, options));
+    }
+    if (request.method === 'GET' && path === 'search/stored') {
+      const query = (url.searchParams.get('q') || '').trim().slice(0, 50);
+      return json({ movies: query.length < 2 ? [] : await searchStored(ctx, query) });
     }
     if (request.method === 'GET' && path === 'search') {
       const limited = await throttle('search', user.id);
@@ -197,7 +202,11 @@ async function observed(request: Request) {
       )
     : await work;
   const url = new URL(request.url);
-  const family = url.pathname.endsWith('/history') ? 'release_history' : url.pathname.split('/')[2];
+  const family = url.pathname.endsWith('/history')
+    ? 'release_history'
+    : url.pathname === '/api/search/stored'
+      ? 'stored_search'
+      : url.pathname.split('/')[2];
   const poll = url.searchParams.get('cached') === 'true';
   const durationMs = Math.round(performance.now() - started);
   console.log(

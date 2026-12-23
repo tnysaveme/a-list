@@ -1,5 +1,8 @@
 import { Receiver } from '@upstash/qstash';
+import { after } from 'next/server';
+import { warmCatalogue } from '../../../../lib/data';
 import { refreshSources } from '../../../../lib/ingestion';
+import { adminDb } from '../../../../lib/supabase/admin';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 export async function POST(request: Request) {
@@ -25,6 +28,7 @@ export async function POST(request: Request) {
   }
   try {
     const result = await refreshSources();
+    if (result) after(() => warmCatalogue({ db: adminDb() }));
     return Response.json(result || { skipped: 'Another worker is refreshing' }, {
       status: result?.failed ? 503 : 200,
     });

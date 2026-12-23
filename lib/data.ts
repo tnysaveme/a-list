@@ -12,7 +12,17 @@ import { releaseCheckDue, sanitizeMovie, type Movie } from './model';
 import { filmIndex } from './film-identity';
 import { canonicalSearchMovie } from './search-canonical';
 import { adminDb } from './supabase/admin';
-import { cached, remember, privateKey, withLease, metric, cache } from './infrastructure';
+import {
+  cache,
+  cached,
+  cachedPacked,
+  extendCached,
+  metric,
+  privateKey,
+  remember,
+  rememberPacked,
+  withLease,
+} from './infrastructure';
 import type { LibraryPage } from './pagination';
 import { CALENDAR_FORMAT_UPDATED_AT, makeCalendar } from './calendar';
 import { feedDocument, type FeedDocument } from './feed-cache';
@@ -60,22 +70,29 @@ export async function membership(
   }));
 }
 type Catalogue = { movies: Movie[]; checkedAt: string | null; provenance?: 'live' | 'fallback' };
-async function sharedCatalogue(ctx: DataContext): Promise<Catalogue> {
+type CatalogueSource = Pick<DataContext, 'db'>;
+// Change the namespace whenever the stored shape changes: entries outlive a deployment.
+const catalogueCache = 'catalogue:v3',
+  lastGoodCatalogue = 'catalogue:last-good:v3',
+  catalogueSeconds = 3600;
+async function catalogueVersion(ctx: CatalogueSource) {
+  return String(
+    checked(
+      await ctx.db
+        .from('a_list_source_status')
+        .select('catalogue_version')
+        .eq('id', true)
+        .abortSignal(AbortSignal.timeout(1500))
+        .single(),
+    )!.catalogue_version,
+  );
+}
+async function sharedCatalogue(ctx: CatalogueSource): Promise<Catalogue> {
   let result: Catalogue;
   try {
-    result = await versionedCache<Catalogue>('catalogue:v2', {
-      version: async () =>
-        String(
-          checked(
-            await ctx.db
-              .from('a_list_source_status')
-              .select('catalogue_version')
-              .eq('id', true)
-              .abortSignal(AbortSignal.timeout(1500))
-              .single(),
-          )!.catalogue_version,
-        ),
-      read: cached,
+    result = await versionedCache<Catalogue>(catalogueCache, {
+      version: () => catalogueVersion(ctx),
+      read: cachedPacked,
       lease: (key, work) => withLease(key, 15, work),
       load: async () => {
         const row = checked(
@@ -89,17 +106,29 @@ async function sharedCatalogue(ctx: DataContext): Promise<Catalogue> {
       },
       write: async (key, value) => {
         await Promise.all([
-          remember(key, value, 300),
-          remember('catalogue:last-good:v2', value, 86400),
+          rememberPacked(key, value, catalogueSeconds),
+          rememberPacked(lastGoodCatalogue, value, 86400),
         ]);
       },
     });
   } catch (error) {
-    const previous = await cached<Catalogue>('catalogue:last-good:v2');
+    const previous = await cachedPacked<Catalogue>(lastGoodCatalogue);
     if (!previous) throw error;
     result = { ...previous, provenance: 'fallback' };
   }
   return { ...result, movies: result.movies.filter((movie) => movie.mediaType !== 'series') };
+}
+/**
+ * Every film change starts a new catalogue version, several times an hour. Rebuilding here, after
+ * the work that caused it, means a visitor opening Discover or searching rarely waits for it.
+ */
+export async function warmCatalogue(ctx: CatalogueSource) {
+  try {
+    const key = `${catalogueCache}:${await catalogueVersion(ctx)}`;
+    if (!(await extendCached(key, catalogueSeconds))) await sharedCatalogue(ctx);
+  } catch {
+    console.warn(JSON.stringify({ event: 'catalogue_warm_failed' }));
+  }
 }
 
 export async function getCatalogue(
@@ -192,6 +221,7 @@ async function searchUpstream(
             )
             .abortSignal(signal),
         );
+      after(() => warmCatalogue(ctx));
       await remember(key, unique, degraded ? 60 : 3600);
       return unique;
     },
@@ -242,6 +272,53 @@ export async function searchMovies(
     parent || AbortSignal.timeout(750),
   );
 }
+/**
+ * A quick first answer from films A-List already holds: all of Discover and the caller's own library.
+ * It contacts no source, and stays short so that the complete search still has room to add films.
+ */
+export async function searchStored(ctx: DataContext, query: string): Promise<Movie[]> {
+  const term = query.trim().toLowerCase(),
+    matches = titleMatcher(query),
+    signal = AbortSignal.timeout(3000);
+  const [shared, owned] = await Promise.allSettled([
+    sharedCatalogue(ctx),
+    (async () => {
+      const titles = checked(
+        await ctx.db
+          .from('a_list_library')
+          .select('movie_id,title:movie->>title')
+          .eq('user_id', ctx.userId)
+          .abortSignal(signal),
+      ) as { movie_id: string; title: string | null }[];
+      const ids = titles
+        .filter((row) => row.title && matches(row.title))
+        .slice(0, 24)
+        .map((row) => row.movie_id);
+      if (!ids.length) return [];
+      return (
+        checked(
+          await ctx.db.from('a_list_movies').select('id,movie').in('id', ids).abortSignal(signal),
+        ) as { id: string; movie: Movie }[]
+      ).map((row) => movieCard(row.movie));
+    })(),
+  ]);
+  if (shared.status === 'rejected' && owned.status === 'rejected') throw shared.reason;
+  const own = owned.status === 'fulfilled' ? owned.value : [],
+    ids = new Set(own.map((movie) => movie.id)),
+    listed =
+      shared.status === 'fulfilled'
+        ? shared.value.movies.filter((movie) => !ids.has(movie.id) && matches(movie.title))
+        : [];
+  const rank = ({ id, title }: Movie) => {
+    const name = title.toLowerCase();
+    return name === term ? 0 : ids.has(id) ? 1 : name.startsWith(term) ? 2 : 3;
+  };
+  const found = [...own, ...listed]
+    .filter((movie) => movie.mediaType !== 'series')
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, 8);
+  return membership(ctx, found, signal);
+}
 export async function getMovie(
   ctx: DataContext,
   id: string,
@@ -276,6 +353,7 @@ export async function getMovie(
         await withLease(`detail:${id}`, 45, () =>
           refreshStoredMovie(ctx, id, AbortSignal.timeout(38000)),
         );
+        await warmCatalogue(ctx);
       } catch {
         console.warn(JSON.stringify({ event: 'detail_refresh_deferred', movieId: id }));
       }

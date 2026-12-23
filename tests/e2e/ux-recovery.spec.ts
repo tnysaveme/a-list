@@ -1014,7 +1014,8 @@ test('Undo for a film marked watched in its details waits until the details clos
   await page.clock.runFor(1_000);
   await page.locator('.toast').getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.locator('.movie-grid [data-movie-id="1"]')).toHaveCount(1);
-  expect((await libraryState(page, '1')).watched['1']).toBeNull();
+  // The film returns on screen before the server confirms it.
+  await expect.poll(async () => (await libraryState(page, '1')).watched['1']).toBeNull();
 });
 
 test('search finds loaded library films while the server search is still pending', async ({

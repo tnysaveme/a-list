@@ -16,6 +16,7 @@ export type GetPath =
   | `library${'' | `?${string}`}`
   | `catalogue${'' | `?${string}`}`
   | `search?${string}`
+  | `search/stored?${string}`
   | `library/membership?${string}`;
 export type GetResponse<P extends GetPath> = P extends 'revision'
   ? { revision: string }
@@ -27,7 +28,7 @@ export type GetResponse<P extends GetPath> = P extends 'revision'
         ? CataloguePage
         : P extends `library/membership?${string}`
           ? LibraryState
-          : P extends `search?${string}`
+          : P extends `search${'' | '/stored'}?${string}`
             ? { movies: Movie[] }
             : LibraryPage;
 export type PostRequests = {

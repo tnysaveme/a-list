@@ -2,9 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { createHash, createHmac } from 'node:crypto';
-Object.assign(globalThis, { __afterlightJobResult: { failed: 0, sourceFailures: 1 } });
+Object.assign(globalThis, {
+  __afterlightJobResult: { failed: 0, sourceFailures: 1 },
+  __afterlightWarmed: 0,
+});
 registerHooks({
   resolve(s, c, n) {
+    if (s.endsWith('/lib/data'))
+      return {
+        url: 'data:text/javascript,export async function warmCatalogue(){globalThis.__afterlightWarmed++}',
+        shortCircuit: true,
+      };
+    if (s.endsWith('/lib/supabase/admin'))
+      return { url: 'data:text/javascript,export const adminDb=()=>({})', shortCircuit: true };
+    if (s === 'next/server')
+      return { url: 'data:text/javascript,export const after=(work)=>work()', shortCircuit: true };
     return s.endsWith('/lib/ingestion')
       ? {
           url: 'data:text/javascript,export async function refreshSources(){return globalThis.__afterlightJobResult}',
@@ -48,6 +60,12 @@ test('a per-film source retry does not redeliver the entire pipeline, while oper
     Object.assign(globalThis, { __afterlightJobResult: { failed: 1, sourceFailures: 0 } });
     assert.equal((await POST(request())).status, 503);
     assert.equal((await POST(new Request(url, { method: 'POST', body }))).status, 401);
+    const warmed = () =>
+      (globalThis as unknown as { __afterlightWarmed: number }).__afterlightWarmed;
+    assert.equal(warmed(), 2, 'each completed pass leaves the Discover cache ready');
+    Object.assign(globalThis, { __afterlightJobResult: null });
+    assert.equal((await POST(request())).status, 200);
+    assert.equal(warmed(), 2, 'a skipped pass leaves it to the worker that is running');
   } finally {
     for (const key of ['ALIST_APP_URL', 'QSTASH_CURRENT_SIGNING_KEY', 'QSTASH_NEXT_SIGNING_KEY']) {
       if (saved[key] === undefined) delete process.env[key];

@@ -599,6 +599,9 @@ The floating pill contains a real search field between the text wordmark and cal
 
 Search focus never changes navbar geometry. Calendar/account controls remain visible on narrow screens, the desktop shortcut/clear slot has a fixed width, and phone clear/close controls live in the results panel. The input retains the same position and width when focused, typed into, cleared, or dismissed.
 
+Posters appear once decoded, even before the app has started: a small script in the
+page head reveals server-rendered artwork. Failed posters keep their placeholder.
+
 On touch, pressing artwork never reveals the mouse-only View Film cue. Phone cards
 lead with the release date, then timing status and platform; Home Releases stacks
 the provider, date, certainty and source-check information in one reading column.
@@ -658,9 +661,10 @@ watched dates. Selected posters use one ink outline; the focus colour means focu
 Feedback sits above the selection bar while films are selected. Undo sits behind the modal film details, so its
 time starts once they close; a failed Undo stays available for the films it missed.
 
-Search matches loaded library and Discover films while the server search runs. An
-exact title leads, then your own films, so results already on screen keep their
-place when the response arrives. Accents, punctuation and word breaks are ignored
+Search matches loaded library and Discover films at once. A quick lookup then adds up
+to eight from the whole library and all of Discover, before outside sources answer. An
+exact title leads, then your own films, and results already on screen keep their
+place when the complete response arrives. "Searching…" stays until it does. Accents, punctuation and word breaks are ignored
 for finding films only; they never decide identity.
 
 Upcoming films state how soon they arrive ("Coming Soon · in 5 days") in details and

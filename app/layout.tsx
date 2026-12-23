@@ -3,6 +3,7 @@ import './globals.css';
 import localFont from 'next/font/local';
 import { AppearanceSync } from '../components/appearance-sync';
 import { appearanceScript } from '../lib/appearance';
+import { posterRevealScript } from '../lib/poster-reveal';
 import { PerformanceInsights } from '../components/performance-insights';
 import { OfflineLifecycle } from '../components/offline-client';
 
@@ -78,6 +79,7 @@ export default function RootLayout({
     <html lang="en" className={`${figtree.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
+        <script dangerouslySetInnerHTML={{ __html: posterRevealScript }} />
       </head>
       <body className="antialiased">
         <AppearanceSync />

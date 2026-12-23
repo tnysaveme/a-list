@@ -284,3 +284,40 @@ test('results and messages stay above an on-screen keyboard', async ({ page }) =
   await field(page).press('Escape');
   await expect.poll(() => bottom('.toast')).toBeGreaterThan(420);
 });
+
+test('films A-List already holds appear while outside sources are still being searched', async ({
+  page,
+}) => {
+  await page.goto('/');
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/search?*', async (route) => {
+    await gate;
+    const response = await route.fetch();
+    const { movies } = await response.json();
+    // The complete answer puts another film first; what is on screen must not move.
+    await route.fulfill({
+      json: {
+        movies: [{ ...movies[0], id: 'tt0000001', title: 'Fixture Film 29 Again' }, ...movies],
+      },
+    });
+  });
+  // Neither the first library page nor Discover has loaded this film.
+  await expect(page.locator('[data-movie-id="30"]')).toHaveCount(0);
+  await field(page).fill('Fixture Film 29');
+  await expect(row(page, 'Fixture Film 29')).toBeVisible();
+  await expect(page.locator('.search-status')).toContainText('Searching…');
+  await row(page, 'Fixture Film 29').getByRole('button', { name: 'Save Fixture Film 29' }).click();
+  await expect.poll(async () => (await saved(page, '30')).saved).toBe(true);
+  release();
+  await expect(page.locator('[data-search-result]')).toHaveCount(2);
+  await expect(page.locator('[data-search-result] strong')).toHaveText([
+    'Fixture Film 29',
+    'Fixture Film 29 Again',
+  ]);
+  await expect(
+    page.getByRole('button', { name: 'Remove Fixture Film 29 from your library' }),
+  ).toBeVisible();
+});

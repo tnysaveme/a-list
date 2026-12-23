@@ -508,6 +508,41 @@ test('cold posters reveal only after decoding and failed artwork keeps its fallb
   await page.screenshot({ path: 'outputs/review/poster-decoded-mobile.png' });
 });
 
+test('posters appear as soon as they download, before the app has started', async ({
+  page,
+  request,
+}) => {
+  await request.post('http://127.0.0.1:4318/_control', {
+    data: {
+      moviePosters: {
+        '1': 'http://127.0.0.1:4318/poster.jpg?early',
+        '2': 'http://127.0.0.1:4318/missing.jpg',
+      },
+    },
+  });
+  let start!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    start = resolve;
+  });
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.goto('/', { waitUntil: 'commit' });
+  const card = page.locator('[data-movie-id="1"] .movie-card-poster');
+  await expect(card).toHaveAttribute('data-artwork', 'ready');
+  await expect(card.locator('img')).toHaveCSS('opacity', '1');
+  // A failed poster keeps its placeholder rather than showing a broken image.
+  const failed = page.locator('[data-movie-id="2"] .movie-card-poster');
+  await expect(failed).toHaveAttribute('data-artwork', 'loading');
+  start();
+  await expect(failed).toHaveAttribute('data-artwork', 'error');
+  await expect(card).toHaveAttribute('data-artwork', 'ready');
+  expect(problems).toEqual([]);
+});
+
 test('cached posters remount without replaying placeholders or fades', async ({
   page,
   context,

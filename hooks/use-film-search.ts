@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getApi } from '../lib/client-api';
+import { keepShown } from '../lib/search-results';
 import type { Movie } from '../lib/model';
 
 const normalize = (value: string) => value.trim().toLowerCase();
@@ -27,19 +28,45 @@ export function useFilmSearch() {
     if (!searching || term.length < 2) return;
     const controller = new AbortController();
     const cached = cache.current.get(term);
+    const fresh = !!cached && Date.now() - cached.at < freshMs;
+    let settled = false;
+    let early: { movies: Movie[]; at: number } | null = null;
+    // Films A-List already holds answer first; the complete search adds the rest below them.
+    const earlyTimer = fresh
+      ? undefined
+      : setTimeout(async () => {
+          const at = Date.now();
+          try {
+            const { movies } = await getApi(
+              `search/stored?q=${encodeURIComponent(term)}`,
+              controller.signal,
+            );
+            if (controller.signal.aborted || settled || !movies.length) return;
+            early = { movies, at };
+            setResults(movies);
+            setResultsAt(at);
+            setResultsQuery(term);
+          } catch {
+            // The complete search reports any failure.
+          }
+        }, 120);
     const timer = setTimeout(
       async () => {
         try {
           const started = Date.now();
-          const movies =
-            cached && Date.now() - cached.at < freshMs
+          const found =
+            fresh && cached
               ? cached.movies
               : (await getApi(`search?q=${encodeURIComponent(term)}`, controller.signal)).movies;
           if (controller.signal.aborted) return;
+          settled = true;
+          // Films already on screen keep their places and take the newer details.
+          const movies = early ? keepShown(found, early.movies) : found;
           cache.current.delete(term);
           cache.current.set(term, {
             movies,
-            at: cached && movies === cached.movies ? cached.at : started,
+            // Saved states may date from the earlier answer, so later changes must win over it.
+            at: fresh && cached ? cached.at : (early?.at ?? started),
           });
           if (cache.current.size > maxEntries)
             cache.current.delete(cache.current.keys().next().value!);
@@ -52,9 +79,10 @@ export function useFilmSearch() {
           if (!controller.signal.aborted) setSearchBusy(false);
         }
       },
-      cached && Date.now() - cached.at < freshMs ? 0 : 350,
+      fresh ? 0 : 350,
     );
     return () => {
+      clearTimeout(earlyTimer);
       clearTimeout(timer);
       controller.abort();
     };

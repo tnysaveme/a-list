@@ -132,6 +132,8 @@ export function MovieCardPoster({
     <div
       className={`poster-wrap movie-card-poster ${className}`}
       data-artwork={artwork}
+      // The head script may have revealed this poster before hydration.
+      suppressHydrationWarning
       data-artwork-instant={ready?.src === src && ready.cached}
     >
       {hover && preview && !selecting && !disabled ? (
