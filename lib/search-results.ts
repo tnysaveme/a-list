@@ -33,6 +33,19 @@ export function searchMatches(
     .slice(0, 24);
 }
 
+/**
+ * Saving re-ranks a film, so once someone acts on a list it stays put: the films they saw keep
+ * their places with current details, and films that arrive later follow them.
+ */
+export function keepShown(matches: Movie[], shown: Movie[]): Movie[] {
+  const current = new Map(matches.map((movie) => [movie.id, movie])),
+    seen = new Set(shown.map((movie) => movie.id));
+  return [
+    ...shown.map((movie) => current.get(movie.id) || movie),
+    ...matches.filter((movie) => !seen.has(movie.id)),
+  ];
+}
+
 export function searchReleaseSummary(movie: Movie, today: string): string {
   const available = availableRelease(movie, today);
   const release = displayRelease(movie, today);

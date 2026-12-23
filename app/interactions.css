@@ -23,6 +23,7 @@
   .layout-toggle > button,
   .week-release,
   .search-result,
+  .search-save,
   .calendar-help > summary,
   .appearance-option > span,
   .sort-control,
@@ -211,6 +212,11 @@
     background: var(--color-hover-strong);
     color: var(--color-ink);
   }
+  .search-result
+    .search-save:hover:where(:not(:disabled, [aria-disabled='true'], [aria-busy='true'])) {
+    background: var(--color-ink);
+    color: var(--color-surface);
+  }
   .poster-checkbox:hover .select-mark:not(:checked) {
     --mark-rest: var(--color-artwork-scrim);
   }
@@ -233,14 +239,24 @@
 }
 
 /* Hover must never resurrect controls that are unavailable or still saving. */
-:is(.button, .icon-button, .app-header-control, .film-control, .save-button)[aria-disabled='true'] {
+:is(
+  .button,
+  .icon-button,
+  .app-header-control,
+  .film-control,
+  .save-button,
+  .search-save
+)[aria-disabled='true'] {
   cursor: not-allowed;
 }
-:is(.button, .icon-button, .app-header-control, .film-control, .save-button):active:where(
-    [aria-disabled='true'],
-    [aria-busy='true'],
-    [data-state='loading']
-  ) {
+:is(
+    .button,
+    .icon-button,
+    .app-header-control,
+    .film-control,
+    .save-button,
+    .search-save
+  ):active:where([aria-disabled='true'], [aria-busy='true'], [data-state='loading']) {
   scale: none;
 }
 @media (prefers-reduced-motion: reduce) {

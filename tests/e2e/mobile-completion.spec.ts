@@ -113,7 +113,7 @@ test('touch search sizes to a shortened viewport and does not restore input focu
   await page.goto('/');
   const input = page.getByRole('combobox', { name: 'Search films', exact: true });
   await input.fill('Fixture');
-  await expect(page.getByRole('listbox')).toBeVisible();
+  await expect(page.getByRole('grid')).toBeVisible();
   await page.setViewportSize({ width: 375, height: 460 });
   await expect
     .poll(async () => {

@@ -182,7 +182,7 @@
   align-items: center;
   gap: var(--space-xs);
 }
-.search-result[aria-selected='true'] {
+.search-result[data-active='true'] {
   background: var(--color-paper-2);
 }
 .search-result {

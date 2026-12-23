@@ -132,8 +132,10 @@ export default function AList({
     [layout, setLayout] = useState('grid');
   const [restoring, setRestoring] = useState(!!initialNavigation);
   const [shelving, setShelving] = useState<Shelving | null>(null);
-  /** Poster taps awaiting confirmation, keyed by film with the saved state each one asked for. */
-  const [cardChanges, setCardChanges] = useState<ReadonlyMap<string, boolean>>(new Map());
+  /** Poster and search taps awaiting confirmation, with the saved state each one asked for. */
+  const [cardChanges, setCardChanges] = useState<
+    ReadonlyMap<string, { film: Movie; saved: boolean }>
+  >(new Map());
   const cardQueue = useRef(new Map<string, { film: Movie; saved: boolean }>());
   const drainingCards = useRef(false);
   /** Films that Undo is bringing back to the displayed list. */
@@ -383,7 +385,7 @@ export default function AList({
    * Never put these values into the library or catalogue caches.
    */
   const optimistic = useMemo(() => {
-    const saved = new Map(cardChanges);
+    const saved = new Map([...cardChanges].map(([id, change]) => [id, change.saved]));
     if (pendingAction) for (const id of pendingIds) saved.set(id, pendingAction === 'add');
     const touched = new Set([...saved.keys(), ...Object.keys(shelving?.dates || {})]);
     const present = (film: Movie): Movie =>
@@ -400,8 +402,22 @@ export default function AList({
     const shown = returning
       ? placeFilms(kept, returning.films.map(present).filter(belongs), returning.order)
       : kept;
+    const loaded = new Set([...catalogue, ...library].map((film) => film.id));
+    // Search reaches films that no loaded list holds, so their confirmed state comes from the tap.
+    const searched = [...cardChanges.values()].flatMap(({ film }) => {
+      if (loaded.has(film.id)) return [];
+      const confirmed = searchMembership[film.id];
+      return confirmed ? [withShelf(film, confirmed.saved, confirmed)] : [film];
+    });
+    const searchedSaved = new Set(searched.filter((film) => film.saved).map((film) => film.id));
     const known = new Map(
-      [...(returning?.films || []), ...catalogue, ...library, ...(movie ? [movie] : [])]
+      [
+        ...searched,
+        ...(returning?.films || []),
+        ...catalogue,
+        ...library,
+        ...(movie ? [movie] : []),
+      ]
         .filter((film) => touched.has(film.id))
         .map((film) => [film.id, film]),
     );
@@ -411,7 +427,12 @@ export default function AList({
       const next = present(film);
       return {
         id: film.id,
-        from: collectionSavedIds.has(film.id) || detailsSavedId === film.id ? shelfOf(film) : null,
+        from:
+          collectionSavedIds.has(film.id) ||
+          detailsSavedId === film.id ||
+          searchedSaved.has(film.id)
+            ? shelfOf(film)
+            : null,
         to: next.saved === false ? null : shelfOf(next),
         shown: visible.has(film.id) ? (listed.has(film.id) ? 0 : 1) : listed.has(film.id) ? -1 : 0,
       };
@@ -441,12 +462,9 @@ export default function AList({
     libraryDisplayFilter,
     collectionSavedIds,
     detailsSavedId,
+    searchMembership,
   ]);
   const { savedIds } = optimistic;
-  const savingIds = useMemo(
-    () => new Set([...optimistic.pendingIds].filter((id) => optimistic.savedIds.has(id))),
-    [optimistic],
-  );
   const page = useMemo(
     () => moveTotals(confirmedPage, optimistic.moves),
     [confirmedPage, optimistic.moves],
@@ -717,6 +735,8 @@ export default function AList({
   /** After films leave the shelf, focus the next remaining one instead of the page. */
   function focusAfterLeaving(completed: ReadonlySet<string>, intent: number) {
     if (view !== 'library' || !completed.size || intent !== navigationIntent.current) return;
+    // A film removed from the search results leaves focus with the search.
+    if (document.querySelector(".app-search-panel[data-state='open']")) return;
     const first = library.findIndex((film) => completed.has(film.id));
     const next =
       library.slice(Math.max(0, first)).find((film) => !completed.has(film.id)) ||
@@ -849,13 +869,13 @@ export default function AList({
     },
     [mutate, notify, confirmedPage.total],
   );
-  async function remove(ids: string[]) {
+  async function remove(ids: string[], films: Movie[] = []) {
     setSaveFailure(null);
     const intent = navigationIntent.current;
     const snapshots = [
       ...new Map(
         // Later copies win: the library knows the shelf dates that Undo must restore.
-        [...catalogue, ...library, ...(movie ? [movie] : [])]
+        [...films, ...catalogue, ...library, ...(movie ? [movie] : [])]
           .filter((m) => ids.includes(m.id))
           .map((m) => [m.id, m]),
       ).values(),
@@ -910,7 +930,7 @@ export default function AList({
       const queue = cardQueue.current;
       if (queue.has(film.id)) return;
       queue.set(film.id, { film, saved });
-      setCardChanges((current) => new Map(current).set(film.id, saved));
+      setCardChanges((current) => new Map(current).set(film.id, { film, saved }));
       announceMove(saved ? 'add' : 'remove', [film.id]);
       if (!saved)
         latestCardActions.current.focusAfterLeaving(
@@ -934,7 +954,11 @@ export default function AList({
           const ids = group.map((item) => item.film.id);
           try {
             if (waiting[0].saved) await latestCardActions.current.save(waiting[0].film);
-            else await latestCardActions.current.remove(ids);
+            else
+              await latestCardActions.current.remove(
+                ids,
+                group.map((item) => item.film),
+              );
           } finally {
             for (const id of ids) queue.delete(id);
             setCardChanges((current) => new Map([...current].filter(([id]) => !ids.includes(id))));
@@ -1041,8 +1065,10 @@ export default function AList({
         library={library}
         savedIds={savedIds}
         membership={searchMembership}
-        savingIds={savingIds}
+        pendingIds={optimistic.pendingIds}
         onSelectMovie={openMovie}
+        onSave={saveCard}
+        onRemove={removeCard}
         onCalendar={openCalendar}
         onAccount={() => {
           setAccountMounted(true);

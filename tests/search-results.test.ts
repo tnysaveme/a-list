@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { searchMatches, searchReleaseSummary } from '../lib/search-results';
+import { keepShown, searchMatches, searchReleaseSummary } from '../lib/search-results';
 import { parseDetail } from '../lib/sources';
 import type { Movie } from '../lib/model';
 import { titleMatcher } from '../lib/title-match';
@@ -111,4 +111,38 @@ test('title search ignores accents, punctuation and word breaks without matching
   // Joined words must begin at a word, so letters spanning two words do not match.
   assert.ok(!finds('emen', 'The Menu'));
   assert.ok(!finds('!!!', 'The Menu'));
+});
+
+test('a list someone has acted on keeps its order while details, saves and later films arrive', () => {
+  const film = (id: string, title: string, saved = false): Movie => ({
+    ...stale,
+    id,
+    title,
+    saved,
+  });
+  const shown = searchMatches(
+    [],
+    [film('1', 'Prada One'), film('2', 'Prada Two')],
+    'prada',
+    '2026-10-23',
+  );
+  // Saving ranks the second film first, and a later response adds a third.
+  const next = searchMatches(
+    [],
+    [film('1', 'Prada One'), film('2', 'Prada Two', true), film('3', 'Prada Three')],
+    'prada',
+    '2026-10-23',
+  );
+  assert.equal(next[0].id, '2');
+  const kept = keepShown(next, shown);
+  assert.deepEqual(
+    kept.map((movie) => movie.id),
+    ['1', '2', '3'],
+  );
+  assert.equal(kept[1].saved, true);
+  // A removed film that no list holds any more stays where it was.
+  assert.deepEqual(
+    keepShown([film('1', 'Prada One')], shown).map((movie) => movie.id),
+    ['1', '2'],
+  );
 });

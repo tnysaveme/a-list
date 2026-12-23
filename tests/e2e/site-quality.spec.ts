@@ -318,7 +318,7 @@ test('Undo stays available while another film is being saved', async ({ page }) 
   await expect(undo).toBeVisible();
   const search = page.getByRole('combobox', { name: 'Search films' });
   await search.fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;

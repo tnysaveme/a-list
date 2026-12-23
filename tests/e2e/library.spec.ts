@@ -795,7 +795,7 @@ test('authenticated library pagination, search, save, remove and Undo cross the 
   await page.getByRole('button', { name: 'More Films' }).click();
   await expect(page.locator('.movie-card')).toHaveCount(27);
   await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await page.getByRole('button', { name: 'Save to Library', exact: true }).click();
   await expect(page.getByRole('button', { name: /Remove from Library/ })).toBeVisible();
   await page.getByRole('button', { name: /Remove from Library/ }).click();
@@ -813,10 +813,10 @@ test('inline search keeps focus, navigates results by keyboard and returns focus
   await expect(search).toBeFocused();
   await expect(search).toHaveAttribute('aria-expanded', 'true');
   await search.fill('Fixture Film 29');
-  const result = page.getByRole('option', { name: /Fixture Film 29/ });
+  const result = page.getByRole('row', { name: /Fixture Film 29/ });
   await expect(result).toBeVisible();
   await search.press('ArrowUp');
-  await expect(result).toHaveAttribute('aria-selected', 'true');
+  await expect(result.getByRole('gridcell').first()).toHaveAttribute('aria-selected', 'true');
   await expect(search).toBeFocused();
   await search.press('Enter');
   await expect(page.getByRole('heading', { name: 'Fixture Film 29', exact: true })).toBeVisible();
@@ -829,7 +829,7 @@ test('inline search keeps focus, navigates results by keyboard and returns focus
   await expect(search).toHaveAttribute('aria-expanded', 'true');
   await search.press('Escape');
   await expect(search).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByRole('listbox', { name: 'Film results' })).toHaveCount(0);
+  await expect(page.getByRole('grid', { name: 'Film results' })).toHaveCount(0);
   await search.click();
   await page.getByRole('heading', { name: 'Your Library', exact: true }).click();
   await expect(search).toHaveAttribute('aria-expanded', 'false');
@@ -2104,7 +2104,7 @@ test('saving draws the check immediately and rejected saves restore the add stat
 }) => {
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await page.addStyleTag({ content: ':root { --dur-medium: 1200ms; }' });
   let release!: () => void;
   const hold = () =>
@@ -2350,7 +2350,7 @@ test('a delayed detail read cannot undo a confirmed optimistic save', async ({ p
     route.fulfill({ status: 503, json: { error: 'Fixture refresh unavailable' } }),
   );
   await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await expect.poll(() => captured).toBe(true);
   try {
     await page.getByRole('button', { name: 'Save to Library', exact: true }).click();
@@ -2366,7 +2366,7 @@ test('a delayed detail read cannot undo a confirmed optimistic save', async ({ p
 test('a committed save with a lost response stays saved after reconciliation', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   let writes = 0;
   await page.route('**/api/library', async (route) => {
     writes++;
@@ -2379,7 +2379,7 @@ test('a committed save with a lost response stays saved after reconciliation', a
   expect(writes).toBe(1);
   await page.reload();
   await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
-  await expect(page.getByRole('option', { name: /Fixture Film 29/ })).toContainText(
+  await expect(page.getByRole('row', { name: /Fixture Film 29/ })).toContainText(
     'Saved to your library',
   );
 });
@@ -2389,7 +2389,7 @@ test('optimistic search badges roll back when the preflight membership read fail
 }) => {
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -2411,7 +2411,7 @@ test('optimistic search badges roll back when the preflight membership read fail
     await page.keyboard.press('Escape');
     await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
     await page.getByRole('combobox', { name: 'Search films' }).click();
-    const option = page.getByRole('option', { name: /Fixture Film 29/ });
+    const option = page.getByRole('row', { name: /Fixture Film 29/ });
     await expect(option).toContainText('Saving to your library');
     await expect(option).toHaveAttribute('aria-busy', 'true');
     release();
@@ -2432,7 +2432,7 @@ test('saving commits confirmed membership before the optimistic label is release
 }) => {
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await expect(page.getByRole('button', { name: 'Save to Library', exact: true })).toBeEnabled();
   await page.evaluate(() => {
     const host = document.querySelector('.film-library')!;
@@ -2479,7 +2479,7 @@ test('post-save metadata polling cannot replace confirmed membership with a stal
     route.fulfill({ status: 503, json: { error: 'Fixture list refresh unavailable' } }),
   );
   await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await page.getByRole('button', { name: 'Save to Library', exact: true }).click();
   await expect(page.getByRole('button', { name: /Remove from Library/ })).toBeEnabled();
   await expect(
@@ -2548,7 +2548,7 @@ test('removed films stay removed when reopened against older metadata', async ({
   await page.goto('/');
   const search = page.getByRole('combobox', { name: 'Search films' });
   await search.fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await page.getByRole('button', { name: 'Save to Library', exact: true }).click();
   await expect(page.getByRole('button', { name: /Remove from Library/ })).toBeEnabled();
   await page.getByRole('button', { name: /Remove from Library/ }).click();
@@ -2571,7 +2571,7 @@ test('removed films stay removed when reopened against older metadata', async ({
     });
   });
   await search.fill('Fixture Film 29');
-  const option = page.getByRole('option', { name: /Fixture Film 29/ });
+  const option = page.getByRole('row', { name: /Fixture Film 29/ });
   await expect(option).not.toContainText('Saved to your library');
   await option.click();
   await expect(page.getByText('Older metadata after removal.', { exact: true })).toBeVisible();
@@ -2638,7 +2638,7 @@ test('unavailable conflict verification preserves the last confirmed save with r
     route.fulfill({ status: 503, json: { error: 'Fixture list refresh unavailable' } }),
   );
   await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await page.getByRole('button', { name: 'Save to Library', exact: true }).click();
   await expect(page.getByRole('button', { name: /Remove from Library/ })).toBeEnabled();
   await page.route('**/api/library/membership?*', (route) =>
@@ -2661,7 +2661,7 @@ test('fresh external changes after a local save update the dialog and retained s
   await page.goto('/');
   const search = page.getByRole('combobox', { name: 'Search films' });
   await search.fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await page.getByRole('button', { name: 'Save to Library', exact: true }).click();
   await expect(page.getByRole('button', { name: /Remove from Library/ })).toBeEnabled();
   await page.keyboard.press('Escape');
@@ -2670,11 +2670,11 @@ test('fresh external changes after a local save update the dialog and retained s
     headers: { origin: 'http://127.0.0.1:4317' },
   });
   await search.fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await expect(page.getByRole('button', { name: 'Save to Library', exact: true })).toBeEnabled();
   await page.keyboard.press('Escape');
   await search.fill('Fixture Film 29');
-  await expect(page.getByRole('option', { name: /Fixture Film 29/ })).not.toContainText(
+  await expect(page.getByRole('row', { name: /Fixture Film 29/ })).not.toContainText(
     'Saved to your library',
   );
 });

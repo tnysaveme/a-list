@@ -548,13 +548,13 @@ test('search reuses a recent normalized query and retries an error explicitly', 
   });
   const search = page.getByRole('combobox', { name: 'Search films' });
   await search.fill('Fixture Film 29');
-  await expect(page.getByRole('option', { name: /Fixture Film 29/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Fixture Film 29/ })).toBeVisible();
   await expect.poll(() => calls.length).toBe(1);
   await search.fill('Fixture Film 28');
-  await expect(page.getByRole('option', { name: /Fixture Film 28/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Fixture Film 28/ })).toBeVisible();
   await expect.poll(() => calls.length).toBe(2);
   await search.fill('  FIXTURE FILM 29  ');
-  await expect(page.getByRole('option', { name: /Fixture Film 29/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Fixture Film 29/ })).toBeVisible();
   await page.waitForTimeout(400);
   expect(calls.length).toBe(2);
   fail = true;
@@ -639,20 +639,20 @@ test('cached search badges follow confirmed membership changes', async ({ page }
   await page.goto('/');
   const search = page.getByRole('combobox', { name: 'Search films' });
   await search.fill('Fixture Film 29');
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await page.getByRole('button', { name: 'Save to Library', exact: true }).click();
   await expect(page.getByRole('button', { name: /Remove from Library/ })).toBeVisible();
   await page.getByRole('button', { name: 'Close film details' }).click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await search.fill('Fixture Film 29');
-  await expect(page.getByRole('option', { name: /Fixture Film 29/ })).toContainText(
+  await expect(page.getByRole('row', { name: /Fixture Film 29/ })).toContainText(
     'Saved to your library',
   );
-  await page.getByRole('option', { name: /Fixture Film 29/ }).click();
+  await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await page.getByRole('button', { name: /Remove from Library/ }).click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await search.fill('Fixture Film 29');
-  await expect(page.getByRole('option', { name: /Fixture Film 29/ })).not.toContainText(
+  await expect(page.getByRole('row', { name: /Fixture Film 29/ })).not.toContainText(
     'Saved to your library',
   );
 });
@@ -1031,7 +1031,7 @@ test('search finds loaded library films while the server search is still pending
   });
   await page.getByRole('combobox', { name: 'Search films' }).fill('fixturefilm 03');
   await expect(page.locator('.search-status')).toContainText('Searching…');
-  await expect(page.getByRole('option', { name: /Fixture Film 03/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Fixture Film 03/ })).toBeVisible();
   release();
   await expect(page.locator('.search-status')).toHaveText('1 film');
   await expect(page.locator('[data-search-result]')).toHaveCount(1);

@@ -2,14 +2,6 @@
 
 Improvements worth considering. Nothing here is started or scheduled. Noted on 22 December 2026.
 
-## Save films straight from search results
-
-Adding several films means searching, opening details, saving and closing, once per film. A save control on each search result would remove most of those steps.
-
-- Results are `role="option"` rows in a listbox (`components/movie-search.tsx`), which cannot contain a nested button. This needs a different accessible pattern, a keyboard way to save, and Enter still opening details.
-- Reuse the existing save path so pending, failed and saved states match the cards.
-- Keep the panel open after a save, so the next search can start at once.
-
 ## Show dates changed since your last visit
 
 Date changes are recorded, but only appear under "Date changes" inside each film. A short summary in the library would show saved films whose dates moved, were confirmed or were withdrawn.

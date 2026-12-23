@@ -18,13 +18,16 @@ import './app-header.css';
 import { Wordmark } from './wordmark';
 import { useFilmSearch } from '../hooks/use-film-search';
 import { withShelf, type ShelfDates } from '../lib/library-shelf';
-import { searchMatches } from '../lib/search-results';
+import { keepShown, searchMatches } from '../lib/search-results';
 import type { Movie } from '../lib/model';
 import { MovieSearch } from './movie-search';
 import { useExitPresence } from '../hooks/use-exit-presence';
 import { ExitContent } from './feedback-surface';
 
 const noFilms: Movie[] = [];
+const noIds = new Set<string>();
+/** The highlighted result, and whether its save button is highlighted instead of the film. */
+const noCursor = { index: -1, save: false };
 type HeaderMembership = Record<string, { saved: boolean; at: number } & Partial<ShelfDates>>;
 const emptyMembership: HeaderMembership = {};
 
@@ -38,9 +41,11 @@ type AppHeaderProps = {
   catalogue: Movie[];
   library?: Movie[];
   savedIds: Set<string>;
-  savingIds?: Set<string>;
+  pendingIds?: Set<string>;
   membership?: HeaderMembership;
   onSelectMovie: (movie: Movie) => void;
+  onSave: (movie: Movie) => void;
+  onRemove: (movie: Movie) => void;
   onCalendar: () => void;
   onAccount: () => void;
   onAbout: () => void;
@@ -53,9 +58,11 @@ export function AppHeader({
   catalogue,
   library = noFilms,
   savedIds,
-  savingIds,
+  pendingIds = noIds,
   membership = emptyMembership,
   onSelectMovie,
+  onSave,
+  onRemove,
   onCalendar,
   onAccount,
   onAbout,
@@ -76,7 +83,7 @@ export function AppHeader({
     resultsAt,
     searchRef,
     changeQuery,
-    closeSearch,
+    closeSearch: endSearch,
   } = search;
   const { ref: menuRef, mounted: menuMounted } = useExitPresence<HTMLDivElement>(menuOpen);
   const { ref: searchPanelRef, mounted: searchMounted } =
@@ -84,15 +91,26 @@ export function AppHeader({
   const resultsId = useId();
   useEffect(() => {
     if (!searching) return;
-    const panel = searchPanelRef.current;
     const viewport = window.visualViewport;
-    if (!panel || !viewport) return;
+    if (!viewport) return;
     let frame = 0;
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const room = viewport.offsetTop + viewport.height - panel.getBoundingClientRect().top - 12;
-        panel.style.setProperty('--search-visible-height', `${Math.max(80, room)}px`);
+        // The portal adds the panel after this effect, so look it up on each update.
+        const panel = searchPanelRef.current;
+        if (panel) {
+          const room =
+            viewport.offsetTop + viewport.height - panel.getBoundingClientRect().top - 12;
+          panel.style.setProperty('--search-visible-height', `${Math.max(80, room)}px`);
+        }
+        // Messages about a save stay above the on-screen keyboard.
+        const covered =
+          document.documentElement.clientHeight - viewport.offsetTop - viewport.height;
+        document.documentElement.style.setProperty(
+          '--keyboard-inset',
+          `${viewport.scale > 1 ? 0 : Math.max(0, covered)}px`,
+        );
       });
     };
     update();
@@ -101,42 +119,52 @@ export function AppHeader({
     window.addEventListener('resize', update);
     return () => {
       cancelAnimationFrame(frame);
+      document.documentElement.style.removeProperty('--keyboard-inset');
       viewport.removeEventListener('resize', update);
       viewport.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
   }, [searching, searchPanelRef]);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const matches = useMemo(
-    () =>
-      searching
-        ? searchMatches(
-            catalogue,
-            resultsQuery === query.trim().toLowerCase() ? results : [],
-            query,
-            currentDay,
-            library,
-          ).map((movie) =>
-            membership[movie.id] &&
-            membership[movie.id].at >= resultsAt &&
-            results.some((result) => result.id === movie.id)
-              ? withShelf(movie, membership[movie.id].saved, membership[movie.id])
-              : movie,
-          )
-        : [],
-    [
+  const [cursor, setCursor] = useState(noCursor);
+  const term = query.trim().toLowerCase();
+  /** The list as it stood when a film in it was last saved or removed. */
+  const [held, setHeld] = useState<{ term: string; films: Movie[]; id: string } | null>(null);
+  const acted = searching && held?.term === term ? held : null;
+  const matches = useMemo(() => {
+    if (!searching) return [];
+    const found = searchMatches(
       catalogue,
-      library,
-      results,
-      resultsQuery,
-      resultsAt,
+      resultsQuery === term ? results : [],
       query,
       currentDay,
-      searching,
-      membership,
-    ],
-  );
-  const active = activeIndex >= 0 && activeIndex < matches.length ? activeIndex : -1;
+      library,
+    );
+    const local = new Set(
+      found
+        .filter((movie) => !results.some((result) => result.id === movie.id))
+        .map((movie) => movie.id),
+    );
+    // Loaded films already carry confirmed changes; search responses may predate them.
+    return (acted ? keepShown(found, acted.films) : found).map((movie) =>
+      membership[movie.id] && membership[movie.id].at >= resultsAt && !local.has(movie.id)
+        ? withShelf(movie, membership[movie.id].saved, membership[movie.id])
+        : movie,
+    );
+  }, [
+    catalogue,
+    library,
+    results,
+    resultsQuery,
+    resultsAt,
+    query,
+    term,
+    currentDay,
+    searching,
+    membership,
+    acted,
+  ]);
+  const active = cursor.index >= 0 && cursor.index < matches.length ? cursor.index : -1;
+  const onSaveButton = active >= 0 && cursor.save;
   useEffect(() => {
     if (active >= 0)
       document
@@ -167,6 +195,12 @@ export function AppHeader({
       document.removeEventListener('pointerdown', pointer, true);
     };
   }, [searchRef, setSearching]);
+  function closeSearch() {
+    endSearch();
+    setCursor(noCursor);
+    setHeld(null);
+  }
+
   function selectMovie(movie: Movie) {
     // Remove the exiting Radix layer before the native dialog takes Escape handling.
     setDialogHandoff(true);
@@ -175,8 +209,28 @@ export function AppHeader({
       menuTrigger.current?.focus({ preventScroll: true });
     }
     closeSearch();
-    setActiveIndex(-1);
     onSelectMovie(movie);
+  }
+
+  function savedState(movie: Movie) {
+    if (savedIds.has(movie.id)) return true;
+    // A removal still being confirmed is already out of the library here.
+    return pendingIds.has(movie.id) ? false : movie.saved;
+  }
+
+  /** Saves or removes in place: the panel, the query and the list all stay as they are. */
+  function toggleSaved(movie: Movie) {
+    if (!ready || pendingIds.has(movie.id)) return;
+    const saved = savedState(movie);
+    // Like the poster button, an unknown saved state is checked in details first.
+    if (saved === undefined) return selectMovie(movie);
+    setHeld({ term, films: matches, id: movie.id });
+    if (saved) return onRemove(movie);
+    onSave(movie);
+    // With the query selected, typing starts the next search. Touch would show selection handles.
+    const input = searchRef.current;
+    if (document.activeElement === input && window.matchMedia('(pointer: fine)').matches)
+      input?.select();
   }
 
   function openDialog(action: () => void) {
@@ -195,7 +249,6 @@ export function AppHeader({
         onOpenChange={(open) => {
           if (!open) {
             closeSearch();
-            setActiveIndex(-1);
           }
         }}
       >
@@ -214,10 +267,13 @@ export function AppHeader({
                 aria-label="Search films"
                 aria-keyshortcuts="Meta+K Control+K"
                 aria-expanded={searching}
+                aria-haspopup="grid"
                 aria-controls={searching ? resultsId : undefined}
                 aria-autocomplete="list"
                 aria-activedescendant={
-                  searching && active >= 0 ? `${resultsId}-${matches[active].id}` : undefined
+                  searching && active >= 0
+                    ? `${resultsId}-${matches[active].id}-${onSaveButton ? 'save' : 'film'}`
+                    : undefined
                 }
                 placeholder="Search"
                 autoComplete="off"
@@ -233,7 +289,7 @@ export function AppHeader({
                 }}
                 onChange={(event) => {
                   changeQuery(event.target.value);
-                  setActiveIndex(-1);
+                  setCursor(noCursor);
                   setSearching(true);
                 }}
                 onKeyDown={(event) => {
@@ -241,27 +297,38 @@ export function AppHeader({
                   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                     event.preventDefault();
                     setSearching(true);
-                    setActiveIndex((index) =>
-                      matches.length
-                        ? index < 0
-                          ? event.key === 'ArrowDown'
-                            ? 0
-                            : matches.length - 1
-                          : (index + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) %
-                            matches.length
-                        : -1,
+                    const step = event.key === 'ArrowDown' ? 1 : -1;
+                    // Moving between films keeps the save button highlighted.
+                    setCursor(({ index, save }) =>
+                      !matches.length
+                        ? noCursor
+                        : index < 0
+                          ? { index: step > 0 ? 0 : matches.length - 1, save: false }
+                          : { index: (index + step + matches.length) % matches.length, save },
                     );
+                  } else if (
+                    active >= 0 &&
+                    !(event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) &&
+                    // Within the text, the arrows still move the caret.
+                    (onSaveButton
+                      ? event.key === 'ArrowLeft'
+                      : event.key === 'ArrowRight' &&
+                        event.currentTarget.selectionEnd === query.length)
+                  ) {
+                    event.preventDefault();
+                    setCursor({ index: active, save: !onSaveButton });
                   } else if (
                     event.key === 'Enter' &&
                     searching &&
                     matches[active >= 0 ? active : 0]
                   ) {
                     event.preventDefault();
-                    selectMovie(matches[active >= 0 ? active : 0]);
+                    const movie = matches[active >= 0 ? active : 0];
+                    if (!onSaveButton && !event.metaKey && !event.ctrlKey) selectMovie(movie);
+                    else if (!event.repeat) toggleSaved(movie);
                   } else if (event.key === 'Escape') {
                     event.preventDefault();
                     closeSearch();
-                    setActiveIndex(-1);
                   }
                 }}
               />
@@ -275,7 +342,6 @@ export function AppHeader({
                         changeQuery('');
                         searchRef.current?.focus();
                       } else closeSearch();
-                      setActiveIndex(-1);
                     }}
                   >
                     <X size={16} aria-hidden="true" />
@@ -415,24 +481,34 @@ export function AppHeader({
               onOpenAutoFocus={(event) => event.preventDefault()}
               onCloseAutoFocus={(event) => event.preventDefault()}
               onInteractOutside={(event) => {
-                if (searchRef.current?.parentElement?.contains(event.target as Node))
+                const target = event.target as Element;
+                // Undo and other messages about a save leave the results open.
+                if (
+                  searchRef.current?.parentElement?.contains(target) ||
+                  target.closest?.('.toast')
+                )
                   event.preventDefault();
               }}
               onEscapeKeyDown={() => {
                 closeSearch();
-                setActiveIndex(-1);
               }}
             >
               <ExitContent open={searching}>
                 <MovieSearch
                   search={search}
+                  onClose={closeSearch}
                   searchResults={matches}
-                  savedIds={savedIds}
-                  savingIds={savingIds}
+                  savedState={savedState}
+                  pendingIds={pendingIds}
+                  ready={ready}
                   onSelect={selectMovie}
+                  onToggleSaved={toggleSaved}
+                  lastChanged={acted?.id}
                   resultsId={resultsId}
                   activeIndex={active}
-                  onActiveIndex={setActiveIndex}
+                  onSaveButton={onSaveButton}
+                  onActiveIndex={(index) => setCursor({ index, save: false })}
+                  saveShortcut={shortcut.replace('K', '↵')}
                   currentDay={currentDay}
                 />
               </ExitContent>
