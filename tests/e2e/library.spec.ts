@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 test('an empty To Watch shelf stays coherent while Watched loads', async ({ page }) => {
@@ -1009,6 +1009,13 @@ test('focus and timer refresh retain appended pages and the visible film positio
   await expect(page.locator('.movie-card')).toHaveCount(27);
 });
 
+/** Resolves once the app has handled a revision answer; an unfinished check absorbs the next one. */
+async function revisionAnswered(page: Page) {
+  const response = await page.waitForResponse((r) => new URL(r.url()).pathname === '/api/revision');
+  await response.finished();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+}
+
 test('minute revision checks skip unchanged lists, pause hidden/offline and coalesce resume events', async ({
   page,
   request,
@@ -1023,11 +1030,15 @@ test('minute revision checks skip unchanged lists, pause hidden/offline and coal
     if (path === '/api/revision') revisions++;
     if (path === '/api/library') lists++;
   });
+  let answered = revisionAnswered(page);
   await page.clock.fastForward(60_000);
-  await expect.poll(() => revisions).toBe(1);
+  await answered;
+  expect(revisions).toBe(1);
   await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  answered = revisionAnswered(page);
   await page.clock.fastForward(60_000);
-  await expect.poll(() => revisions).toBe(2);
+  await answered;
+  expect(revisions).toBe(2);
   expect(lists).toBe(0);
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
@@ -1068,7 +1079,9 @@ test('a failed revision probe keeps the collection and retries on the next minut
     await route.continue();
   });
   await request.post('http://127.0.0.1:4318/_control', { data: { revision: 1 } });
+  const answered = revisionAnswered(page);
   await page.clock.fastForward(60_000);
+  await answered;
   await expect.poll(() => probes).toBe(1);
   expect(lists).toBe(0);
   await expect(page.locator('.movie-card')).toHaveCount(25);

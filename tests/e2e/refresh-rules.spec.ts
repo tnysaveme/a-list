@@ -251,21 +251,25 @@ test('opening a film reloads the list only when its dates moved or its state is 
   expect(await take()).toEqual({ revision: 1 });
 });
 
-test('a failed offline update keeps the last copy and is retried at the next check', async ({
+test('a failed offline update keeps the last copy and recovers by the next check', async ({
   page,
 }) => {
   await page.clock.install();
+  const take = reads(page);
   await page.goto('/');
   await expect.poll(async () => (await offlineCopy(page)).count).toBe(27);
   const before = (await offlineCopy(page)).syncedAt!;
-  await page.route('**/api/library/offline*', (route) => route.abort(), { times: 1 });
+  await take();
+  await page.route('**/api/library/offline*', (route) => route.abort());
   await page.request.post('/api/library', {
     data: { action: 'watch', ids: ['3'] },
     headers: origin,
   });
   await page.clock.fastForward(61_000);
   await expect(card(page, '3')).toHaveCount(0);
+  expect((await take()).offline).toBeGreaterThan(0);
   expect((await offlineCopy(page)).watched).toBe(0);
+  await page.unroute('**/api/library/offline*');
   await page.clock.fastForward(61_000);
   await expect.poll(async () => (await offlineCopy(page)).watched).toBe(1);
   // An unchanged copy still says when it was last known to be current.
