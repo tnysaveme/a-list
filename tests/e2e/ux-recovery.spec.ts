@@ -547,12 +547,16 @@ test('search reuses a recent normalized query and retries an error explicitly', 
     else await route.continue();
   });
   const search = page.getByRole('combobox', { name: 'Search films' });
+  // Stored films show first; only the complete answer is kept for reuse.
+  const answered = () => expect(page.locator('.search-status')).not.toContainText('Searching');
   await search.fill('Fixture Film 29');
   await expect(page.getByRole('row', { name: /Fixture Film 29/ })).toBeVisible();
   await expect.poll(() => calls.length).toBe(1);
+  await answered();
   await search.fill('Fixture Film 28');
   await expect(page.getByRole('row', { name: /Fixture Film 28/ })).toBeVisible();
   await expect.poll(() => calls.length).toBe(2);
+  await answered();
   await search.fill('  FIXTURE FILM 29  ');
   await expect(page.getByRole('row', { name: /Fixture Film 29/ })).toBeVisible();
   await page.waitForTimeout(400);
