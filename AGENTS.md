@@ -11,3 +11,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Release workflow
 
 After completing a change, run the required checks, push it to GitHub, merge it cleanly into `main`, and verify the production deployment. This is the user's default authorization; do not stop at local changes or ask for routine release confirmation. If failed checks, unresolved conflicts, or another concrete concern make release a bad idea, explain the issue and resolve it before proceeding.
+
+## Current plan
+
+`docs/next-ideas.md` holds the agreed plan: rebuild three pieces (refresh rules, main screen, main stylesheet) separately, one at a time and in that order. Read it before starting related work, and update its status when a piece ships.
