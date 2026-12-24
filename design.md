@@ -623,7 +623,7 @@ pointer-opened details return focus to a non-input control to avoid reopening it
 A-List can be installed from the browser's home-screen/install action. A separate
 public offline shell reads a minimal IndexedDB snapshot of the whole authenticated
 library: titles, years, watch state and release dates. It labels the copy read-only
-and shows its last sync time. The worker caches only that public shell and its
+and shows when it was last confirmed against the library. The worker caches only that public shell and its
 assets, never authenticated HTML, API responses or calendar feeds. The snapshot
 excludes email, auth tokens and calendar links. Logout, account deletion, session
 loss and account changes clear it. Owner/epoch checks reject late writes after a

@@ -2,6 +2,7 @@ import type { MovieResponse } from '../../../lib/api-contract';
 import { ConfigurationError } from '../../../lib/configuration';
 import { getUser } from '../../../lib/auth';
 import {
+  collectionRevisions,
   initializeLibrary,
   context,
   getCatalogue,
@@ -25,6 +26,7 @@ import { exportLibrary, privacyAction } from '../../../lib/privacy-api';
 import { isShelfAction, MovieOnlyError, readLibraryState } from '../../../lib/library-mutations';
 import { checked } from '../../../lib/db-result';
 import { offlineMovies } from '../../../lib/offline-library';
+import { validRevision } from '../../../lib/refresh-rules';
 import { requestObservation } from '../../../lib/observations';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -53,22 +55,24 @@ async function handle(request: Request, deadline?: { signal: AbortSignal; endsAt
     deadline?.signal.throwIfAborted();
     const ctx = await context(user.id);
     if (request.method === 'GET' && path === 'library/offline') {
-      const exported = checked(
+      const held = url.searchParams.get('revision');
+      const copy = checked(
         await ctx.db
-          .rpc('a_list_export_library')
+          .rpc('a_list_offline_library', {
+            p_revision: held && validRevision(held) ? held : null,
+          })
           .abortSignal(deadline?.signal || AbortSignal.timeout(10000)),
       );
       return json({
         owner: user.id,
         syncedAt: new Date().toISOString(),
-        movies: offlineMovies(exported.library || []),
+        revision: copy.revision,
+        ...(copy.library ? { movies: offlineMovies(copy.library) } : { unchanged: true }),
       });
     }
     if (request.method === 'GET' && path === 'revision') {
-      const revision = checked(await ctx.db.rpc('a_list_collection_revision'));
-      if (typeof revision !== 'string' || !/^[a-f0-9]{32}$/.test(revision))
-        throw new Error('Collection revision unavailable');
-      return json({ revision });
+      const { library, catalogue } = await collectionRevisions(ctx);
+      return json({ revision: catalogue, library });
     }
     if (request.method === 'GET' && path === 'account/export')
       return exportLibrary(ctx, user.email);

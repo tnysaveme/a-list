@@ -1,13 +1,9 @@
 'use client';
 import { releaseDay } from '../lib/release-day';
-import {
-  collectionFreshMs,
-  initialQuery,
-  sameQuery,
-  type CollectionError,
-} from '../lib/collection-query';
+import { initialQuery, sameQuery, type CollectionError } from '../lib/collection-query';
+import { collectionFreshMs, listingChanged, type CheckedList } from '../lib/refresh-rules';
 import { transitionContent } from '../lib/content-motion';
-import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { cataloguePage, type CatalogueOptions, type CataloguePage } from '../lib/catalogue-view';
 import { getApi } from '../lib/client-api';
 import { CatalogueMemory } from '../lib/catalogue-memory';
@@ -29,6 +25,8 @@ export function useCatalogue(
   const applied = useRef(initialQuery);
   const freshAt = useRef(0);
   const freshDay = useRef(releaseDay());
+  /** The revision of the displayed films. Only a Discover read moves it. */
+  const revision = useRef(initial.revision || null);
   useEffect(() => {
     if (!initial.stale) freshAt.current = Date.now();
   }, [initial.stale]);
@@ -51,11 +49,19 @@ export function useCatalogue(
     },
     [memory],
   );
-  const rememberMovie = useCallback(
-    (movie: Movie) => {
-      freshAt.current = 0;
-      memory.remember([movie]);
-      if (typeof movie.saved === 'boolean') memory.recordMembership({ [movie.id]: movie.saved });
+  const applyMovie = useCallback(
+    (value: Movie) => {
+      const shown = memory.movies.get(value.id);
+      // Reading the same facts again leaves Discover as current as it was.
+      if (
+        !shown ||
+        listingChanged(shown, value) ||
+        memory.membership.get(value.id) !== (value.saved ?? memory.membership.get(value.id))
+      )
+        freshAt.current = 0;
+      memory.remember([value]);
+      if (typeof value.saved === 'boolean') memory.recordMembership({ [value.id]: value.saved });
+      updateCatalogue((list) => list.map((movie) => (movie.id === value.id ? value : movie)));
     },
     [memory],
   );
@@ -162,6 +168,9 @@ export function useCatalogue(
           setPage(data);
           applied.current = requested;
           freshAt.current = data.stale ? 0 : Date.now();
+          // Added pages keep the loaded range's older revision, so the next check covers them all.
+          if (!append)
+            revision.current = data.provenance === 'fallback' ? null : data.revision || null;
           freshDay.current = requestedDay;
           setDisplayQuery(requested);
         };
@@ -194,6 +203,16 @@ export function useCatalogue(
     (signal?: AbortSignal) => load(query.current, false, signal, true),
     [load],
   );
+  const checked = useMemo<CheckedList>(
+    () => ({
+      known: () => (freshDay.current === releaseDay() ? revision.current : null),
+      confirm: () => {
+        freshAt.current = Date.now();
+      },
+      refresh,
+    }),
+    [refresh],
+  );
   return {
     catalogue,
     setCatalogue,
@@ -205,8 +224,9 @@ export function useCatalogue(
     loadError,
     load,
     refresh,
+    checked,
+    applyMovie,
     recordMembership,
     recordShelf,
-    rememberMovie,
   };
 }

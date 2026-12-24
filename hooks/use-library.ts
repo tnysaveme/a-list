@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type SetStateAction,
@@ -28,12 +29,14 @@ import { refreshLoadedPages } from '../lib/collection-pages';
 import { useCollectionAnchor } from './use-collection-anchor';
 import { CollectionViewMemory } from '../lib/collection-view-memory';
 
+import { initialQuery, sameQuery, type CollectionError } from '../lib/collection-query';
 import {
+  checkList,
   collectionFreshMs,
-  initialQuery,
-  sameQuery,
-  type CollectionError,
-} from '../lib/collection-query';
+  listingChanged,
+  type CheckedList,
+  type ConfirmedRevision,
+} from '../lib/refresh-rules';
 import type { LibraryInit } from '../lib/api-contract';
 export type { LibraryInit } from '../lib/api-contract';
 const emptyPage: LibraryPage = {
@@ -93,6 +96,15 @@ export function useLibrary(
   const applied = useRef(initialQuery);
   const freshAt = useRef(0);
   const freshDay = useRef(releaseDay());
+  /** The revision of the displayed list. Only a library read moves it. */
+  const revision = useRef(initial?.revision || null);
+  /** The newest revision the server has named, which the offline copy follows. */
+  const [confirmed, setConfirmed] = useState<ConfirmedRevision | null>(() =>
+    initial?.revision ? { revision: initial.revision, at: Date.now() } : null,
+  );
+  const noteRevision = useCallback((value: string | null | undefined) => {
+    if (value) setConfirmed({ revision: value, at: Date.now() });
+  }, []);
   const [views] = useState(() => new CollectionViewMemory<LibraryPage>());
   useEffect(() => {
     if (initial) {
@@ -145,6 +157,8 @@ export function useLibrary(
         if (signal?.aborted || request !== pageRequest.current) return;
         updateLibrary(data.movies);
         freshAt.current = Date.now();
+        revision.current = data.revision || null;
+        noteRevision(data.revision);
         views.clear();
         rememberView(views, initialQuery, data, releaseDay(), 25);
         setPage(data);
@@ -156,7 +170,7 @@ export function useLibrary(
         if (!signal?.aborted) setInitializing(false);
       }
     },
-    [notify, views],
+    [notify, views, noteRevision],
   );
   const loadLibrary = useCallback(
     async (
@@ -217,6 +231,7 @@ export function useLibrary(
           extent.current = cached.extent;
           applied.current = options;
           freshAt.current = cached.at;
+          revision.current = cached.value.revision || null;
           freshDay.current = cached.day;
           setDisplayQuery(options);
         };
@@ -268,6 +283,9 @@ export function useLibrary(
               : data.movies;
           displayed.current = movies;
           updateLibrary(movies);
+          // Added pages keep the loaded list's older revision, so the next check covers them all.
+          if (!append || reloadRange) revision.current = data.revision || null;
+          noteRevision(data.revision);
           setPage(data);
           applied.current = options;
           freshAt.current = Date.now();
@@ -278,6 +296,7 @@ export function useLibrary(
             options,
             {
               ...data,
+              revision: revision.current,
               movies,
             },
             requestedDay,
@@ -307,17 +326,41 @@ export function useLibrary(
         }
       }
     },
-    [sort, filter, notify, captureAnchor, views],
+    [sort, filter, notify, captureAnchor, views, noteRevision],
   );
   const refreshLibrary = useCallback(
     (signal?: AbortSignal) => loadLibrary(0, false, query.current, signal, true),
     [loadLibrary],
   );
+  const checked = useMemo<CheckedList>(
+    () => ({
+      known: () => (freshDay.current === releaseDay() ? revision.current : null),
+      confirm: () => {
+        freshAt.current = Date.now();
+      },
+      refresh: refreshLibrary,
+    }),
+    [refreshLibrary],
+  );
   const applyMovie = useCallback(
     (value: Movie) => {
       if (mutationIds.current.has(value.id)) return false;
-      const wasLoaded = displayed.current.some((movie) => movie.id === value.id);
+      const shown = displayed.current.find((movie) => movie.id === value.id);
+      if (shown && value.saved !== false && !listingChanged(shown, value)) {
+        // Same place in the list: show the fuller card and leave the list as it is.
+        updateLibrary((list) => list.map((movie) => (movie.id === value.id ? value : movie)));
+        return true;
+      }
       personalVersion.current++;
+      if (!shown) {
+        if (value.saved)
+          void checkList(checked, async () => {
+            const { library } = await getApi('revision');
+            noteRevision(library);
+            return library;
+          }).catch(() => {});
+        return true;
+      }
       setLibrary((list) =>
         list.flatMap((movie) => {
           if (movie.id !== value.id) return [movie];
@@ -326,10 +369,10 @@ export function useLibrary(
           return [value];
         }),
       );
-      if (value.saved || wasLoaded) void refreshLibrary();
+      void refreshLibrary();
       return true;
     },
-    [setLibrary, refreshLibrary],
+    [setLibrary, refreshLibrary, checked, noteRevision],
   );
   const mutate = useCallback(
     async (
@@ -486,6 +529,9 @@ export function useLibrary(
     beginInitialization: () => setInitializing(true),
     loadLibrary,
     refreshLibrary,
+    checked,
+    confirmed,
+    noteRevision,
     mutate,
     mutateShelf,
   };

@@ -58,6 +58,14 @@ export function saveOfflineLibrary(snapshot, epoch) {
     current?.owner === snapshot.owner && current.epoch === epoch ? { ...snapshot, epoch } : current,
   );
 }
+/** The server confirmed that this copy is still current, so only its time changes. */
+export function confirmOfflineLibrary(owner, epoch, revision, syncedAt) {
+  return transaction((current) =>
+    current?.owner === owner && current.epoch === epoch && current.revision === revision
+      ? { ...current, syncedAt }
+      : current,
+  );
+}
 export async function clearOfflineLibrary() {
   await transaction(() => ({ owner: null, epoch: crypto.randomUUID() }));
   if (typeof window !== 'undefined') {

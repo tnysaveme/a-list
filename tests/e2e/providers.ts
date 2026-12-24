@@ -85,6 +85,25 @@ const membership = (m: Movie) => ({
   downloadedAt: saved.has(m.id) ? downloaded.get(m.id) || null : null,
   addedAt: '2026-10-26T00:00:00Z',
 });
+/** `revision` moves both lists; `catalogueRevision` stands for a change to films nobody saved. */
+const catalogueVersion = () => `${flags.revision || 0}:${flags.catalogueRevision || 0}`;
+function revisions() {
+  const hash = (value: unknown) => createHash('md5').update(JSON.stringify(value)).digest('hex');
+  const personal = [
+    flags.revision || 0,
+    flags.releaseDay || releaseDay(),
+    [...saved].sort(),
+    [...watched].sort(),
+    [...downloaded].sort(),
+    includeRumors,
+  ];
+  const content = (list: Movie[]) =>
+    list.map((m) => [m.id, m.title, m.poster, m.releases.map((r) => [r.kind, r.date])]);
+  return {
+    library: hash([personal, content(films.filter((m) => saved.has(m.id)))]),
+    catalogue: hash([personal, catalogueVersion(), content(films)]),
+  };
+}
 const account = () => ({ id: user.id, feed_token: feedToken, include_rumors: includeRumors });
 function page(args: Record<string, unknown>) {
   const today = typeof flags.releaseDay === 'string' ? flags.releaseDay : releaseDay();
@@ -317,20 +336,23 @@ export const server = createServer(async (req, res) => {
   if (flags.databaseUnavailable) return json({ message: 'Fixture database unavailable' }, 503);
   const args = body as Record<string, unknown>,
     name = url.pathname.split('/').at(-1)!;
-  if (name === 'a_list_collection_revision')
-    return json(
-      createHash('md5')
-        .update(
-          JSON.stringify([
-            flags.revision || 0,
-            [...saved].sort(),
-            [...watched].sort(),
-            [...downloaded].sort(),
-            includeRumors,
-          ]),
-        )
-        .digest('hex'),
-    );
+  if (name === 'a_list_collection_revision') return json(revisions().catalogue);
+  if (name === 'a_list_collection_revisions')
+    return json({ ...revisions(), catalogueVersion: catalogueVersion() });
+  if (name === 'a_list_library_view') {
+    const { library: revision } = revisions();
+    if (args.p_filter === 'available') await new Promise((resolve) => setTimeout(resolve, 200));
+    return json({ ...page(args), revision });
+  }
+  if (name === 'a_list_offline_library') {
+    const { library: revision } = revisions();
+    return json({
+      revision,
+      ...(args.p_revision === revision
+        ? {}
+        : { library: films.filter((m) => saved.has(m.id)).map(membership) }),
+    });
+  }
   if (name === 'a_list_library_page') {
     if (args.p_filter === 'available') await new Promise((resolve) => setTimeout(resolve, 200));
     return json(page(args));
@@ -414,7 +436,7 @@ export const server = createServer(async (req, res) => {
   if (name === 'a_list_source_status') {
     const status = {
       catalogue: films,
-      catalogue_version: String(flags.revision || 0),
+      catalogue_version: catalogueVersion(),
       catalogue_success_at: new Date().toISOString(),
       last_success_at: new Date().toISOString(),
       wts_coverage: { checkedAt: new Date().toISOString(), unexplained: 0 },

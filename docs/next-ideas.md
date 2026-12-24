@@ -6,10 +6,7 @@ Agreed on 24 December 2026, instead of rebuilding the app from scratch. Do them 
 
 The release-date logic, database and calendar feed stay as they are. Pieces 2 and 3 must not change how the app looks or behaves.
 
-1. **Refresh rules** (not started). One clear set of rules for when the app reloads data, in place of the separate triggers in `hooks/use-library.ts`, `hooks/use-catalogue.ts`, `app/afterlight.tsx` and `components/offline-client.tsx`. Seen in the browser test app on 23 December 2026:
-   - Marking a film watched downloads the whole offline copy twice.
-   - Opening a saved film reloads the library list.
-   - The first check after opening the app or switching sections reloads the list even when nothing changed, because `revisionRefresh` starts without a known revision.
+1. **Refresh rules** (shipped 24 December 2026). `lib/refresh-rules.ts` states when the app reads data again, and `tests/e2e/refresh-rules.spec.ts` counts the requests. Each list keeps the revision it was read at, the library's revision covers only the caller's own films, and the offline copy downloads only when that revision moves.
 2. **Main screen** (not started). Split `app/afterlight.tsx` (1,655 lines), which handles the library, Discover, selection, Undo and refreshing together. Load film details and search after the page appears: about 60% of the 240 KB of code on the library page is unused at opening, though part of that is the framework.
 3. **Main stylesheet** (not started). Split `app/afterlight.css` (2,768 lines) by component.
 

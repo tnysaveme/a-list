@@ -401,6 +401,7 @@ test('watched pagination and library section controls remain usable across theme
 
 test('an old background library response cannot restore a film after it is marked watched', async ({
   page,
+  request,
 }) => {
   await page.clock.install();
   await page.goto('/');
@@ -418,6 +419,7 @@ test('an old background library response cannot restore a film after it is marke
     await route.fulfill({ response }).catch(() => {});
   });
   try {
+    await request.post('http://127.0.0.1:4318/_control', { data: { revision: 1 } });
     await page.clock.fastForward(61000);
     await expect.poll(() => captured).toBe(true);
     await page.getByRole('button', { name: 'View Fixture Film 00', exact: true }).click();
@@ -988,6 +990,7 @@ test('focus and timer refresh retain appended pages and the visible film positio
       response.url().includes('/api/library?') &&
       new URL(response.url()).searchParams.get('offset') === '25',
   );
+  await request.post('http://127.0.0.1:4318/_control', { data: { revision: 1 } });
   await page.clock.fastForward(2_000);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await refreshed;
@@ -999,7 +1002,7 @@ test('focus and timer refresh retain appended pages and the visible film positio
       response.url().includes('/api/library?') &&
       new URL(response.url()).searchParams.get('offset') === '25',
   );
-  await request.post('http://127.0.0.1:4318/_control', { data: { revision: 1 } });
+  await request.post('http://127.0.0.1:4318/_control', { data: { revision: 2 } });
   await page.clock.fastForward(60_000);
   await timerRefresh;
   await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
@@ -1021,11 +1024,11 @@ test('minute revision checks skip unchanged lists, pause hidden/offline and coal
     if (path === '/api/library') lists++;
   });
   await page.clock.fastForward(60_000);
-  await expect.poll(() => lists).toBe(1);
+  await expect.poll(() => revisions).toBe(1);
   await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
   await page.clock.fastForward(60_000);
   await expect.poll(() => revisions).toBe(2);
-  expect(lists).toBe(1);
+  expect(lists).toBe(0);
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
@@ -1041,13 +1044,14 @@ test('minute revision checks skip unchanged lists, pause hidden/offline and coal
     document.dispatchEvent(new Event('visibilitychange'));
     window.dispatchEvent(new Event('focus'));
   });
-  await expect.poll(() => lists).toBe(2);
+  await expect.poll(() => lists).toBe(1);
   expect(revisions).toBe(3);
   await expect(page.locator('.movie-card')).toHaveCount(25);
 });
 
 test('a failed revision probe keeps the collection and retries on the next minute', async ({
   page,
+  request,
 }) => {
   await page.clock.install();
   await page.goto('/');
@@ -1063,6 +1067,7 @@ test('a failed revision probe keeps the collection and retries on the next minut
       return route.fulfill({ status: 503, json: { error: 'Revision fixture unavailable' } });
     await route.continue();
   });
+  await request.post('http://127.0.0.1:4318/_control', { data: { revision: 1 } });
   await page.clock.fastForward(60_000);
   await expect.poll(() => probes).toBe(1);
   expect(lists).toBe(0);
@@ -1101,7 +1106,10 @@ test('a changed revision bypasses a warmed Discover cache after a missed invalid
   await expect(page.locator('[data-movie-id="2"]')).toBeVisible();
 });
 
-test('a partially failed refresh preserves the coherent loaded collection', async ({ page }) => {
+test('a partially failed refresh preserves the coherent loaded collection', async ({
+  page,
+  request,
+}) => {
   await page.clock.install();
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
@@ -1112,6 +1120,7 @@ test('a partially failed refresh preserves the coherent loaded collection', asyn
       ? route.fulfill({ status: 503, json: { error: 'Second page unavailable' } })
       : route.continue(),
   );
+  await request.post('http://127.0.0.1:4318/_control', { data: { revision: 1 } });
   await page.clock.fastForward(61_000);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(
@@ -1137,6 +1146,7 @@ test('catalogue refresh retains loaded pages and a failed later page cannot coll
       response.url().includes('/api/catalogue?') &&
       new URL(response.url()).searchParams.get('offset') === '25',
   );
+  await request.post('http://127.0.0.1:4318/_control', { data: { revision: 1 } });
   await page.clock.fastForward(2_000);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await refreshed;
@@ -1147,7 +1157,7 @@ test('catalogue refresh retains loaded pages and a failed later page cannot coll
       ? route.fulfill({ status: 503, json: { error: 'Catalogue page unavailable' } })
       : route.continue(),
   );
-  await request.post('http://127.0.0.1:4318/_control', { data: { revision: 1 } });
+  await request.post('http://127.0.0.1:4318/_control', { data: { revision: 2 } });
   await page.clock.fastForward(61_000);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(

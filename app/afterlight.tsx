@@ -39,8 +39,7 @@ import type { CataloguePage } from '../lib/catalogue-view';
 import { useCatalogue } from '../hooks/use-catalogue';
 import { useMovieDetails } from '../hooks/use-movie-details';
 import { catalogueFreshness } from '../lib/catalogue-fallback';
-import { refreshGate } from '../lib/refresh-gate';
-import { revisionRefresh } from '../lib/revision-refresh';
+import { checkList, refreshGate } from '../lib/refresh-rules';
 import { getApi } from '../lib/client-api';
 import { MovingTabs } from '../components/moving-tabs';
 import { installMotionInput, transitionContent, transitionLayout } from '../lib/content-motion';
@@ -201,7 +200,8 @@ export default function AList({
     refresh: refreshCatalogue,
     recordMembership,
     recordShelf: recordCatalogueShelf,
-    rememberMovie,
+    checked: checkedCatalogue,
+    applyMovie: applyCatalogueMovie,
   } = useCatalogue(initialCatalogue, notify);
   const {
     library,
@@ -226,6 +226,9 @@ export default function AList({
     beginInitialization,
     loadLibrary,
     refreshLibrary,
+    checked: checkedLibrary,
+    confirmed: confirmedRevision,
+    noteRevision,
     mutate: runMutation,
     mutateShelf: runShelfMutation,
   } = useLibrary(sort, filter, notify, initialLibrary);
@@ -243,7 +246,7 @@ export default function AList({
   const applyDetails = useCallback(
     (value: Movie) => {
       if (!applyLibraryMovie(value)) return;
-      rememberMovie(value);
+      applyCatalogueMovie(value);
       if (typeof value.saved === 'boolean') {
         const saved = value.saved;
         setSearchMembership((previous) => ({
@@ -256,11 +259,13 @@ export default function AList({
           },
         }));
       }
-      const update = (list: Movie[]) => list.map((item) => (item.id === value.id ? value : item));
-      setCatalogue(update);
-      setTracked((list) => update(list).filter((movie) => movie.saved && movie.tracked));
+      setTracked((list) =>
+        list
+          .map((item) => (item.id === value.id ? value : item))
+          .filter((movie) => movie.saved && movie.tracked),
+      );
     },
-    [setCatalogue, setTracked, rememberMovie, applyLibraryMovie],
+    [setTracked, applyCatalogueMovie, applyLibraryMovie],
   );
   const {
     movie,
@@ -342,21 +347,27 @@ export default function AList({
       window.removeEventListener('popstate', restore);
     };
   }, [initialLibrary, initialNavigation, initialize, loadCatalogue]);
-  const refreshActiveCollection = useEffectEvent((signal: AbortSignal) =>
-    view === 'library' ? refreshLibrary(signal) : refreshCatalogue(signal),
+  /** The open list reloads only when its own revision moved; the offline copy follows the library's. */
+  const checkActiveList = useEffectEvent((signal: AbortSignal) =>
+    checkList(
+      view === 'library' ? checkedLibrary : checkedCatalogue,
+      async () => {
+        const current = await getApi('revision', signal);
+        noteRevision(current.library);
+        return view === 'library' ? current.library : current.revision;
+      },
+      signal,
+    ),
   );
   useEffect(() => {
     if (!ready) return;
     const dayChanged = refreshedDay.current !== currentDay;
     refreshedDay.current = currentDay;
     const controller = new AbortController();
-    const refresh = refreshGate(
-      revisionRefresh(
-        async () => (await getApi('revision', controller.signal)).revision,
-        () => refreshActiveCollection(controller.signal),
-      ),
-      { minAgeMs: 55_000, freshAt: dayChanged ? 0 : Date.now() },
-    );
+    const refresh = refreshGate(() => checkActiveList(controller.signal), {
+      minAgeMs: 55_000,
+      freshAt: dayChanged ? 0 : Date.now(),
+    });
     function onRefresh() {
       if (document.visibilityState === 'visible' && navigator.onLine !== false)
         void refresh().catch(() => {});
@@ -1034,25 +1045,7 @@ export default function AList({
   return (
     <div className="app-shell">
       {offlineOwner && ready && (
-        <OfflineLibrarySync
-          owner={offlineOwner}
-          revision={
-            busy
-              ? 'pending'
-              : JSON.stringify([
-                  confirmedPage.total,
-                  confirmedPage.watchedTotal,
-                  confirmedPage.downloadedTotal,
-                  library.map((film) => [
-                    film.id,
-                    film.watchedAt,
-                    film.downloadedAt,
-                    film.releaseCheckedAt,
-                    film.releases,
-                  ]),
-                ])
-          }
-        />
+        <OfflineLibrarySync owner={offlineOwner} current={confirmedRevision} />
       )}
       <a className="skip-link" href="#main">
         Skip to films

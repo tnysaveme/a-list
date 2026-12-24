@@ -24,6 +24,7 @@ import {
   withLease,
 } from './infrastructure';
 import type { LibraryPage } from './pagination';
+import { validRevision, type Revisions } from './refresh-rules';
 import { CALENDAR_FORMAT_UPDATED_AT, makeCalendar } from './calendar';
 import { feedDocument, type FeedDocument } from './feed-cache';
 import { after } from 'next/server';
@@ -87,11 +88,27 @@ async function catalogueVersion(ctx: CatalogueSource) {
     )!.catalogue_version,
   );
 }
-async function sharedCatalogue(ctx: CatalogueSource): Promise<Catalogue> {
+/** Both list revisions and the shared catalogue's version, from one database snapshot. */
+export async function collectionRevisions(ctx: DataContext) {
+  const found = checked(
+    await ctx.db.rpc('a_list_collection_revisions').abortSignal(AbortSignal.timeout(3000)),
+  ) as (Revisions & { catalogueVersion: string }) | null;
+  if (!validRevision(found?.library) || !validRevision(found?.catalogue))
+    throw new Error('Collection revision unavailable');
+  return found!;
+}
+async function sharedCatalogue(
+  ctx: CatalogueSource,
+  onVersion?: (version: string) => void,
+): Promise<Catalogue> {
   let result: Catalogue;
   try {
     result = await versionedCache<Catalogue>(catalogueCache, {
-      version: () => catalogueVersion(ctx),
+      version: async () => {
+        const version = await catalogueVersion(ctx);
+        onVersion?.(version);
+        return version;
+      },
       read: cachedPacked,
       lease: (key, work) => withLease(key, 15, work),
       load: async () => {
@@ -135,8 +152,13 @@ export async function getCatalogue(
   ctx: DataContext,
   options: CatalogueOptions = {},
 ): Promise<CataloguePage> {
-  const result = await sharedCatalogue(ctx),
-    day = releaseDay();
+  let version: string | null = null;
+  const [result, revisions] = await Promise.all([
+    sharedCatalogue(ctx, (value) => (version = value)),
+    // Browsing continues without a revision; the browser then reloads at its next check.
+    collectionRevisions(ctx).catch(() => null),
+  ]);
+  const day = releaseDay();
   const page = cataloguePage(result.movies, options, day);
   // The shared SQL snapshot omits synopses. Restore only this page's stored text
   // so both collections can render the same preview without requests on hover.
@@ -170,6 +192,11 @@ export async function getCatalogue(
   return {
     ...page,
     movies,
+    // These reads ran side by side, so the revision counts only if it saw the same catalogue.
+    revision:
+      revisions && result.provenance !== 'fallback' && revisions.catalogueVersion === version
+        ? revisions.catalogue
+        : null,
     checkedAt: result.checkedAt,
     provenance: result.provenance || (result.checkedAt ? 'live' : 'fallback'),
     stale:
@@ -527,7 +554,7 @@ export async function getLibraryPage(
     offset = options.offset || 0;
   const page = checked(
     await ctx.db
-      .rpc('a_list_library_page', {
+      .rpc('a_list_library_view', {
         p_sort: options.sort || 'release',
         p_filter: options.filter || 'all',
         p_offset: offset,

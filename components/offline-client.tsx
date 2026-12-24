@@ -1,12 +1,15 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   beginOfflineSession,
   clearOfflineLibrary,
+  confirmOfflineLibrary,
+  readOfflineLibrary,
   saveOfflineLibrary,
 } from '../public/offline-store.js';
-import type { OfflineSnapshot } from '../lib/offline-library';
+import type { OfflineResponse } from '../lib/offline-library';
+import type { ConfirmedRevision } from '../lib/refresh-rules';
 
 /** Public shell only. Authenticated HTML and API responses never enter Cache Storage. */
 export function OfflineLifecycle() {
@@ -44,14 +47,25 @@ export function OfflineLifecycle() {
   return null;
 }
 
-export function OfflineLibrarySync({ owner, revision }: { owner: string; revision: string }) {
+/**
+ * Keeps the device's copy at the library revision the app last heard from the server. A copy that
+ * already holds that revision is only marked as current; nothing is downloaded.
+ */
+export function OfflineLibrarySync({
+  owner,
+  current,
+}: {
+  owner: string;
+  current: ConfirmedRevision | null;
+}) {
+  const wanted = useRef(current);
+  const synchronize = useRef<(() => void) | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     let stopped = false;
     let running = false;
-    let queued = false;
     let epoch: string;
-    let last = 0;
+    let done: ConfirmedRevision | null = null;
     const stop = () => {
       stopped = true;
       controller.abort();
@@ -59,72 +73,79 @@ export function OfflineLibrarySync({ owner, revision }: { owner: string; revisio
     const storage = (event: StorageEvent) => {
       if (event.key === 'alist-offline-cleared') stop();
     };
-    const sync = async () => {
-      if (stopped || !epoch || navigator.onLine === false || document.visibilityState !== 'visible')
-        return;
-      if (running) {
-        queued = true;
-        return;
-      }
-      running = true;
-      try {
-        const response = await fetch('/api/library/offline', {
+    const store = async (target: ConfirmedRevision) => {
+      const held = await readOfflineLibrary();
+      const revision: string | undefined =
+        held?.owner === owner && Array.isArray(held.movies) ? held.revision : undefined;
+      const confirm = (value: string, syncedAt: string) =>
+        confirmOfflineLibrary(owner, epoch, value, syncedAt);
+      if (revision === target.revision) return confirm(revision, new Date(target.at).toISOString());
+      const response = await fetch(
+        `/api/library/offline${revision ? `?revision=${revision}` : ''}`,
+        {
           cache: 'no-store',
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
-        });
-        if (response.status === 401) {
-          await clearOfflineLibrary();
-          return;
-        }
-        if (!response.ok) return;
-        const snapshot: OfflineSnapshot = await response.json();
-        if (!stopped && snapshot.owner === owner) {
-          const saved = await saveOfflineLibrary(snapshot, epoch);
-          if (saved?.owner === owner && saved.epoch === epoch) {
-            last = Date.now();
-            window.dispatchEvent(new Event('alist-offline-synced'));
-          } else stop();
+        },
+      );
+      if (response.status === 401) {
+        await clearOfflineLibrary();
+        return null;
+      }
+      if (!response.ok) throw new Error('Offline copy unavailable');
+      const snapshot: OfflineResponse = await response.json();
+      if (stopped || snapshot.owner !== owner) return null;
+      return 'movies' in snapshot
+        ? saveOfflineLibrary(snapshot, epoch)
+        : confirm(snapshot.revision, snapshot.syncedAt);
+    };
+    const sync = async () => {
+      if (running || !epoch || navigator.onLine === false || document.visibilityState !== 'visible')
+        return;
+      running = true;
+      try {
+        // A revision that arrives during a download is handled right after it.
+        while (!stopped && wanted.current && wanted.current !== done) {
+          const target = wanted.current;
+          const saved = await store(target);
+          if (saved?.owner !== owner || saved.epoch !== epoch) return stop();
+          done = target;
+          window.dispatchEvent(new Event('alist-offline-synced'));
         }
       } catch {
-        /* Reading the last snapshot remains available during outages. */
+        /* The last copy stays readable; the next check or return to the app tries again. */
       } finally {
         running = false;
-        if (queued) {
-          queued = false;
-          void sync();
-        }
       }
     };
-    const foreground = () => {
-      if (Date.now() - last > 60000) void sync();
-    };
+    const start = () => void sync();
+    synchronize.current = start;
     window.addEventListener('alist-offline-cleared', stop);
     window.addEventListener('storage', storage);
-    window.addEventListener('online', foreground);
-    window.addEventListener('alist-offline-sync', foregroundSync);
-    function foregroundSync() {
-      void sync();
-    }
-    document.addEventListener('visibilitychange', foreground);
+    window.addEventListener('online', start);
+    document.addEventListener('visibilitychange', start);
     let timer: ReturnType<typeof setTimeout>;
     void beginOfflineSession(owner)
       .then((value) => {
-        epoch = value;
-        if (!stopped) timer = setTimeout(() => void sync(), 500);
+        if (stopped) return;
+        timer = setTimeout(() => {
+          epoch = value;
+          start();
+        }, 500);
       })
       .catch(() => {});
     return () => {
       stop();
+      synchronize.current = null;
       clearTimeout(timer);
       window.removeEventListener('alist-offline-cleared', stop);
       window.removeEventListener('storage', storage);
-      window.removeEventListener('online', foreground);
-      window.removeEventListener('alist-offline-sync', foregroundSync);
-      document.removeEventListener('visibilitychange', foreground);
+      window.removeEventListener('online', start);
+      document.removeEventListener('visibilitychange', start);
     };
   }, [owner]);
   useEffect(() => {
-    if (revision !== 'pending') window.dispatchEvent(new Event('alist-offline-sync'));
-  }, [revision]);
+    wanted.current = current;
+    synchronize.current?.();
+  }, [current]);
   return null;
 }

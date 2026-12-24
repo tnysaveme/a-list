@@ -20,6 +20,8 @@ export type CataloguePage = {
   stale: boolean;
   checkedAt?: string | null;
   provenance?: 'live' | 'fallback';
+  /** The Discover revision this page was read at; absent when it could not be proven. */
+  revision?: string | null;
 };
 
 /** A bounded synopsis powers hover previews; complete details still load on opening. */

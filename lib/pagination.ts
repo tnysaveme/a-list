@@ -16,6 +16,8 @@ export type LibraryPage = {
   /** Saved films within seven days, independent of the current page/filter. */
   weekReleases?: { movie: Movie; release: Release }[];
   nextOffset: number | null;
+  /** The library revision this page was read at. */
+  revision?: string | null;
 };
 export function pageOptions(url: URL) {
   const sort = url.searchParams.get('sort') || 'release',

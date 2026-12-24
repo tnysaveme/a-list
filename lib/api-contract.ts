@@ -19,7 +19,10 @@ export type GetPath =
   | `search/stored?${string}`
   | `library/membership?${string}`;
 export type GetResponse<P extends GetPath> = P extends 'revision'
-  ? { revision: string }
+  ? {
+      /** Discover; tabs opened before library revisions existed read only this. */ revision: string;
+      library: string;
+    }
   : P extends `movie/${string}/history`
     ? { entries: ReleaseHistoryEntry[] }
     : P extends `movie/${string}`

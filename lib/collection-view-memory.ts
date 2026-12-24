@@ -1,4 +1,5 @@
-import { collectionFreshMs, type CollectionQuery } from './collection-query';
+import type { CollectionQuery } from './collection-query';
+import { collectionFreshMs } from './refresh-rules';
 
 /** Small, account-local view cache. Mutations/revisions clear it; it never persists. */
 export class CollectionViewMemory<T extends { movies: unknown[] }> {

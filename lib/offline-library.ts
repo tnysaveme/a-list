@@ -6,7 +6,15 @@ export type OfflineMovie = {
   downloadedAt: string | null;
   releases: { date: string; kind: string; platform: string; confidence: string }[];
 };
-export type OfflineSnapshot = { owner: string; syncedAt: string; movies: OfflineMovie[] };
+export type OfflineSnapshot = {
+  owner: string;
+  syncedAt: string;
+  revision: string;
+  movies: OfflineMovie[];
+};
+/** `unchanged` answers a caller that already holds this revision. */
+export type OfflineResponse =
+  OfflineSnapshot | (Omit<OfflineSnapshot, 'movies'> & { unchanged: true });
 
 /** Whitelist the read-only view: no auth data, email, feed URLs or source credentials. */
 export function offlineMovies(rows: Record<string, unknown>[]): OfflineMovie[] {
