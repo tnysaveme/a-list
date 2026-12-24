@@ -16,7 +16,7 @@ type Props = {
   filter: string;
   currentDay: string;
   selecting: boolean;
-  selection: Set<string>;
+  selection: ReadonlySet<string>;
   savedIds: Set<string>;
   libraryById: Map<string, Movie>;
   pendingIds: Set<string>;
