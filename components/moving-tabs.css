@@ -1,0 +1,34 @@
+.library-sections > .moving-tab-indicator {
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.library-sections[data-indicator-ready] > button.active {
+  background: none;
+}
+.moving-tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  pointer-events: none;
+  opacity: 0;
+  z-index: -1;
+}
+[data-indicator-ready] > .moving-tab-indicator {
+  opacity: 1;
+}
+.nav-tabs > .moving-tab-indicator {
+  background: var(--color-ink);
+  border-radius: var(--radius-round);
+}
+.filter-list > .moving-tab-indicator {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+.nav-tabs[data-indicator-ready] > button.active::after {
+  display: none;
+}
+.filter-list[data-indicator-ready] button.active {
+  background: transparent;
+  box-shadow: none;
+}

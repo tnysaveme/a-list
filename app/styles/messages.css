@@ -1,0 +1,39 @@
+/* Empty and error messages shared by several lists. */
+
+.empty-state {
+  text-align: center;
+  padding: var(--space-3xl) var(--space-md);
+}
+.empty-state h3 {
+  font-size: var(--text-lg);
+  margin-bottom: var(--space-xs);
+}
+.empty-state p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  max-width: 45ch;
+  margin-inline: auto;
+}
+.empty-state .button {
+  margin-top: var(--space-lg);
+}
+.inline-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border: var(--rule-hair) solid var(--color-danger);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-lg);
+}
+.loading-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-3xl) var(--space-md);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}

@@ -1,0 +1,182 @@
+/* Hallmark · macrostructure: Workbench · genre: modern-minimal · design-system: design.md · designed-as-app
+ * tone: quiet and precise · anchor hue: neutral · nav: N5 · footer: Ft1 · enrichment: none
+ * pre-emit critique: P5 H5 E4 S5 R5 V4 */
+/* Elements, focus and page frame. Loads first, so every component can build on it. */
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  overflow-x: clip;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+html {
+  /* Anchored and focused content clears the floating header. */
+  scroll-padding-top: calc(var(--space-3xl) + var(--space-xl));
+  scrollbar-gutter: stable;
+}
+body {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: var(--color-action);
+  color: var(--color-accent-ink);
+}
+input {
+  caret-color: var(--color-ink);
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button,
+a,
+input,
+select {
+  -webkit-tap-highlight-color: var(--color-clear);
+  touch-action: manipulation;
+}
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+button,
+a.button {
+  min-height: var(--space-control);
+}
+button {
+  min-width: var(--space-control);
+  white-space: nowrap;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+button:disabled,
+.disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+button[aria-busy='true'],
+button[data-state='loading'] {
+  cursor: progress;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-body);
+  font-style: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+h1,
+h2 {
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+h3 {
+  font-weight: 600;
+}
+button,
+a,
+input,
+select {
+  border-radius: var(--radius-sm);
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+/* Content receives focus for announcements and navigation without becoming a control. */
+:is(h1, h2, h3, h4, h5, h6, main, section, article, [role='status'])[tabindex='-1']:focus {
+  outline: none;
+}
+button svg,
+a svg {
+  flex-shrink: 0;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: clip;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip-link {
+  position: fixed;
+  inset-inline-start: var(--space-md);
+  top: calc(-1 * var(--space-page));
+  z-index: 100;
+  background: var(--color-action);
+  color: var(--color-accent-ink);
+  padding: var(--space-sm) var(--space-md);
+}
+.skip-link:focus {
+  top: var(--space-md);
+}
+.main-content {
+  max-width: 1360px;
+  margin-inline: auto;
+  padding: var(--space-xl) var(--space-md) var(--space-xl);
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (min-width: 40rem) {
+  .main-content {
+    padding: var(--space-xl);
+  }
+}
+@media (min-width: 70rem) {
+  .main-content {
+    padding-inline: var(--space-2xl);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+  button,
+  a.button {
+    transition: none;
+  }
+  .spin {
+    animation: none;
+  }
+}
+@media (max-width: 39.99rem) {
+  .main-content {
+    padding-top: var(--space-lg);
+  }
+}
+p {
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,119 @@
+.login-panel form {
+  margin-top: var(--space-lg);
+}
+.login-panel form > label {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  margin-bottom: var(--space-xs);
+}
+.login-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-inline: var(--space-sm);
+  min-height: var(--space-2xl);
+  border: var(--rule-hair) solid var(--color-rule-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-muted);
+  background: var(--color-surface);
+}
+.login-input:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.login-input input {
+  width: 100%;
+  min-width: 0;
+  padding-block: var(--space-sm);
+  border: 0;
+  outline: 0;
+  background: var(--color-clear);
+  color: var(--color-ink);
+  font-size: var(--text-base);
+}
+.login-input input:focus-visible {
+  outline: none;
+}
+.login-input input::placeholder {
+  color: var(--color-muted);
+}
+.login-input:has(input:disabled) {
+  opacity: 0.5;
+}
+.login-input[data-invalid='true'] {
+  border-color: var(--color-danger);
+}
+.login-error {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.login-error:not(:empty) {
+  margin-top: var(--space-xs);
+}
+.login-panel form > .button {
+  width: 100%;
+  margin-top: var(--space-md);
+  min-height: var(--space-2xl);
+}
+.login-note {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 1.7;
+  margin-top: var(--space-lg);
+}
+.login-note a {
+  display: inline-block;
+  color: var(--color-ink);
+}
+.login-success {
+  padding-top: var(--space-lg);
+  margin-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.login-success > svg {
+  color: var(--color-green);
+  margin-bottom: var(--space-sm);
+}
+.login-success h2 {
+  font-size: var(--text-lg);
+}
+.login-success p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  margin-top: var(--space-xs);
+}
+.login-success .text-link {
+  margin-top: var(--space-sm);
+}
+.login-error {
+  min-height: 1.6em;
+  margin-top: var(--space-xs);
+}
+.login-panel form > .button {
+  margin-top: var(--space-xs);
+}
+
+.login-state {
+  min-block-size: 16rem;
+  margin-top: var(--space-lg);
+}
+.login-state form {
+  margin-top: 0;
+}
+.login-email {
+  overflow-wrap: anywhere;
+}
+.login-success[tabindex='-1']:focus {
+  outline: none;
+}
+.login-success > .button {
+  margin-top: var(--space-md);
+}
+.login-resend-timer {
+  min-height: 1.6em;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}

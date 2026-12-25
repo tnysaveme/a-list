@@ -1,0 +1,187 @@
+.select-all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--space-control);
+  padding: var(--space-sm);
+  margin-bottom: var(--space-lg);
+  border-radius: var(--radius-md);
+  background: var(--color-paper-2);
+  font-size: var(--text-sm);
+}
+.select-all > span {
+  margin-inline-start: auto;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+/* A real checkbox drawn as one circle: an empty ring, then a filled disc with a tick. */
+.select-mark {
+  --mark-ring: var(--color-rule-strong);
+  --mark-rest: var(--color-clear);
+  --mark-fill: var(--color-action);
+  --mark-tick: var(--color-accent-ink);
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--space-lg);
+  height: var(--space-lg);
+  margin: 0;
+  border: 2px solid var(--mark-ring);
+  border-radius: var(--radius-round);
+  background: var(--mark-rest);
+  cursor: pointer;
+}
+.select-mark::after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  margin-top: -3px;
+  border: solid var(--mark-tick);
+  border-width: 0 2px 2px 0;
+  opacity: 0;
+  transform: rotate(45deg) scale(0.6);
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    transform var(--dur-medium) var(--ease-out);
+}
+.select-mark:checked {
+  border-color: var(--mark-fill);
+  background: var(--mark-fill);
+}
+.select-mark:checked::after {
+  opacity: 1;
+  transform: rotate(45deg);
+}
+.select-mark:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+/* On artwork the ring stays white over a light veil, whatever the poster's colors are. */
+.movie-grid:not(.movie-list) .select-mark {
+  --mark-ring: var(--color-on-dark);
+  --mark-rest: var(--color-artwork-veil);
+  --mark-fill: var(--color-on-dark);
+  --mark-tick: var(--color-artwork-ink);
+  width: var(--space-comfortable);
+  height: var(--space-comfortable);
+  box-shadow: 0 0 0 1px var(--color-shadow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .select-mark::after {
+    transform: rotate(45deg);
+    transition-property: opacity;
+  }
+}
+@media (forced-colors: active) {
+  .select-mark {
+    appearance: auto;
+  }
+  .select-mark::after {
+    display: none;
+  }
+}
+.batch-bar {
+  position: fixed;
+  bottom: max(var(--space-lg), env(safe-area-inset-bottom));
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: max-content;
+  max-width: calc(100% - var(--space-xl));
+  padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
+  background: var(--color-action);
+  color: var(--color-accent-ink);
+  border: var(--rule-hair) solid var(--color-rule-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 32px var(--color-shadow);
+}
+.batch-bar > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.batch-bar > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  color: inherit;
+  font-size: var(--text-sm);
+  padding-inline: var(--space-xs);
+}
+.batch-bar > button:last-child {
+  padding: 0;
+}
+@media (max-width: 39.99rem) {
+  /* Same icon-over-label actions as the film sheet; the verb stays for screen readers. */
+  .batch-bar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2xs);
+    width: calc(100% - var(--space-xl));
+    max-width: 26rem;
+    padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
+  }
+  .batch-bar > span {
+    display: grid;
+    gap: 0;
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
+  .batch-bar > span > svg {
+    display: none;
+  }
+  .batch-bar > span > strong {
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+  }
+  .batch-bar > button {
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: var(--space-2xs);
+    font-size: var(--text-xs);
+    line-height: 1.35;
+    padding: var(--space-2xs) var(--space-xs);
+    white-space: nowrap;
+  }
+  .batch-verb {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 29.99rem) {
+  .batch-bar {
+    padding-inline: var(--space-sm) var(--space-2xs);
+  }
+  .batch-bar > button {
+    padding-inline: var(--space-2xs);
+  }
+}
+@media (max-width: 23.99rem) {
+  .batch-bar {
+    gap: 0;
+    width: calc(100% - var(--space-md));
+    max-width: none;
+    padding-inline: var(--space-sm) 0;
+  }
+  .batch-bar > button {
+    padding-inline: var(--space-2xs);
+  }
+  .batch-bar .batch-count-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

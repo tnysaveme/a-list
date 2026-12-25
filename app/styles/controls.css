@@ -1,0 +1,105 @@
+/* Buttons, links and icon buttons shared by every component. Hover lives in interactions.css. */
+
+.button,
+.text-link,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  line-height: 1.4;
+}
+.button {
+  white-space: normal;
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition:
+    transform var(--dur-short) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out);
+}
+.button.primary {
+  background: var(--color-action);
+  border-color: var(--color-action);
+  color: var(--color-accent-ink);
+}
+.button.subtle {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.button.selected {
+  border-color: var(--color-ink);
+  background: var(--color-paper-2);
+}
+.button.danger {
+  color: var(--color-danger);
+}
+.text-link {
+  padding: 0;
+  min-width: 0;
+  color: var(--color-ink);
+}
+.icon-button {
+  width: var(--space-control);
+  height: var(--space-control);
+  padding: 0;
+  color: var(--color-muted);
+  border-radius: var(--radius-md);
+}
+input[type='checkbox'] {
+  accent-color: var(--color-action);
+}
+
+/* Explicit action families keep frequent navigation and poster artwork stationary.
+ * Individual scale preserves positioning transforms on list save controls. */
+:is(
+  .button,
+  .icon-button,
+  .app-header-control,
+  .film-control,
+  .save-button,
+  .search-save,
+  .app-header-search-clear,
+  .search-mobile-action
+) {
+  transition:
+    scale var(--dur-release) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out);
+}
+:is(
+    .button,
+    .icon-button,
+    .app-header-control,
+    .film-control,
+    .save-button,
+    .search-save,
+    .app-header-search-clear,
+    .search-mobile-action
+  ):active:not(:focus-visible):not(:disabled):not(.disabled) {
+  scale: 0.97;
+  transition-duration: var(--dur-press), var(--dur-short);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+      .button,
+      .icon-button,
+      .app-header-control,
+      .film-control,
+      .save-button,
+      .search-save,
+      .app-header-search-clear,
+      .search-mobile-action
+    ):active:not(:focus-visible):not(:disabled):not(.disabled) {
+    scale: none;
+  }
+}
+
+.button[data-state='success'] {
+  background: var(--color-green-wash);
+  border-color: var(--color-rule);
+  color: var(--color-green);
+}

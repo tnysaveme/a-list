@@ -1,0 +1,274 @@
+.collection {
+  min-width: 0;
+}
+.movie-shelf {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  color: var(--color-muted);
+}
+.movie-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xl) var(--space-md);
+}
+.movie-card {
+  min-width: 0;
+}
+.poster-wrap {
+  position: relative;
+  border-radius: var(--radius-poster);
+  isolation: isolate;
+}
+.poster-button {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  border-radius: inherit;
+  overflow: clip;
+  text-align: start;
+  background: var(--color-paper-2);
+}
+.poster-button img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.poster-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  background: var(--color-paper-2);
+  color: var(--color-muted);
+  border-radius: inherit;
+  padding: var(--space-lg);
+}
+.save-button {
+  position: absolute;
+  top: var(--space-xs);
+  inset-inline-end: var(--space-xs);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-control);
+  height: var(--space-control);
+  padding: 0;
+  border: var(--rule-hair) solid var(--color-clear);
+  border-radius: var(--radius-round);
+  background: var(--color-artwork-surface);
+  color: var(--color-artwork-ink);
+}
+.save-button.is-saved {
+  background: var(--color-artwork-scrim);
+  color: var(--color-on-dark);
+}
+.movie-info {
+  padding-top: var(--space-sm);
+  min-width: 0;
+}
+.movie-meta {
+  display: grid;
+  gap: var(--space-2xs) var(--space-xs);
+  margin-top: var(--space-2xs);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.movie-info h3 {
+  font-family: var(--font-body);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: clip;
+  overflow-wrap: anywhere;
+}
+.poster-checkbox {
+  position: absolute;
+  top: var(--space-2xs);
+  inset-inline-end: var(--space-2xs);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-control);
+  height: var(--space-control);
+  cursor: pointer;
+}
+.movie-grid.movie-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.movie-list .movie-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--space-panel) minmax(0, 1fr);
+  gap: var(--space-md);
+  padding-block: var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.movie-list .poster-wrap {
+  position: static;
+}
+.movie-list .save-button,
+.movie-list .poster-checkbox {
+  inset-inline-end: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--space-control);
+  height: var(--space-control);
+}
+.movie-list .save-button {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+.movie-list .movie-info {
+  padding: 0;
+  padding-inline-end: var(--space-panel);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+.movie-list h3 {
+  font-size: var(--text-base);
+}
+.movie-list .movie-meta {
+  width: 100%;
+}
+@media (min-width: 40rem) {
+  .movie-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-xl) var(--space-lg);
+  }
+  .movie-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 56rem) {
+  .movie-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .movie-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .movie-list .movie-card {
+    grid-template-columns: var(--space-page) minmax(0, 1fr);
+  }
+  /* Wide rows read as a table: identity on the left, release details in a second column. */
+  .movie-list .movie-info {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: var(--space-2xs) var(--space-xl);
+  }
+  /* The metadata keeps its own box, sharing the row's tracks beside the title. */
+  .movie-list .movie-meta {
+    grid-column: 1 / -1;
+    grid-row: 1 / span 3;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    align-items: center;
+    margin: 0;
+  }
+  .movie-list .movie-info h3 {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .movie-list .movie-meta > span {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .movie-list .movie-meta > .movie-shelf {
+    grid-row: 3;
+  }
+  .movie-list .movie-meta > .release-line,
+  .movie-list .movie-meta:not(:has(.release-line)) > .movie-shelf {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+}
+@media (min-width: 70rem) {
+  .movie-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .movie-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Keep both control states mounted without exposing hidden controls to focus or AT. */
+.poster-checkbox[hidden],
+.save-button[hidden] {
+  display: none;
+}
+.skeleton-poster {
+  aspect-ratio: 2 / 3;
+  background: var(--color-paper-2);
+}
+.skeleton-line {
+  height: 1em;
+  border-radius: var(--radius-sm);
+  background: var(--color-paper-2);
+}
+.skeleton-title {
+  width: 78%;
+  margin-block: var(--space-2xs) var(--space-xs);
+}
+.skeleton-meta {
+  width: 55%;
+  font-size: var(--text-xs);
+}
+.movie-list .skeleton-poster {
+  width: 56px;
+}
+@media (min-width: 56rem) {
+  .movie-list .skeleton-poster {
+    width: 72px;
+  }
+}
+.movie-info {
+  position: relative;
+  min-height: var(--space-control);
+}
+.movie-title-button {
+  position: absolute;
+  inset: 0;
+  display: block;
+  min-width: 0;
+  min-height: var(--space-control);
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.movie-title-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.movie-list .movie-info {
+  padding-inline-end: 0;
+  margin-inline-end: var(--space-panel);
+}
+@media (hover: hover) and (pointer: fine) {
+  .movie-info:has(.movie-title-button:hover) h3 {
+    text-decoration: underline;
+  }
+}

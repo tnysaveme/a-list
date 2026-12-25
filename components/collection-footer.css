@@ -1,0 +1,110 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  margin-top: var(--space-xs);
+}
+.status > span {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-round);
+  background: currentColor;
+  flex-shrink: 0;
+}
+.status.listed {
+  color: var(--color-green);
+}
+.status.rumored {
+  color: var(--color-amber);
+}
+.load-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  padding-top: var(--space-xl);
+  margin-top: var(--space-lg);
+}
+.load-more > span {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-top: var(--space-2xl);
+  padding-block: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.legend > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-lg);
+}
+.legend-title {
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+.legend .status {
+  margin: 0;
+}
+.legend .text-link {
+  font-size: var(--text-xs);
+}
+.site-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-sm) var(--space-lg);
+  padding-block: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.collection + .site-footer {
+  margin-top: var(--space-2xl);
+}
+.footer-brand {
+  grid-column: 1 / -1;
+  font-size: var(--text-lg);
+}
+.site-footer p,
+.site-footer > span:last-child {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.site-footer > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.source-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-round);
+  background: var(--color-green);
+}
+.source-dot.stale {
+  background: var(--color-amber);
+}
+@media (min-width: 30rem) {
+  .site-footer > span:last-child {
+    margin-inline-start: auto;
+  }
+}
+@media (min-width: 40rem) {
+  .site-footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .site-footer > span:last-child {
+    justify-self: end;
+  }
+}

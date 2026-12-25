@@ -1,0 +1,28 @@
+.feedback-surface {
+  opacity: 1;
+  transition: opacity var(--dur-medium) var(--ease-out);
+}
+.feedback-surface[data-state='closed'] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: var(--dur-short);
+}
+@starting-style {
+  .feedback-surface[data-state='open'] {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback-surface {
+    transition-duration: var(--dur-short);
+  }
+}
+html[data-motion-input='keyboard'] :is(.calendar-setup, .account-message).feedback-surface {
+  transition: none;
+}
+@starting-style {
+  html[data-motion-input='keyboard'] :is(.calendar-setup, .account-message)[data-state='open'] {
+    opacity: 1;
+    transform: none;
+  }
+}

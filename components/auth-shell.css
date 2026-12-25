@@ -1,0 +1,83 @@
+.intro-caption {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.login-shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-xl);
+  min-height: 100svh;
+  padding: var(--space-lg) var(--space-md) max(var(--space-lg), env(safe-area-inset-bottom));
+}
+.login-panel {
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+  padding: var(--space-lg);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.login-panel h1 {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+  margin-top: var(--space-sm);
+}
+.login-copy {
+  margin-top: var(--space-sm);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+.login-colophon {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+.error-brand {
+  margin-bottom: var(--space-md);
+}
+.login-panel > p[role='alert'] {
+  margin-block: var(--space-md);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+@media (min-width: 40rem) {
+  .login-shell {
+    padding: var(--space-xl);
+  }
+  .login-panel {
+    padding: var(--space-xl);
+  }
+  .login-panel h1 {
+    font-size: var(--text-display);
+  }
+}
+
+.login-shell.app-error-shell {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+}
+.login-shell.app-error-shell > .login-panel {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  width: 100%;
+  max-width: 440px;
+  padding: var(--space-xl) var(--space-lg);
+}
+.login-shell.app-error-shell > .login-panel > p:not([class]) {
+  margin-top: var(--space-md);
+  font-size: var(--text-sm);
+}
+.login-shell.app-error-shell > .login-panel > .button {
+  margin-top: var(--space-lg);
+}
+
+.not-found-home {
+  margin-top: var(--space-lg);
+}

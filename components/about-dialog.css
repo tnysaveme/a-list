@@ -1,0 +1,16 @@
+.about-dialog {
+  width: 560px;
+}
+.about-dialog p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  margin-top: var(--space-md);
+}
+.about-dialog h3 {
+  font-size: var(--text-sm);
+  margin-top: var(--space-lg);
+}
+.about-dialog a {
+  color: var(--color-ink);
+}

@@ -1,0 +1,45 @@
+.membership-icon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.membership-icon > svg {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    transform var(--dur-medium) var(--ease-out);
+}
+.membership-icon .membership-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--dur-medium) var(--ease-out);
+}
+.membership-icon[data-membership='saved'] .membership-check,
+.membership-icon[data-membership='unsaved'] .membership-add,
+.membership-icon[data-membership='pending'] .membership-pending,
+.membership-icon[data-membership='unknown'] .membership-unknown {
+  opacity: 1;
+  transform: none;
+}
+.membership-icon[data-membership='saved'] .membership-check path {
+  stroke-dashoffset: 0;
+}
+.membership-icon[data-membership='saved'] .membership-add {
+  transform: rotate(45deg) scale(0.9);
+}
+html[data-motion-input='keyboard'] .membership-icon > svg,
+html[data-motion-input='keyboard'] .membership-icon .membership-check path {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .membership-icon > svg {
+    transform: none !important;
+    transition-property: opacity;
+  }
+  .membership-icon .membership-check path {
+    transition: none;
+  }
+}

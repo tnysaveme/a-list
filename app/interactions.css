@@ -319,3 +319,9 @@ html[data-motion-input='keyboard'] .preference-row input::after {
     transition: none;
   }
 }
+
+/* Here, after every component, so no control keeps its pointer cursor while disabled. */
+input:disabled,
+select:disabled {
+  cursor: not-allowed;
+}

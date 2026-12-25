@@ -1,5 +1,54 @@
 /* A-List film detail: artwork and identity, personal actions, then sourced release rows.
  * Desktop: 216px poster + 32px gutter + remaining text; one shared outer inset. */
+.film-read-more svg {
+  transition: transform var(--dur-short) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-read-more svg {
+    transition: none;
+  }
+}
+html[data-motion-input='keyboard'] .film-read-more svg {
+  transition: none;
+}
+@media (max-width: 39.99rem) {
+  .movie-dialog .film-details .film-library-actions {
+    display: none;
+  }
+  .dialog-mobile-actions > .film-library-actions {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    gap: var(--space-xs);
+  }
+  .dialog-mobile-actions > .film-library-actions .film-control {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+    padding: var(--space-xs);
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
+  /* A saved film has up to three actions: icons sit over one-word labels so none wrap. */
+  .dialog-mobile-actions > .film-library-actions[data-compact] {
+    flex-wrap: nowrap;
+    gap: var(--space-2xs);
+  }
+  .dialog-mobile-actions > .film-library-actions[data-compact] .film-control {
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    padding-inline: var(--space-2xs);
+    background: none;
+  }
+  .dialog-mobile-actions:has(.film-library-actions) {
+    gap: var(--space-xs);
+  }
+  .dialog-mobile-actions:has(.film-library-actions) > .button {
+    min-width: var(--space-control);
+    padding-inline: var(--space-xs);
+  }
+}
 .movie-dialog {
   width: 940px;
   background: var(--color-surface);

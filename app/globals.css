@@ -1,5 +1,32 @@
 @import '../tokens.css';
-@import './afterlight.css';
+
+/* Every shared stylesheet, in the order it applies: when two rules are equally specific,
+   the later file wins. Keep each part's rules in the file named after its component. */
+@import './styles/base.css';
+@import './styles/controls.css';
+@import './styles/messages.css';
+@import './styles/release-details.css';
+@import '../components/wordmark.css';
+@import '../components/collection-tabs.css';
+@import '../components/collection-heading.css';
+@import '../components/collection-toolbar.css';
+@import '../components/moving-tabs.css';
+@import '../components/next-up.css';
+@import '../components/feedback-surface.css';
+@import '../components/calendar-setup-prompt.css';
+@import '../components/library-week.css';
+@import '../components/movie-collection.css';
+@import '../components/membership-icon.css';
+@import '../components/collection-motion.css';
+@import '../components/collection-footer.css';
+@import '../components/selection-bar.css';
+@import '../components/notice-toast.css';
+@import '../components/dialog.css';
+@import '../components/movie-search.css';
+@import '../components/calendar-settings.css';
+@import '../components/about-dialog.css';
+@import '../components/auth-shell.css';
+@import './login/sign-in.css';
 @import '../components/movie-card-poster.css';
 @import './interactions.css';
 @import './cinema.css';

@@ -1,0 +1,17 @@
+.collection-motion-root {
+  position: relative;
+}
+.membership-ghost-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.membership-ghost {
+  pointer-events: none;
+}
+.membership-ghost .save-button {
+  visibility: hidden;
+}
+.membership-ghost .spin {
+  animation: none;
+}

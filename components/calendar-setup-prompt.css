@@ -1,0 +1,50 @@
+.calendar-setup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding-block: var(--space-md);
+  margin-bottom: var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.calendar-setup > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.calendar-setup strong {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.calendar-setup p {
+  margin-top: var(--space-2xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.calendar-setup > .icon-button {
+  margin-inline-start: auto;
+}
+.calendar-setup.feedback-surface {
+  transform: none;
+  transition:
+    opacity var(--dur-medium) var(--ease-out),
+    transform var(--dur-medium) var(--ease-out);
+}
+.calendar-setup.feedback-surface[data-state='closed'] {
+  transition-duration: var(--dur-short);
+}
+@starting-style {
+  .calendar-setup.feedback-surface[data-state='open'] {
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-setup.feedback-surface {
+    transition-property: opacity;
+    transition-duration: var(--dur-short);
+  }
+  @starting-style {
+    .calendar-setup.feedback-surface[data-state='open'] {
+      transform: none;
+    }
+  }
+}
