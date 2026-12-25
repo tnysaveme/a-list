@@ -145,6 +145,39 @@ test('cached negative checks cannot hide a window that has disappeared since the
     globalThis.fetch = original;
   }
 });
+test('a film with a recorded failure gets a real check instead of an older cached answer', async () => {
+  const original = globalThis.fetch,
+    fake = cache();
+  let requests = 0;
+  const context = { failures: 0, nextCheckAt: '2026-10-01T00:00:00Z', lookupVersion: 11 };
+  const recorded: { p_outcome: string; p_attempted: boolean }[] = [];
+  const failing = {
+    rpc: (name: string, args: { p_outcome: string; p_attempted: boolean }) => {
+      if (name === 'a_list_record_lookup_result') recorded.push(args);
+      const data = name === 'a_list_report_lookup_context' ? context : true;
+      return { abortSignal: async () => ({ data, error: null }) };
+    },
+  } as unknown as NonNullable<Parameters<typeof lookupReleaseReports>[1]>['db'];
+  try {
+    globalThis.fetch = async () => {
+      requests++;
+      return new Response(`<rss><channel>${' '.repeat(600)}</channel></rss>`);
+    };
+    const check = () => lookupReleaseReports(movie, { db: failing, lookupCache: fake.api });
+    await check();
+    assert.equal((await check()).attempted, false);
+    assert.equal(requests, 1);
+    context.failures = 11;
+    const recovered = await check();
+    assert.deepEqual([recovered.attempted, recovered.outcome, requests], [true, 'no_report', 2]);
+    assert.deepEqual(
+      [recorded.at(-1)?.p_outcome, recorded.at(-1)?.p_attempted],
+      ['no_report', true],
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
 test('already-dated films look for missing streaming windows and prefer them over repeated rental reports', async () => {
   const original = globalThis.fetch,
     fake = cache(),

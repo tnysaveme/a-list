@@ -432,7 +432,9 @@ export async function lookupReleaseReports(
     db,
     signal,
     context: verifiedIdentityId(movie) ? context || undefined : undefined,
-    lookupCache: options.force ? { ...lookupCache, read: async () => null } : lookupCache,
+    // Only a real check can clear a recorded failure, so a due retry never reuses an older answer.
+    lookupCache:
+      options.force || context?.failures ? { ...lookupCache, read: async () => null } : lookupCache,
     budgetMs: Math.max(1, (options.budgetMs || 10000) - (Date.now() - started)),
   });
   if (result.outcome === 'source_unavailable')
