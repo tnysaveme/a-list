@@ -4,7 +4,11 @@ import {
   parseProfileReports,
   parseReportProfiles,
   parseVerifiedReport,
+  parseReportDetail,
+  parseReports,
+  profileReleaseEvidence,
   text,
+  windowStarts,
 } from '../lib/sources';
 import { profileReference } from '../lib/reviewed-report-identities';
 import { parseSourceProfile, profileFingerprint } from '../lib/release-profile';
@@ -281,4 +285,46 @@ test('postponement with a replacement updates the date while indefinite postpone
       ),
     /format/,
   );
+});
+
+test('a limited release window is listed on the day it opens, never the day it closes', () => {
+  const evidence = profileReleaseEvidence(
+    page(
+      '<p>VOD Release Date: December 25 &#8211; 31, 2026 (Grasshopper.com)</p><p>SVOD Release Date: TBA</p>',
+    ),
+    reference,
+  );
+  assert.deepEqual(evidence.malformedKinds, []);
+  assert.deepEqual(
+    evidence.reports.map((row) => [row.release.kind, row.release.date]),
+    [['Digital', '2026-12-25']],
+  );
+  const copy =
+    'Grasshopper Films is offering a limited window VOD release for their acclaimed mystery CHRONOVISOR, which will be available for a three-day rental on their website between December 25th &#8211; December 31st, 2026. The film launched in US theaters on September 4th, 2026.';
+  const [report] = parseReports(
+    `<item><title>Acclaimed Mystery CHRONOVISOR Gets One-Week VOD Release</title><link>https://whentostream.com/chronovisor-vod/</link><description>${copy}</description></item>`,
+  );
+  assert.equal(report.release.date, '2026-12-25');
+  assert.equal(
+    parseReportDetail(`<div itemprop="articleBody"><p>${copy}</p></div>`, report.release)?.date,
+    '2026-12-25',
+  );
+});
+
+test('window reading spans months and years without rewriting separate, moved or impossible dates', () => {
+  for (const [input, expected] of [
+    ['December 28 - January 3, 2027', 'December 28, 2026'],
+    ['December 28, 2026 — January 3, 2027', 'December 28, 2026'],
+    ['November 30th through December 6th, 2026', 'November 30, 2026'],
+    ['between November 3rd and November 9th, 2026', 'between November 3, 2026'],
+  ])
+    assert.equal(windowStarts(input), expected);
+  for (const input of [
+    'moved from November 3 to November 10, 2026',
+    'November 3rd and November 9th, 2026',
+    'December 31 – 25, 2026',
+    'October 27, 2026',
+    'June 18, 2026 (MGM+), July 3, 2026 (Prime Video)',
+  ])
+    assert.equal(windowStarts(input), input);
 });

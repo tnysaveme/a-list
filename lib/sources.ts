@@ -3,6 +3,7 @@ import { titleKey, verifiedIdentityId } from './film-identity';
 import {
   assertListingSource,
   listingImdbId,
+  listingQueryIsTitle,
   listingSubjectMatches,
   structuredFilmIdentity,
 } from './source-identity';
@@ -96,6 +97,33 @@ export function dateFromText(input: string): string | null {
     ? result
     : null;
 }
+const MONTH =
+  '(January|February|March|April|May|June|July|August|September|October|November|December)';
+const DAY = '(\\d{1,2})(?:st|nd|rd|th)?';
+const dateRange = new RegExp(
+  `(\\bbetween\\s+)?\\b${MONTH}\\s+${DAY}(?:\\s*,\\s*(20\\d{2}))?` +
+    `(?:\\s*[-‐‑‒–—]\\s*|\\s+(through|thru|and)\\s+)` +
+    `(?:${MONTH}\\s+)?${DAY}(?:\\s*[,.]\\s*|\\s+)(20\\d{2})\\b`,
+  'gi',
+);
+/** A limited window ("December 25 – 31, 2026") opens on its first day; its last day is when the
+ * film leaves. Two dates joined by "to" stay untouched, because they can describe a move. */
+export function windowStarts(input: string): string {
+  return input.replace(
+    dateRange,
+    (whole, between, month, day, startYear, joiner, endMonth, endDay, endYear) => {
+      if (joiner?.toLowerCase() === 'and' && !between) return whole;
+      const position = (name: string) =>
+        months.findIndex((x) => x.toLowerCase() === name.toLowerCase());
+      const from = position(month),
+        to = position(endMonth || month);
+      const year = startYear || String(Number(endYear) - (from > to ? 1 : 0));
+      const opens = Number(year) * 10000 + from * 100 + Number(day),
+        closes = Number(endYear) * 10000 + to * 100 + Number(endDay);
+      return opens < closes ? `${between || ''}${month} ${day}, ${year}` : whole;
+    },
+  );
+}
 export function parseListing(
   html: string,
   digital: boolean,
@@ -175,7 +203,7 @@ export function parseSearchResults(html: string, checkedAt = new Date().toISOStr
         url.port ||
         url.username ||
         url.password ||
-        url.search ||
+        !listingQueryIsTitle(url.search) ||
         url.hash
       )
         throw new Error('Search source identity mismatch');
@@ -358,7 +386,9 @@ export function parseReports(xml: string, target?: Pick<Movie, 'title'>): Releas
   const result: ReleaseReport[] = [];
   for (const item of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const title = text(item[1].match(/<title>([\s\S]*?)<\/title>/)?.[1] || '');
-    const description = text(item[1].match(/<description>([\s\S]*?)<\/description>/)?.[1] || '');
+    const description = windowStarts(
+      text(item[1].match(/<description>([\s\S]*?)<\/description>/)?.[1] || ''),
+    );
     const source = text(item[1].match(/<link>([\s\S]*?)<\/link>/)?.[1] || '');
     const targeted =
       target &&
@@ -463,7 +493,7 @@ export function profileReleaseEvidence(html: string, reference: ReportReference)
   ] as const) {
     const fields = labels.get(`${label.toLowerCase()} release date`) || [];
     if (fields.length > 1) throw new Error('Ambiguous profile release dates');
-    const field = fields[0];
+    const field = fields[0] && windowStarts(fields[0]);
     if (!field) {
       absentKinds.push(kind);
       unknownKinds.push(kind);
@@ -625,7 +655,7 @@ function reportWindow(
 export function parseReportDetail(html: string, release: Release): Release | null {
   const body = html.match(/itemprop=['"]articleBody['"][^>]*>([\s\S]*?)<\/p>/i)?.[1];
   const meta = html.match(/property=['"]og:description['"][^>]*content=(["'])([\s\S]*?)\1/i)?.[2];
-  const description = text(body || meta || '');
+  const description = windowStarts(text(body || meta || ''));
   const headline = text(
     html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ||
       new URL(release.source).pathname.replace(/-/g, ' '),

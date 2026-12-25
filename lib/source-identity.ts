@@ -14,6 +14,11 @@ export function assertListingSource(movie: Movie): void {
     throw new Error('Film source identity mismatch');
 }
 
+/** Legacy film addresses keep a title's question mark unescaped ("What-About-Bob?-(1991).html"),
+ * so the rest of the title parses as a query. Real parameters are never accepted. */
+export const listingQueryIsTitle = (search: string) =>
+  !search || /^\?[^=&]*-\((?:18|19|20)\d{2}\)\.html$/.test(search);
+
 export const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const imdbUrl = (value: unknown, allowHttp = false): string | undefined => {
@@ -120,7 +125,7 @@ export function listingSubjectMatches(
       source.protocol === 'https:' &&
       source.hostname === expected.hostname &&
       !source.port &&
-      !source.search &&
+      listingQueryIsTitle(source.search) &&
       !source.hash &&
       !source.username &&
       !source.password &&
