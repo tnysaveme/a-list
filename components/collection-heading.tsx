@@ -1,8 +1,9 @@
 'use client';
-import { CheckCheck, Grid2X2, List, LoaderCircle, X } from 'lucide-react';
+import { CheckCheck, Grid2X2, List, X } from 'lucide-react';
 import type { CollectionLayout } from '../hooks/use-collection-view';
 import type { CollectionScene } from '../lib/collection-scene';
 import { shelfLabel, shelves } from '../lib/library-changes';
+import { Spinner } from './spinner';
 
 /** The list's name and count, with Select and the grid or list switch. */
 export function CollectionHeading({
@@ -31,16 +32,15 @@ export function CollectionHeading({
       <div className="collection-identity">
         <h2 id="collection-heading" tabIndex={-1}>
           {view === 'library' ? shelves.find(({ id }) => id === shelf)!.heading : 'All Films'}
-          <span className="heading-count" data-updating={updating}>
-            {total}
-            {updating && (
-              <LoaderCircle className="collection-pending-icon spin" size={14} aria-hidden="true" />
-            )}
+          <span className="heading-count" data-updating={updating && !changingShelf}>
+            <span>{total}</span>
+            {/* A shelf that is opening has its own spinner, on its tab. */}
+            <Spinner className="collection-pending-icon" />
           </span>
         </h2>
         {!archived && <span className="collection-market">US release dates</span>}
       </div>
-      <span className="collection-status" role="status">
+      <span className="collection-status sr-only" role="status">
         {updating
           ? changingShelf
             ? `Opening ${shelfLabel(requestedShelf)}…`

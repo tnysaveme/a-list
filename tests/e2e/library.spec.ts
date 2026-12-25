@@ -679,7 +679,9 @@ test('pending filters keep the collection stationary across responsive layouts',
       else await page.getByRole('button', { name: 'Coming Soon', exact: true }).click();
       await expect(page.locator('.collection-status')).toHaveText('Updating films…');
       await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'true');
-      if (width < 640) await expect(page.locator('.collection-pending-icon')).toBeVisible();
+      await expect(page.locator('.collection-status')).toHaveCSS('width', '1px');
+      await expect(page.locator('.collection-pending-icon')).toBeVisible();
+      await expect(page.locator('.collection-pending-icon')).toHaveCSS('opacity', '1');
       expect(
         Math.abs((await top()) - before),
         `Pending filter moved films at ${width}px`,
@@ -688,6 +690,7 @@ test('pending filters keep the collection stationary across responsive layouts',
       release();
     }
     await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
+    await expect(page.locator('#main .collection-pending-icon')).toBeHidden();
     await expect(page.locator('html')).not.toHaveAttribute('data-content-motion');
     expect(
       Math.abs((await top()) - before),

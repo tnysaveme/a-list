@@ -138,7 +138,7 @@ body:has(.batch-bar[data-state='open']) .main-nav {
 .library-sections .count {
   position: relative;
 }
-.library-sections button[aria-busy='true'] .count > span {
+.library-sections button[aria-busy='true'] .count > span:first-child {
   visibility: hidden;
 }
 .shelf-pending-icon {

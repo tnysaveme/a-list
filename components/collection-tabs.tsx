@@ -1,9 +1,10 @@
 'use client';
-import { Bookmark, Film, LoaderCircle } from 'lucide-react';
+import { Bookmark, Film } from 'lucide-react';
 import type { CollectionScene } from '../lib/collection-scene';
 import { shelves } from '../lib/library-changes';
 import type { Shelf } from '../lib/library-shelf';
 import { MovingTabs } from './moving-tabs';
+import { Spinner } from './spinner';
 
 type Section = 'library' | 'discover';
 
@@ -79,7 +80,7 @@ export function ShelfTabs({
           <span className="count" aria-hidden="true">
             <span>{shelfTotals[id]}</span>
             {changingShelf && requestedShelf === id && (
-              <LoaderCircle className="shelf-pending-icon spin" size={14} />
+              <Spinner className="shelf-pending-icon" size={14} />
             )}
           </span>
         </button>

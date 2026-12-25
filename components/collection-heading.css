@@ -21,17 +21,38 @@
   align-items: center;
   gap: var(--space-xs);
 }
-.collection-status:empty {
-  display: none;
-}
 .heading-count {
   position: relative;
   color: var(--color-muted);
   font: 400 var(--text-sm)/1.4 var(--font-body);
   font-variant-numeric: tabular-nums;
 }
+/* The spinner stays in place unseen, so it can fade both ways and never moves the heading. A reply
+   that comes at once never shows it. */
 .collection-pending-icon {
-  display: none;
+  position: absolute;
+  top: 50%;
+  left: calc(100% + var(--space-xs));
+  translate: 0 -50%;
+  visibility: hidden;
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity var(--dur-hover) var(--ease-out),
+    scale var(--dur-release) var(--ease-out),
+    visibility var(--dur-hover);
+}
+.collection-pending-icon * {
+  animation-play-state: paused;
+}
+.heading-count[data-updating='true'] .collection-pending-icon {
+  visibility: visible;
+  opacity: 1;
+  scale: 1;
+  transition-delay: 120ms;
+}
+.heading-count[data-updating='true'] .collection-pending-icon * {
+  animation-play-state: running;
 }
 .selection-button {
   width: var(--space-control);
@@ -101,14 +122,6 @@
     min-width: var(--space-control);
   }
 }
-.collection-status {
-  min-height: 1.4em;
-  flex-shrink: 0;
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  text-align: end;
-  white-space: nowrap;
-}
 @media (max-width: 39.99rem) {
   .section-heading {
     gap: var(--space-xs);
@@ -116,24 +129,17 @@
   .section-heading h2 {
     font-size: var(--text-lg);
   }
-  /* Keep the live announcement without inserting a row above the film grid. */
-  .collection-status {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: clip;
-    clip-path: inset(50%);
+  /* Beside the buttons there is no room to spare, so the spinner takes the count's place. */
+  .heading-count > span:first-child {
+    transition: opacity var(--dur-hover) var(--ease-out);
   }
-  .heading-count[data-updating='true'] {
-    color: var(--color-clear);
+  .heading-count[data-updating='true'] > span:first-child {
+    opacity: 0;
+    transition-delay: 120ms;
   }
   .collection-pending-icon {
-    display: block;
-    position: absolute;
-    top: 50%;
     left: 50%;
     translate: -50% -50%;
-    color: var(--color-muted);
   }
   .selection-button > span {
     display: inline;
@@ -163,5 +169,10 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collection-pending-icon {
+    scale: none !important;
   }
 }

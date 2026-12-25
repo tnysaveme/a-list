@@ -7,6 +7,7 @@
 @import './styles/messages.css';
 @import './styles/release-details.css';
 @import '../components/wordmark.css';
+@import '../components/spinner.css';
 @import '../components/collection-tabs.css';
 @import '../components/collection-heading.css';
 @import '../components/collection-toolbar.css';
