@@ -43,6 +43,7 @@ export type PostRequests = {
     downloadedAt?: Record<string, string | null>;
   };
   settings: { includeRumors: boolean };
+  'date-changes': { through: string };
   'account/reset-calendar': { confirmation: 'RESET' };
   'account/delete': { confirmation: 'DELETE' };
 };
@@ -50,6 +51,7 @@ export type PostResponses = {
   init: LibraryInit;
   library: { ok: true } & Partial<LibraryState>;
   settings: { ok: true };
+  'date-changes': { ok: true };
   'account/reset-calendar': { feedPath: string };
   'account/delete': { deleted: true };
 };

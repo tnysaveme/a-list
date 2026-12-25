@@ -22,6 +22,7 @@
   .library-sections > button,
   .layout-toggle > button,
   .week-release,
+  .date-change,
   .search-result,
   .search-save,
   .calendar-help > summary,
@@ -96,7 +97,8 @@
       .app-header-search-clear,
       .search-mobile-action,
       .film-control,
-      .week-release
+      .week-release,
+      .date-change
     ):hover:where(
       :not(:disabled, [aria-disabled='true'], .disabled, [aria-busy='true'], [data-state='loading'])
     ) {

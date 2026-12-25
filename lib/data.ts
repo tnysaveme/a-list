@@ -570,6 +570,15 @@ export async function getLibraryPage(
       ...entry,
       movie: sanitizeMovie(entry.movie),
     })),
+    ...(page.dateChanges && {
+      dateChanges: {
+        ...page.dateChanges,
+        films: page.dateChanges.films.map((entry) => ({
+          ...entry,
+          movie: sanitizeMovie(entry.movie),
+        })),
+      },
+    }),
     nextOffset:
       offset + page.movies.length < page.filteredTotal ? offset + page.movies.length : null,
   };
@@ -588,6 +597,10 @@ export async function updateSettings(ctx: DataContext, includeRumors: boolean) {
       .from('a_list_accounts')
       .upsert({ id: ctx.userId, include_rumors: includeRumors }, { onConflict: 'id' }),
   );
+}
+/** `through` is the newest change the caller was shown, so later ones still appear. */
+export async function dismissDateChanges(ctx: DataContext, through: string) {
+  checked(await ctx.db.rpc('a_list_dismiss_date_changes', { p_through: through }));
 }
 type FeedState = {
   revision: string;

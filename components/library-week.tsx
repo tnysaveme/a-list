@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronDown, Film } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import type { Movie } from '../lib/model';
 import type { LibraryPage } from '../lib/pagination';
+import { releaseService } from '../lib/release-labels';
 import { FilmPoster } from './film-poster';
 import { dayOfMonth, monthName, shortDate, weekdayName } from '../lib/date-format';
 
@@ -80,14 +81,7 @@ export function LibraryWeek({
                       </span>
                       <span className="week-film">
                         <strong>{movie.title}</strong>
-                        <span>
-                          {release.platform ||
-                            (release.kind === 'Subscription'
-                              ? 'Subscription'
-                              : release.kind === 'PVOD'
-                                ? 'Premium rent or buy'
-                                : 'Rent or buy')}
-                        </span>
+                        <span>{releaseService(release)}</span>
                         {release.confidence === 'rumored' && (
                           <span className="release-unconfirmed">Unconfirmed</span>
                         )}

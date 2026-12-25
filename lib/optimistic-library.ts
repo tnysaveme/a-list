@@ -30,6 +30,12 @@ export function moveTotals(page: LibraryPage, moves: LibraryMove[]): LibraryPage
     trackedCount: least(page.trackedCount + count('watchlist')),
     filteredTotal: least(page.filteredTotal + moves.reduce((sum, move) => sum + move.shown, 0)),
     weekReleases,
+    ...(page.dateChanges && {
+      dateChanges: {
+        ...page.dateChanges,
+        films: page.dateChanges.films.filter((entry) => !offCalendar.has(entry.movie.id)),
+      },
+    }),
     ...(page.upcoming && offCalendar.has(page.upcoming.id)
       ? {
           upcoming: weekReleases?.[0]?.movie || null,

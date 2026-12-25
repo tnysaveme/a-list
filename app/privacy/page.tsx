@@ -20,8 +20,9 @@ export default function Privacy() {
       <h2>What Is Saved</h2>
       <p>
         Your email is used to send sign-in links. Your account stores your saved movie IDs, the time
-        you saved them, your unconfirmed-date preference and a secret calendar link. Movie metadata
-        and release evidence are shared across the app; your personal library is separate.
+        you saved them, your unconfirmed-date preference, when you last dismissed the date-change
+        summary and a secret calendar link. Movie metadata and release evidence are shared across
+        the app; your personal library is separate.
       </p>
       <h2>Offline Access on This Device</h2>
       <p>
@@ -78,7 +79,7 @@ export default function Privacy() {
         Copies already downloaded to your devices are controlled by your calendar app. Providers may
         retain operational logs and backups according to their own retention settings.
       </p>
-      <p className="privacy-updated">Updated November 14, 2026.</p>
+      <p className="privacy-updated">Updated December 25, 2026.</p>
       <HomeLink className="privacy-home">Back to A-List</HomeLink>
     </main>
   );

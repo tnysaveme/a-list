@@ -1,3 +1,4 @@
+import type { DateChanges } from './date-changes';
 import type { Movie, Release } from './model';
 export type LibraryPage = {
   movies: Movie[];
@@ -15,6 +16,8 @@ export type LibraryPage = {
   upcomingRelease?: Release | null;
   /** Saved films within seven days, independent of the current page/filter. */
   weekReleases?: { movie: Movie; release: Release }[];
+  /** Dates of To Watch films that moved since the caller dismissed the summary. */
+  dateChanges?: DateChanges;
   nextOffset: number | null;
   /** The library revision this page was read at. */
   revision?: string | null;

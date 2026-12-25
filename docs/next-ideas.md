@@ -26,15 +26,16 @@ Asked for on 25 December 2026. Before this, every switch blanked the list for a 
 
 `tests/e2e/page-switching.spec.ts` covers all of this.
 
+## Dates changed since your last visit
+
+Asked for on 25 December 2026. A Dates Changed panel above This Week lists the To Watch films whose dates moved, arrived, were confirmed or were withdrawn since the viewer last dismissed it.
+
+- **What counts:** `a_list_date_changes` compares each release's date before and after the whole period, so a date that moved and moved back shows nothing. Changes of source or service, and dates that had already passed and still have, are left out. It starts from the day a film was saved and looks back 30 days at most.
+- **When it goes:** `a_list_accounts.date_changes_seen_at` moves to the newest change the viewer was shown, so one that arrives meanwhile still appears later. It is not part of the library's revision, so dismissing reloads nothing, and other devices follow at their next library read.
+- **Steady page:** the changes travel with every library read, so the panel is in the first HTML. Changes that arrive while the page is in view wait until the viewer leaves and returns to it.
+
+`tests/date-changes-database.test.ts` and `tests/e2e/date-changes.spec.ts` cover this.
+
 # Other ideas
 
-Improvements worth considering. Nothing below is started or scheduled. Noted on 22 December 2026.
-
-## Show dates changed since your last visit
-
-Date changes are recorded, but only appear under "Date changes" inside each film. A short summary in the library would show saved films whose dates moved, were confirmed or were withdrawn.
-
-- `a_list_release_history` already stores the previous and current values with a reason. The existing read, `a_list_release_history_page`, covers one film and the last 180 days.
-- This needs a migration: a read across the caller's saved films, and a per-account "last seen" time, which does not exist yet.
-- Leave out watched films and source-only updates. Label unconfirmed dates, and show nothing when nothing changed.
-- Decide when changes count as seen: on opening the library, or when the summary is dismissed.
+Nothing is waiting here.

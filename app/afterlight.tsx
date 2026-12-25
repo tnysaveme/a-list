@@ -10,6 +10,7 @@ import { CollectionMotion } from '../components/collection-motion';
 import { CollectionSkeleton } from '../components/collection-skeleton';
 import { SectionTabs, SectionTitle, ShelfTabs } from '../components/collection-tabs';
 import { CollectionToolbar } from '../components/collection-toolbar';
+import { DateChangesSummary } from '../components/date-changes';
 import { accountSettings, sheets, useDeferredLoading } from '../components/deferred';
 import { HomeOutline } from '../components/home-outline';
 import { LibraryWeek } from '../components/library-week';
@@ -24,6 +25,7 @@ import '../components/movie-details.css';
 import { useCatalogue } from '../hooks/use-catalogue';
 import { useCollectionNavigation } from '../hooks/use-collection-navigation';
 import { useCollectionLayout, useCollectionView } from '../hooks/use-collection-view';
+import { useDateChanges } from '../hooks/use-date-changes';
 import { useLibrary } from '../hooks/use-library';
 import { useLibraryChanges } from '../hooks/use-library-changes';
 import { useListRefresh } from '../hooks/use-list-refresh';
@@ -189,6 +191,16 @@ export default function AList({
   const nextDate =
     page.upcomingRelease ||
     (nextMovie ? calendarRelease(nextMovie, calendarState.includeRumors, currentDay) : undefined);
+  const { dismissed, dismiss: dismissDateChanges } = useDateChanges(offlineOwner, notify);
+  const dates = ready && (
+    <DateChangesSummary
+      latest={page.dateChanges}
+      dismissed={dismissed}
+      currentDay={currentDay}
+      onOpen={openMovie}
+      onDismiss={dismissDateChanges}
+    />
+  );
   const week = ready && page.trackedCount > 0 && (
     <LibraryWeek entries={page.weekReleases} currentDay={currentDay} onOpen={openMovie}>
       {nextMovie && nextDate && (
@@ -197,7 +209,19 @@ export default function AList({
     </LibraryWeek>
   );
   useEffect(() => {
-    if (ready) rememberHomeOutline(<HomeOutline page={page} layout={layout} week={week} />);
+    if (ready)
+      rememberHomeOutline(
+        <HomeOutline
+          page={page}
+          layout={layout}
+          summaries={
+            <>
+              {dates}
+              {week}
+            </>
+          }
+        />,
+      );
   });
   return (
     <div className="app-shell">
@@ -236,6 +260,7 @@ export default function AList({
               active={changes.calendarSetupOffered && ready && page.trackedCount > 0 && !archived}
               onOpen={openCalendar}
             />
+            {inLibrary && !archived && dates}
             {inLibrary && !archived && week}
             <section className="collection" data-view={view} aria-labelledby="collection-heading">
               <CollectionHeading

@@ -1,9 +1,14 @@
+import { validThrough } from './date-changes';
 import { validMovieId } from './model';
 export class InvalidRequest extends Error {}
 export function settingsInput(body: Record<string, unknown>): boolean {
   if (typeof body.includeRumors !== 'boolean')
     throw new InvalidRequest('Choose whether to include unconfirmed dates.');
   return body.includeRumors;
+}
+export function dateChangesInput(body: Record<string, unknown>): string {
+  if (!validThrough(body.through)) throw new InvalidRequest('Invalid date summary.');
+  return body.through;
 }
 const libraryActions = [
   'add',

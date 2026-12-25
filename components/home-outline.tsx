@@ -18,12 +18,12 @@ const noIds = new Set<string>();
 export function HomeOutline({
   page,
   layout,
-  week,
+  summaries,
 }: {
   page: LibraryPage;
   layout: CollectionLayout;
-  /** This Week, as it last looked. */
-  week: ReactNode;
+  /** Date changes and This Week, as they last looked. */
+  summaries: ReactNode;
 }) {
   // An empty library opens on Discover.
   const view = page.total ? 'library' : 'discover';
@@ -57,7 +57,7 @@ export function HomeOutline({
           <SectionTitle view={view} />
           <div className="section-content">
             {inLibrary && <ShelfTabs scene={scene} ready onChange={nothing} />}
-            {inLibrary && week}
+            {inLibrary && summaries}
             <section className="collection" data-view={view}>
               {inLibrary && (
                 <CollectionHeading

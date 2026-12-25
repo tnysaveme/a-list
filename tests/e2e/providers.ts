@@ -51,6 +51,7 @@ let saved = new Set<string>(),
   includeRumors = true,
   feedToken = initialToken,
   deleted = false,
+  dismissedThrough = '',
   flags: Record<string, unknown> = {};
 const redis = new Map<string, string>();
 const usedEmailTokens = new Set<string>();
@@ -62,6 +63,7 @@ function reset() {
   includeRumors = true;
   feedToken = initialToken;
   deleted = false;
+  dismissedThrough = '';
   flags = {};
   usedEmailTokens.clear();
   emailVerifications = 0;
@@ -342,7 +344,31 @@ export const server = createServer(async (req, res) => {
   if (name === 'a_list_library_view') {
     const { library: revision } = revisions();
     if (args.p_filter === 'available') await new Promise((resolve) => setTimeout(resolve, 200));
-    return json({ ...page(args), revision });
+    const { through = null, films: moved = [] } = (flags.dateChanges || {}) as {
+      through?: string;
+      films?: { id: string; changes: unknown[] }[];
+    };
+    const unseen = !!through && through > dismissedThrough;
+    return json({
+      ...page(args),
+      revision,
+      dateChanges: {
+        through: unseen ? through : null,
+        films: unseen
+          ? moved
+              .filter(({ id }) => onCalendar(id))
+              .map(({ id, changes }) => ({
+                movie: membership(films.find((film) => film.id === id)!),
+                changes,
+              }))
+          : [],
+      },
+    });
+  }
+  if (name === 'a_list_dismiss_date_changes') {
+    if (flags.dismissUnavailable) return json({ message: 'Fixture dismissal outage' }, 503);
+    dismissedThrough = String(args.p_through);
+    return json(null);
   }
   if (name === 'a_list_offline_library') {
     const { library: revision } = revisions();

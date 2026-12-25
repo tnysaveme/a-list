@@ -12,6 +12,7 @@ import {
   searchStored,
   updateLibrary,
   updateSettings,
+  dismissDateChanges,
   getCalendarFeed,
 } from '../../../lib/data';
 import { pageOptions } from '../../../lib/pagination';
@@ -20,7 +21,12 @@ import { throttle, clientAddress, recordObservation } from '../../../lib/infrast
 import { sameOrigin } from '../../../lib/request-origin';
 import { beforeDeadline } from '../../../lib/request-deadline';
 import { after } from 'next/server';
-import { InvalidRequest, settingsInput, libraryInput } from '../../../lib/api-validation';
+import {
+  InvalidRequest,
+  dateChangesInput,
+  settingsInput,
+  libraryInput,
+} from '../../../lib/api-validation';
 import { validMovieId } from '../../../lib/model';
 import { exportLibrary, privacyAction } from '../../../lib/privacy-api';
 import { isShelfAction, MovieOnlyError, readLibraryState } from '../../../lib/library-mutations';
@@ -158,6 +164,10 @@ async function handle(request: Request, deadline?: { signal: AbortSignal; endsAt
     if (path === 'init') return json(await initializeLibrary(ctx));
     if (path === 'settings') {
       await updateSettings(ctx, settingsInput(body));
+      return json({ ok: true });
+    }
+    if (path === 'date-changes') {
+      await dismissDateChanges(ctx, dateChangesInput(body));
       return json({ ok: true });
     }
     if (path !== 'library') return json({ error: 'Not found' }, 404);

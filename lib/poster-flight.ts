@@ -3,7 +3,7 @@ import { lastPointerTarget, spatialMotionAllowed } from './content-motion';
 import { durationMilliseconds } from './motion-duration';
 
 /** Where a film can be opened from, when its artwork is right beside the pointer. */
-const origins = '.movie-card, .week-release';
+const origins = '.movie-card, .week-release, .date-change';
 
 /**
  * Carries the pressed poster into the film's details while the sheet opens, so the artwork never
