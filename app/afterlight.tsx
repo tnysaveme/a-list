@@ -1,10 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { ArrowDownToLine, RefreshCw } from 'lucide-react';
-import { AboutContent } from '../components/about-content';
 import { AppHeader } from '../components/app-header';
-import { CalendarSettings } from '../components/calendar-settings';
 import { CalendarSetupPrompt } from '../components/calendar-setup-prompt';
 import { CollectionEmpty } from '../components/collection-empty';
 import { DateLegend, SiteFooter } from '../components/collection-footer';
@@ -13,14 +10,16 @@ import { CollectionMotion } from '../components/collection-motion';
 import { CollectionSkeleton } from '../components/collection-skeleton';
 import { SectionTabs, ShelfTabs } from '../components/collection-tabs';
 import { CollectionToolbar } from '../components/collection-toolbar';
-import { Dialog } from '../components/dialog';
-import { FilmDialog } from '../components/film-dialog';
+import { accountSettings, sheets, useDeferredLoading } from '../components/deferred';
 import { LibraryWeek } from '../components/library-week';
 import { MovieCollection } from '../components/movie-collection';
 import { NextUp } from '../components/next-up';
 import { NoticeToast } from '../components/notice-toast';
 import { OfflineLibrarySync } from '../components/offline-client';
+import { PanelStatus } from '../components/panel-status';
 import { SelectAll, SelectionBar } from '../components/selection-bar';
+// Loaded with the page, so film details look right from their first frame.
+import '../components/movie-details.css';
 import { useCatalogue } from '../hooks/use-catalogue';
 import { useCollectionNavigation } from '../hooks/use-collection-navigation';
 import { useCollectionLayout, useCollectionView } from '../hooks/use-collection-view';
@@ -41,8 +40,6 @@ import { calendarRelease, type Movie } from '../lib/model';
 import type { CollectionNavigation } from '../lib/navigation-state';
 import { releaseDay } from '../lib/release-day';
 
-const AccountSettings = dynamic(() => import('../components/account-settings'));
-
 /**
  * The main screen: My Library and Discover. Each hook owns one job, and this component joins
  * them to the page.
@@ -62,6 +59,7 @@ export default function AList({
 }) {
   const currentDay = useReleaseDay(initialReleaseDay);
   useEffect(installMotionInput, []);
+  useDeferredLoading();
   const { notice, notify, dismiss: dismissNotice } = useNotice();
   const collection = useCollectionView(initialNavigation, initialLibrary);
   const { view, filter, sort, restoring } = collection;
@@ -156,6 +154,8 @@ export default function AList({
   const [about, setAbout] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountMounted, setAccountMounted] = useState(false);
+  const panels = sheets.use(!!movie || calendarState.calendar || about);
+  const account = accountSettings.use(accountMounted);
 
   const scene = collectionScene({
     view,
@@ -341,35 +341,36 @@ export default function AList({
         onUndo={(change) => void changes.undo(change)}
         onDismiss={dismissNotice}
       />
-      <FilmDialog details={details} changes={changes} ready={ready} currentDay={currentDay} />
-      <Dialog
-        open={calendarState.calendar}
-        label="Your Movie Calendar"
-        className="calendar-dialog"
-        onClose={() => calendarState.setCalendar(false)}
-      >
-        <CalendarSettings
-          state={calendarState}
-          page={libraryStore.page}
-          ready={ready}
-          busy={busy}
-          currentDay={currentDay}
-          onOpenMovie={(film) => {
-            calendarState.setCalendar(false);
-            openMovie(film);
-          }}
-        />
-      </Dialog>
-      <Dialog
-        open={about}
-        label="How A-List Works"
-        className="about-dialog"
-        onClose={() => setAbout(false)}
-      >
-        <AboutContent onClose={() => setAbout(false)} />
-      </Dialog>
-      {accountMounted && (
-        <AccountSettings
+      <PanelStatus
+        onCancel={() => {
+          details.setMovie(null);
+          calendarState.setCalendar(false);
+          setAbout(false);
+          setAccountOpen(false);
+          setAccountMounted(false);
+        }}
+      />
+      {panels && (
+        <>
+          <panels.FilmDialog
+            details={details}
+            changes={changes}
+            ready={ready}
+            currentDay={currentDay}
+          />
+          <panels.CalendarDialog
+            state={calendarState}
+            page={libraryStore.page}
+            ready={ready}
+            busy={busy}
+            currentDay={currentDay}
+            onOpenMovie={openMovie}
+          />
+          <panels.AboutDialog open={about} onClose={() => setAbout(false)} />
+        </>
+      )}
+      {account && accountMounted && (
+        <account.default
           open={accountOpen}
           onAfterClose={() => setAccountMounted(false)}
           onClose={() => setAccountOpen(false)}

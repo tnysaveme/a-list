@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { HoverCard } from 'radix-ui';
 import { ArrowUpRight, Film } from 'lucide-react';
+import { popovers } from './deferred';
 import { FilmPoster } from './film-poster';
 import { canHover, noHover, subscribeHover } from '../lib/hover-capability';
 
@@ -20,47 +20,6 @@ type Props = {
   preview?: ReactNode;
 };
 
-function PosterPreview({ children, preview }: { children: ReactNode; preview: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const dismissed = useRef(false);
-  return (
-    <HoverCard.Root
-      open={open}
-      onOpenChange={(next) => setOpen(next && !dismissed.current)}
-      openDelay={350}
-      closeDelay={100}
-    >
-      <HoverCard.Trigger
-        asChild
-        onPointerEnter={() => {
-          dismissed.current = false;
-        }}
-        onFocus={() => {
-          dismissed.current = false;
-        }}
-        onClick={() => {
-          dismissed.current = true;
-          setOpen(false);
-        }}
-      >
-        {children}
-      </HoverCard.Trigger>
-      <HoverCard.Portal>
-        <HoverCard.Content
-          className="film-preview"
-          side="right"
-          align="center"
-          sideOffset={16}
-          collisionPadding={20}
-          aria-hidden="true"
-        >
-          {preview}
-        </HoverCard.Content>
-      </HoverCard.Portal>
-    </HoverCard.Root>
-  );
-}
-
 /** Cold posters reveal after decoding; cached images are ready before the first paint. */
 export function MovieCardPoster({
   src,
@@ -77,6 +36,8 @@ export function MovieCardPoster({
   preview,
 }: Props) {
   const hover = useSyncExternalStore(subscribeHover, canHover, noHover);
+  const panels = popovers.use();
+  const button = useRef<HTMLButtonElement>(null);
   const [ready, setReady] = useState<{ src: string; cached: boolean } | null>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const onLoad = useCallback(
@@ -96,6 +57,7 @@ export function MovieCardPoster({
 
   const poster = (
     <button
+      ref={button}
       className="poster-button"
       aria-label={`${selecting ? 'Select' : 'View'} ${title}`}
       aria-pressed={selecting ? selected : undefined}
@@ -136,10 +98,9 @@ export function MovieCardPoster({
       suppressHydrationWarning
       data-artwork-instant={ready?.src === src && ready.cached}
     >
-      {hover && preview && !selecting && !disabled ? (
-        <PosterPreview preview={preview}>{poster}</PosterPreview>
-      ) : (
-        poster
+      {poster}
+      {panels && hover && preview && !selecting && !disabled && (
+        <panels.PosterPreview poster={button}>{preview}</panels.PosterPreview>
       )}
       {children}
     </div>
