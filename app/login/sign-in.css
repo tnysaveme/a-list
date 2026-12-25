@@ -48,13 +48,15 @@
   color: var(--color-danger);
   font-size: var(--text-sm);
   line-height: 1.6;
+  min-height: 1.6em;
+  margin-top: var(--space-xs);
 }
 .login-error:not(:empty) {
   margin-top: var(--space-xs);
 }
 .login-panel form > .button {
   width: 100%;
-  margin-top: var(--space-md);
+  margin-top: var(--space-xs);
   min-height: var(--space-2xl);
 }
 .login-note {
@@ -88,13 +90,6 @@
 .login-success .text-link {
   margin-top: var(--space-sm);
 }
-.login-error {
-  min-height: 1.6em;
-  margin-top: var(--space-xs);
-}
-.login-panel form > .button {
-  margin-top: var(--space-xs);
-}
 
 .login-state {
   min-block-size: 16rem;
@@ -116,4 +111,12 @@
   min-height: 1.6em;
   color: var(--color-muted);
   font-size: var(--text-xs);
+}
+
+.login-panel .login-state {
+  min-block-size: 13rem;
+  margin-top: var(--space-xl);
+}
+.login-panel .login-note {
+  margin-top: var(--space-md);
 }

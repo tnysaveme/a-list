@@ -14,8 +14,6 @@
   background: var(--color-surface);
   color: var(--color-ink);
   box-shadow: 0 24px 80px var(--color-shadow);
-}
-.dialog {
   opacity: 0;
   transition: opacity var(--dur-short) var(--ease-out);
 }
@@ -59,6 +57,10 @@
   .dialog[data-state='open'],
   .dialog[data-state='open']::backdrop {
     opacity: 0;
+  }
+  html[data-motion-input='keyboard'] .dialog[open][data-state='open'] {
+    transform: none;
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -189,12 +191,6 @@ html[data-motion-input='keyboard'] .dialog[open] {
 }
 html[data-motion-input='keyboard'] .dialog::backdrop {
   transition: none;
-}
-@starting-style {
-  html[data-motion-input='keyboard'] .dialog[open][data-state='open'] {
-    transform: none;
-    opacity: 1;
-  }
 }
 /* Native dialogs already clip their sheet edge; Vaul's extension would cover
    scrolled desktop controls below the first viewport. */

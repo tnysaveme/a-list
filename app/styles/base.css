@@ -6,13 +6,6 @@
 * {
   box-sizing: border-box;
 }
-html,
-body {
-  overflow-x: clip;
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-body);
-}
 html {
   /* Anchored and focused content clears the floating header. */
   scroll-padding-top: calc(var(--space-3xl) + var(--space-xl));
@@ -42,20 +35,19 @@ input,
 select {
   -webkit-tap-highlight-color: var(--color-clear);
   touch-action: manipulation;
+  border-radius: var(--radius-sm);
 }
 button {
   border: 0;
   background: none;
   color: inherit;
   cursor: pointer;
+  min-width: var(--space-control);
+  white-space: nowrap;
 }
 button,
 a.button {
   min-height: var(--space-control);
-}
-button {
-  min-width: var(--space-control);
-  white-space: nowrap;
 }
 a {
   color: inherit;
@@ -91,12 +83,6 @@ h2 {
 }
 h3 {
   font-weight: 600;
-}
-button,
-a,
-input,
-select {
-  border-radius: var(--radius-sm);
 }
 button:focus-visible,
 a:focus-visible,

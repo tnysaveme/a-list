@@ -9,6 +9,8 @@
 .intro h1 {
   font-size: var(--text-display);
   line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.045em;
 }
 .intro-copy {
   color: var(--color-muted);
@@ -25,11 +27,15 @@
   border-bottom: var(--rule-hair) solid var(--color-rule);
   margin-bottom: var(--space-lg);
 }
+
+/* Shared moving selection; the static active style remains the no-JS fallback. */
 .nav-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-lg);
   min-width: 0;
+  position: relative;
+  isolation: isolate;
 }
 .nav-tabs > button {
   position: relative;
@@ -78,7 +84,7 @@
   gap: var(--space-2xs);
   padding: var(--space-2xs);
   margin-bottom: var(--space-lg);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--color-paper-2);
 }
 .library-sections > button {
@@ -136,14 +142,6 @@
   .main-nav {
     margin-bottom: var(--space-md);
   }
-}
-
-/* Shared moving selection; the static active style remains the no-JS fallback. */
-.nav-tabs {
-  position: relative;
-  isolation: isolate;
-}
-@media (max-width: 39.99rem) {
   /* Three shelves share the row evenly and only wrap when text is enlarged. */
   .library-sections {
     display: flex;
@@ -151,5 +149,43 @@
   .library-sections > button {
     flex: 1 1 auto;
     justify-content: center;
+  }
+}
+
+/* A-List: a film shelf, with the artwork in the foreground. */
+.collection-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+.collection-heading .intro,
+.collection-heading .main-nav {
+  margin: 0;
+}
+.collection-heading .main-nav {
+  border: 0;
+  flex-shrink: 0;
+}
+.collection-heading .nav-tabs {
+  gap: var(--space-lg);
+}
+.collection-heading .nav-tabs > button {
+  padding-block: var(--space-sm);
+}
+@media (max-width: 639px) {
+  .collection-heading {
+    display: block;
+    margin-bottom: var(--space-sm);
+  }
+  .collection-heading .main-nav {
+    margin-top: var(--space-xs);
+  }
+  .collection-heading .intro-copy {
+    display: none;
+  }
+  .library-sections {
+    margin-bottom: var(--space-lg);
   }
 }

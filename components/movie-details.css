@@ -78,13 +78,11 @@ html[data-motion-input='keyboard'] .film-read-more svg {
   text-decoration: none;
   white-space: nowrap;
 }
-.film-control:focus-visible,
-.film-control.is-focus {
+.film-control:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }
-.film-control:active:not(:disabled),
-.film-control.is-active {
+.film-control:active:not(:disabled) {
   background: var(--color-paper-2);
   color: var(--color-ink);
 }
@@ -217,8 +215,7 @@ html[data-motion-input='keyboard'] .film-read-more svg {
   background: var(--color-action);
   color: var(--color-accent-ink);
 }
-.film-control.film-save:active:not(:disabled),
-.film-save.is-active {
+.film-control.film-save:active:not(:disabled) {
   background: var(--color-accent-hover);
   color: var(--color-accent-ink);
 }

@@ -25,11 +25,13 @@
 @import '../components/movie-search.css';
 @import '../components/calendar-settings.css';
 @import '../components/about-dialog.css';
+@import '../components/poster-preview.css';
+@import '../components/welcome-arrival.css';
 @import '../components/auth-shell.css';
 @import './login/sign-in.css';
+@import './auth/confirm/confirm.css';
 @import '../components/movie-card-poster.css';
 @import './interactions.css';
-@import './cinema.css';
 @import 'tailwindcss';
 
 @utility scrollbar-thin {

@@ -1,0 +1,86 @@
+.film-preview {
+  z-index: var(--z-dropdown);
+  width: 340px;
+  max-width: calc(100vw - 40px);
+  max-height: var(--radix-hover-card-content-available-height);
+  overflow-y: auto;
+  padding: var(--space-lg);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 16px 48px var(--color-shadow);
+  transform-origin: var(--radix-hover-card-content-transform-origin);
+  animation: preview-enter var(--dur-medium) var(--ease-out);
+}
+.film-preview-meta {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.film-preview h3 {
+  margin-top: var(--space-xs);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.film-preview-overview {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: clip;
+  margin-top: var(--space-sm);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+}
+.film-preview-release {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  background: var(--color-paper-2);
+}
+.film-preview-release > svg {
+  flex-shrink: 0;
+  color: var(--color-muted);
+}
+.film-preview-release strong,
+.film-preview-release span {
+  display: block;
+}
+.film-preview-release strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.film-preview-release span {
+  margin-top: var(--space-2xs);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.film-preview-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-lg);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+@keyframes preview-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-preview {
+    animation: none;
+  }
+}

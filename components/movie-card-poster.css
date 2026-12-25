@@ -1,10 +1,11 @@
 /* Hallmark · component: movie card · genre: modern-minimal · theme: A-List neutral
  * states: default · hover · focus · active · disabled · loading · error · success
  * pre-emit critique: P5 H5 E5 S5 R5 V4
- * Artwork lifts on pointer hover; metadata and neighbors stay fixed. Rich previews live in cinema.css. */
+ * Artwork lifts on pointer hover; metadata and neighbors stay fixed. Rich previews live in poster-preview.css. */
 .movie-card-poster .poster-button {
   color: var(--color-ink);
   background: var(--color-paper-2);
+  transition: transform var(--dur-medium) var(--ease-out);
 }
 .movie-card-poster .poster-button img {
   opacity: 0;
@@ -55,22 +56,13 @@
   outline: 2px solid var(--color-ink);
   outline-offset: var(--space-2xs);
 }
-.movie-card-poster .poster-button:focus-visible,
-.movie-card-poster.is-focus .poster-button {
+.movie-card-poster .poster-button:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: var(--space-2xs);
 }
-.movie-card-poster .poster-button:focus-visible .card-view-cue,
-.movie-card-poster.is-focus .card-view-cue,
-.movie-card-poster.is-hover .card-view-cue,
-.movie-card-poster.is-active .card-view-cue {
+.movie-card-poster .poster-button:focus-visible .card-view-cue {
   opacity: 1;
   transition: none;
-}
-.movie-card-poster.is-active .card-view-cue {
-  opacity: 1;
-  color: var(--color-on-dark);
-  background: var(--color-artwork-scrim);
 }
 .movie-card-poster .poster-button:disabled {
   opacity: 0.45;
@@ -120,13 +112,15 @@
   }
   .collection[data-view='library']
     .movie-grid:not(.movie-list)
-    .movie-card-poster:is(:hover, :focus-within, .is-hover)
+    .movie-card-poster:is(:hover, :focus-within)
     .save-button.is-saved,
   .movie-card-poster:hover .save-button:not(:disabled),
   .movie-card-poster:focus-within .save-button:not(:disabled),
-  .movie-card-poster.is-hover .save-button:not(:disabled),
   .movie-card-poster .save-button:not(.is-saved):focus-visible {
     opacity: 1;
+  }
+  .movie-grid:not(.movie-list) .poster-button:hover:not(:disabled) {
+    transform: translateY(-4px);
   }
 }
 .movie-list .card-view-cue,
@@ -146,4 +140,27 @@
   .movie-card-poster .save-button {
     transition: none;
   }
+  .movie-card-poster .poster-button,
+  .movie-grid:not(.movie-list) .poster-button:hover:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+}
+.movie-card-poster .card-view-cue {
+  inset-inline: var(--space-sm);
+  bottom: var(--space-sm);
+  width: auto;
+  height: var(--space-control);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-artwork-surface);
+  color: var(--color-artwork-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.movie-list .card-view-cue {
+  display: none;
 }

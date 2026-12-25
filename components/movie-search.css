@@ -38,8 +38,7 @@
   padding-inline-end: var(--space-xs);
   cursor: default;
 }
-.search-result-film > img,
-.search-result-film > .poster-fallback {
+.search-result-film > img {
   width: var(--space-section);
   height: var(--space-panel);
   object-fit: cover;

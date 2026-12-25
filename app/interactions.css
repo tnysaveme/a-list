@@ -85,18 +85,6 @@
   color: var(--color-danger);
 }
 
-/* Preview fixtures use the same tones as real pointer feedback. */
-.app-header-control.is-hover,
-.film-control.is-hover {
-  background: var(--color-hover);
-  color: var(--color-ink);
-}
-.film-control.film-save.is-hover {
-  background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
-  color: var(--color-accent-ink);
-}
-
 @media (hover: hover) and (pointer: fine) {
   :is(.wordmark, .privacy-home):hover .brand-wordmark {
     text-decoration-color: currentColor;
@@ -135,7 +123,6 @@
     border-color: var(--color-rule-strong);
     color: var(--color-ink);
   }
-  .button.danger:hover:where(:not(:disabled, [aria-disabled='true'], [aria-busy='true'])),
   .button.account-danger:hover:where(:not(:disabled, [aria-disabled='true'], [aria-busy='true'])),
   .app-header-signout:hover:where(:not(:disabled, [aria-disabled='true'], [aria-busy='true'])) {
     background: var(--color-danger-wash);
@@ -166,7 +153,7 @@
     ) {
     text-decoration-color: currentColor;
   }
-  .film-control:is(.film-source, .film-read-more):hover {
+  .film-control.film-read-more:hover {
     color: var(--color-ink);
     border-color: var(--color-clear);
     background: var(--color-clear);
@@ -283,7 +270,7 @@
 }
 
 /* Small directional cues keep control surfaces and hit targets still. */
-:is(.button, .text-link, .film-source) > :is(.lucide-arrow-right, .lucide-arrow-up-right) {
+:is(.button, .text-link) > :is(.lucide-arrow-right, .lucide-arrow-up-right) {
   transition: transform var(--dur-release) var(--ease-out);
 }
 .preference-row input::after {
@@ -292,21 +279,16 @@
     background-color var(--dur-hover) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :is(.button, .text-link, .film-source):hover:where(
-      :not(:disabled, [aria-disabled='true'], [aria-busy='true'])
-    )
+  :is(.button, .text-link):hover:where(:not(:disabled, [aria-disabled='true'], [aria-busy='true']))
     > .lucide-arrow-right {
     transform: translateX(2px);
   }
-  :is(.text-link, .film-source):hover:where(
-      :not(:disabled, [aria-disabled='true'], [aria-busy='true'])
-    )
+  .text-link:hover:where(:not(:disabled, [aria-disabled='true'], [aria-busy='true']))
     > .lucide-arrow-up-right {
     transform: translate(2px, -2px);
   }
 }
-:is(.button, .text-link, .film-source):focus-visible
-  > :is(.lucide-arrow-right, .lucide-arrow-up-right) {
+:is(.button, .text-link):focus-visible > :is(.lucide-arrow-right, .lucide-arrow-up-right) {
   transition: none;
   transform: none;
 }
@@ -314,7 +296,7 @@ html[data-motion-input='keyboard'] .preference-row input::after {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.button, .text-link, .film-source) > :is(.lucide-arrow-right, .lucide-arrow-up-right),
+  :is(.button, .text-link) > :is(.lucide-arrow-right, .lucide-arrow-up-right),
   .preference-row input::after {
     transition: none;
   }

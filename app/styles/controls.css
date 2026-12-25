@@ -35,9 +35,6 @@
   border-color: var(--color-ink);
   background: var(--color-paper-2);
 }
-.button.danger {
-  color: var(--color-danger);
-}
 .text-link {
   padding: 0;
   min-width: 0;

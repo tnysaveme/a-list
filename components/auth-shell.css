@@ -5,11 +5,7 @@
 }
 .login-shell {
   display: grid;
-  grid-template-rows: auto 1fr auto;
   align-items: center;
-  gap: var(--space-xl);
-  min-height: 100svh;
-  padding: var(--space-lg) var(--space-md) max(var(--space-lg), env(safe-area-inset-bottom));
 }
 .login-panel {
   width: 100%;
@@ -21,9 +17,7 @@
   background: var(--color-surface);
 }
 .login-panel h1 {
-  font-size: var(--text-xl);
   line-height: 1.25;
-  margin-top: var(--space-sm);
 }
 .login-copy {
   margin-top: var(--space-sm);
@@ -46,14 +40,8 @@
   line-height: 1.7;
 }
 @media (min-width: 40rem) {
-  .login-shell {
-    padding: var(--space-xl);
-  }
   .login-panel {
     padding: var(--space-xl);
-  }
-  .login-panel h1 {
-    font-size: var(--text-display);
   }
 }
 
@@ -80,4 +68,139 @@
 
 .not-found-home {
   margin-top: var(--space-lg);
+}
+
+/* The brand photograph makes the sign-in screen recognisably cinematic. */
+.login-shell {
+  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
+  grid-template-rows: 1fr auto;
+  gap: 0;
+  padding: 0;
+  min-height: 100svh;
+}
+.login-cinema {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  overflow: clip;
+  background: var(--color-artwork-ink);
+  --auth-artwork-position: 34% center;
+}
+.login-cinema-confirmation {
+  --auth-artwork-position: center;
+}
+.auth-artwork {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: var(--auth-artwork-position);
+}
+/* A static blur softens the tiny preview; only the decoded photograph's opacity moves. */
+.auth-artwork::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-lg));
+  background-image: inherit;
+  background-size: cover;
+  background-position: var(--auth-artwork-position);
+  filter: blur(var(--space-lg));
+}
+.auth-artwork img {
+  object-fit: cover;
+  object-position: var(--auth-artwork-position);
+  opacity: 0;
+}
+.auth-artwork[data-artwork='ready'] img {
+  animation: auth-artwork-reveal var(--dur-artwork-reveal) var(--ease-in-out) both;
+}
+@keyframes auth-artwork-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.auth-artwork[data-artwork='error'] img {
+  visibility: hidden;
+}
+.login-cinema-copy {
+  position: absolute;
+  inset-inline: var(--space-2xl);
+  bottom: var(--space-2xl);
+  color: var(--color-on-dark);
+}
+.login-cinema-copy .brand-wordmark {
+  color: var(--color-on-dark);
+  font-size: clamp(48px, 6vw, 88px);
+}
+.login-cinema-copy p {
+  margin-top: var(--space-md);
+  font-size: var(--text-base);
+  color: var(--color-on-dark);
+}
+.login-shell > .login-panel {
+  grid-column: 2;
+  grid-row: 1;
+  max-width: 520px;
+  padding: var(--space-xl) var(--space-2xl);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.login-panel .intro-caption {
+  display: none;
+}
+.login-panel h1 {
+  font-size: var(--text-xl);
+  margin-top: 0;
+}
+.login-shell > .login-colophon {
+  grid-column: 2;
+  padding: var(--space-lg) var(--space-2xl);
+  text-align: start;
+}
+@media (max-width: 899px) {
+  .login-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 190px auto 1fr auto;
+  }
+  .login-cinema {
+    grid-row: 1;
+    grid-column: 1;
+    --auth-artwork-position: center 36%;
+  }
+  .login-cinema-confirmation {
+    --auth-artwork-position: center 30%;
+  }
+  .login-cinema-copy {
+    inset-inline: var(--space-lg);
+    bottom: var(--space-lg);
+  }
+  .login-cinema-copy .brand-wordmark {
+    font-size: var(--text-display);
+  }
+  .login-cinema-copy p {
+    margin-top: var(--space-xs);
+    font-size: var(--text-sm);
+  }
+  .login-shell > .login-panel {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    max-width: 520px;
+    align-self: start;
+    padding: var(--space-xl) var(--space-lg);
+  }
+  .login-shell > .login-colophon {
+    grid-column: 1;
+    grid-row: 4;
+    padding: var(--space-lg);
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-artwork[data-artwork='ready'] img {
+    animation-duration: var(--dur-short);
+  }
 }

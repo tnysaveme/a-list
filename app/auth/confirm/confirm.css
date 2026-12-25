@@ -1,0 +1,27 @@
+.auth-confirm-panel form {
+  margin-top: var(--space-xl);
+}
+.auth-confirm-panel .auth-confirm-note {
+  margin-top: var(--space-md);
+  font-size: var(--text-xs);
+  line-height: 1.7;
+}
+.auth-confirm-recovery {
+  margin-top: var(--space-xl);
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.auth-confirm-recovery p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-xs);
+}
+.auth-confirm-recovery .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  white-space: normal;
+}
+.auth-confirm-recovery .text-link > svg {
+  flex-shrink: 0;
+}
