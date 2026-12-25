@@ -6,6 +6,7 @@ import type { Movie } from '../lib/model';
 import { releaseForView } from '../lib/catalogue-view';
 import { releaseLabels } from '../lib/release-labels';
 import { MovieCardPoster } from './movie-card-poster';
+import { posterSizes } from '../lib/poster-preload';
 import { mediumDate, shortDateInYear } from '../lib/date-format';
 import { theatricalStatus } from '../lib/theatrical';
 import { shelfForFilter, shelfOf } from '../lib/library-shelf';
@@ -176,11 +177,7 @@ const MovieCard = memo(function MovieCard({
       <MovieCardPoster
         src={m.poster}
         title={m.title}
-        sizes={
-          layout === 'list'
-            ? '(min-width: 56rem) 72px, 56px'
-            : '(min-width: 1360px) 233.6px, (min-width: 70rem) calc((100vw - 192px) / 5), (min-width: 56rem) calc((100vw - 136px) / 4), (min-width: 40rem) calc((100vw - 112px) / 3), calc((100vw - 48px) / 2)'
-        }
+        sizes={posterSizes(layout)}
         eager={eager}
         priority={priority}
         selecting={selecting}

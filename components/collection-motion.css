@@ -15,3 +15,27 @@
 .membership-ghost .spin {
   animation: none;
 }
+/* The content that is leaving, while it fades over what replaces it (lib/content-ghosts.ts). */
+.content-ghosts {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  contain: strict;
+  pointer-events: none;
+}
+.content-ghosts > div {
+  position: absolute;
+  inset: 0;
+}
+.content-ghosts * {
+  animation: none !important;
+  transition: none !important;
+}
+/* The main screen's outline, over the page being left (components/home-link.tsx). */
+.home-outline {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: clip;
+  background: var(--color-paper);
+}

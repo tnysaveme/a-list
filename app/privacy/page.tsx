@@ -1,6 +1,6 @@
 import { Wordmark } from '../../components/wordmark';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { HomeLink } from '../../components/home-link';
 import './privacy.css';
 export const metadata: Metadata = {
   title: 'Your data — A-List',
@@ -9,9 +9,9 @@ export const metadata: Metadata = {
 export default function Privacy() {
   return (
     <main className="privacy-page">
-      <Link href="/" className="privacy-home">
+      <HomeLink className="privacy-home">
         <Wordmark />
-      </Link>
+      </HomeLink>
       <h1>Your Data</h1>
       <p>
         A-List is a small movie tracker for its owner and friends. This note explains what the app
@@ -79,9 +79,7 @@ export default function Privacy() {
         retain operational logs and backups according to their own retention settings.
       </p>
       <p className="privacy-updated">Updated November 14, 2026.</p>
-      <Link href="/" className="privacy-home">
-        Back to A-List
-      </Link>
+      <HomeLink className="privacy-home">Back to A-List</HomeLink>
     </main>
   );
 }

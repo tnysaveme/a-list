@@ -1,9 +1,29 @@
 'use client';
 import { releaseDay } from '../lib/release-day';
-import { initialQuery, sameQuery, type CollectionError } from '../lib/collection-query';
-import { collectionFreshMs, listingChanged, type CheckedList } from '../lib/refresh-rules';
-import { transitionContent } from '../lib/content-motion';
-import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
+import {
+  initialQuery,
+  sameQuery,
+  type CollectionError,
+  type CollectionQuery,
+} from '../lib/collection-query';
+import { CollectionViewMemory } from '../lib/collection-view-memory';
+import {
+  collectionFreshMs,
+  listDue,
+  listingChanged,
+  type CheckedList,
+  type ConfirmedRevision,
+} from '../lib/refresh-rules';
+import { transitionContent, type Arrival } from '../lib/content-motion';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type SetStateAction,
+} from 'react';
 import { cataloguePage, type CatalogueOptions, type CataloguePage } from '../lib/catalogue-view';
 import { getApi } from '../lib/client-api';
 import { CatalogueMemory } from '../lib/catalogue-memory';
@@ -17,6 +37,10 @@ export function useCatalogue(
   onError: (message: string, error?: boolean) => void,
 ) {
   const [catalogue, updateCatalogue] = useState(initial.movies);
+  const displayed = useRef(catalogue);
+  useLayoutEffect(() => {
+    displayed.current = catalogue;
+  }, [catalogue]);
   const [page, setPage] = useState(initial),
     [busy, setBusy] = useState(false);
   const [loadReason, setLoadReason] = useState<'replace' | 'append' | 'refresh' | null>(null);
@@ -30,10 +54,23 @@ export function useCatalogue(
   useEffect(() => {
     if (!initial.stale) freshAt.current = Date.now();
   }, [initial.stale]);
-  const setCatalogue = useCallback((value: SetStateAction<Movie[]>) => {
+  /** Whether the displayed films were current when read, so they can be shown again at once. */
+  const lasting = useRef(false);
+  /** The newest revision the server has named for Discover. */
+  const newest = useRef<ConfirmedRevision | null>(null);
+  const [views] = useState(() => new CollectionViewMemory<CataloguePage>());
+  /** After a change made here, every list is still shown at once but read again when opened. */
+  const expire = useCallback(() => {
     freshAt.current = 0;
-    updateCatalogue(value);
-  }, []);
+    views.expire();
+  }, [views]);
+  const setCatalogue = useCallback(
+    (value: SetStateAction<Movie[]>) => {
+      expire();
+      updateCatalogue(value);
+    },
+    [expire],
+  );
   const extent = useRef(25);
   const loading = useRef(false);
   const query = useRef<CatalogueOptions>({});
@@ -44,10 +81,10 @@ export function useCatalogue(
   const pages = useRef(new Map<string, CataloguePage>());
   const recordMembership = useCallback(
     (values: Record<string, boolean>) => {
-      freshAt.current = 0;
+      expire();
       memory.recordMembership(values);
     },
-    [memory],
+    [memory, expire],
   );
   const applyMovie = useCallback(
     (value: Movie) => {
@@ -58,41 +95,70 @@ export function useCatalogue(
         listingChanged(shown, value) ||
         memory.membership.get(value.id) !== (value.saved ?? memory.membership.get(value.id))
       )
-        freshAt.current = 0;
+        expire();
       memory.remember([value]);
       if (typeof value.saved === 'boolean') memory.recordMembership({ [value.id]: value.saved });
       updateCatalogue((list) => list.map((movie) => (movie.id === value.id ? value : movie)));
     },
-    [memory],
+    [memory, expire],
   );
   const recordShelf = useCallback(
     (values: Record<string, ShelfDates>) => {
-      freshAt.current = 0;
+      expire();
       memory.recordShelf(values);
     },
-    [memory],
+    [memory, expire],
   );
   useEffect(() => () => current.current?.abort(), []);
 
+  const stopReading = useCallback(() => {
+    current.current?.abort();
+    current.current = null;
+    loading.current = false;
+    setBusy(false);
+    setLoadReason(null);
+  }, []);
   const load = useCallback(
     async (
       options: CatalogueOptions = {},
       append = false,
       parent?: AbortSignal,
       refresh = false,
-      animate = false,
+      arrival: Arrival = 'none',
     ) => {
       if (refresh && loading.current) return false;
       const requested = { sort: options.sort || 'release', filter: options.filter || 'all' };
       if (
         !refresh &&
         !append &&
-        !loading.current &&
         sameQuery(applied.current, requested) &&
-        Date.now() - freshAt.current < collectionFreshMs &&
+        (lasting.current || Date.now() - freshAt.current < collectionFreshMs) &&
         freshDay.current === releaseDay()
       ) {
+        // The displayed list is shown as it is. Its caller checks it if it is due.
+        stopReading();
+        query.current = requested;
         setLoadError(null);
+        return true;
+      }
+      const remembered = !refresh && !append ? views.read(requested, releaseDay()) : null;
+      if (remembered) {
+        stopReading();
+        query.current = requested;
+        setLoadError(null);
+        const commit = () => {
+          updateCatalogue(memory.fallback(remembered.value.movies));
+          setPage(remembered.value);
+          extent.current = remembered.extent;
+          applied.current = requested;
+          freshAt.current = remembered.at;
+          revision.current = remembered.value.revision || null;
+          lasting.current = !!revision.current;
+          freshDay.current = remembered.day;
+          setDisplayQuery(requested);
+        };
+        if (arrival === 'switch') return transitionContent(commit, 'results');
+        commit();
         return true;
       }
       if (!refresh) query.current = requested;
@@ -115,7 +181,8 @@ export function useCatalogue(
           });
           let data: CataloguePage;
           try {
-            data = await getApi(`catalogue?${params}`, signal);
+            const ask = () => getApi(`catalogue?${params}`, signal);
+            data = await ((!refresh && !offset && views.shared(requested)?.catch(ask)) || ask());
             signal.throwIfAborted();
             memory.remember(data.movies, epoch === memory.epoch);
             data = { ...data, movies: memory.fallback(data.movies) };
@@ -160,11 +227,12 @@ export function useCatalogue(
         const commit = () => {
           if (!refresh)
             extent.current = append ? Math.max(extent.current, (options.offset || 0) + 25) : 25;
-          updateCatalogue((previous) => {
-            if (!append) return data.movies;
-            const ids = new Set(previous.map((movie) => movie.id));
-            return [...previous, ...data.movies.filter((movie) => !ids.has(movie.id))];
-          });
+          const ids = new Set(displayed.current.map((movie) => movie.id));
+          const movies = append
+            ? [...displayed.current, ...data.movies.filter((movie) => !ids.has(movie.id))]
+            : data.movies;
+          displayed.current = movies;
+          updateCatalogue(movies);
           setPage(data);
           applied.current = requested;
           freshAt.current = data.stale ? 0 : Date.now();
@@ -173,13 +241,22 @@ export function useCatalogue(
             revision.current = data.provenance === 'fallback' ? null : data.revision || null;
           freshDay.current = requestedDay;
           setDisplayQuery(requested);
-        };
-        if (animate)
-          return await transitionContent(
-            commit,
-            'results',
-            () => !signal.aborted && current.current === controller,
+          lasting.current = !data.stale && !!revision.current;
+          if (data.stale) return;
+          if (data.revision) newest.current = { revision: data.revision, at: Date.now() };
+          views.remember(
+            requested,
+            { ...data, revision: revision.current, movies },
+            requestedDay,
+            extent.current,
+            // A change made here while this was being read may not be in it.
+            epoch === memory.epoch ? Date.now() : 0,
           );
+        };
+        if (arrival !== 'none')
+          return await transitionContent(commit, 'results', {
+            valid: () => !signal.aborted && current.current === controller,
+          });
         commit();
         return true;
       } catch (error) {
@@ -197,7 +274,7 @@ export function useCatalogue(
         }
       }
     },
-    [onError, memory, captureAnchor],
+    [onError, memory, captureAnchor, views, stopReading],
   );
   const refresh = useCallback(
     (signal?: AbortSignal) => load(query.current, false, signal, true),
@@ -208,10 +285,44 @@ export function useCatalogue(
       known: () => (freshDay.current === releaseDay() ? revision.current : null),
       confirm: () => {
         freshAt.current = Date.now();
+        if (revision.current) newest.current = { revision: revision.current, at: freshAt.current };
       },
       refresh,
+      due: () =>
+        listDue(
+          {
+            revision: lasting.current ? revision.current : null,
+            at: freshAt.current,
+            day: freshDay.current,
+          },
+          newest.current,
+          releaseDay(),
+        ),
     }),
     [refresh],
+  );
+  /** Reads a list ahead of time, without showing it. Returns its films if they are new here. */
+  const preload = useCallback(
+    async (options: CollectionQuery) => {
+      const day = releaseDay();
+      if (
+        loading.current ||
+        (lasting.current && sameQuery(applied.current, options)) ||
+        views.has(options, day) ||
+        views.shared(options)
+      )
+        return [];
+      const { epoch } = memory;
+      const params = new URLSearchParams({ ...options, offset: '0' });
+      const data = await views.share(options, getApi(`catalogue?${params}`));
+      if (data.stale || views.has(options, day)) return [];
+      const unchanged = epoch === memory.epoch;
+      memory.remember(data.movies, unchanged);
+      if (data.revision) newest.current = { revision: data.revision, at: Date.now() };
+      views.remember(options, data, day, 25, unchanged ? Date.now() : 0);
+      return data.movies;
+    },
+    [memory, views],
   );
   return {
     catalogue,
@@ -223,6 +334,7 @@ export function useCatalogue(
     displayQuery,
     loadError,
     load,
+    preload,
     refresh,
     checked,
     applyMovie,

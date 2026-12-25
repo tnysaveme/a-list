@@ -5,7 +5,7 @@ const control = (request: APIRequestContext, data: object) =>
   request.post('http://127.0.0.1:4318/_control', { data });
 const card = (page: Page, id: string) => page.locator(`.movie-grid [data-movie-id="${id}"]`);
 const settled = (page: Page) =>
-  expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 /** Counts the reads this file is about. `take` returns them once the page has gone quiet. */
@@ -34,10 +34,10 @@ function reads(page: Page) {
   page.on('requestfinished', (r) => new URL(r.url()).pathname.startsWith('/api/') && done());
   page.on('requestfailed', (r) => new URL(r.url()).pathname.startsWith('/api/') && done());
   return async () => {
-    // Quiet, from now on, for longer than the offline copy's half-second start delay.
+    // Quiet, from now on, for longer than the pause before lists are read ahead.
     last = Date.now();
     await expect
-      .poll(() => active === 0 && Date.now() - last > 900, { timeout: 10_000 })
+      .poll(() => active === 0 && Date.now() - last > 1400, { timeout: 10_000 })
       .toBe(true);
     const result = counts;
     counts = {};
@@ -88,7 +88,7 @@ test('browsing an unchanged library reads only what is new and never repeats the
   const take = reads(page);
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
-  expect(await take(), 'first opening').toEqual({ offline: 1 });
+  expect(await take(), 'first opening').toEqual({ offline: 1, catalogue: 1 });
 
   await button(page, 'TBA').click();
   await expect(button(page, 'TBA')).toHaveAttribute('aria-pressed', 'true');
@@ -129,7 +129,8 @@ test('a change made here reloads the list once and updates the offline copy once
     .first()
     .click();
   await expect(card(page, '3')).toHaveCount(0);
-  expect(await take()).toEqual({ library: 1, offline: 1 });
+  // Watched is no longer empty, so it is read ahead once as well.
+  expect(await take()).toEqual({ library: 2, offline: 1 });
   expect((await offlineCopy(page)).watched).toBe(1);
   await page.keyboard.press('Escape');
   // The reload already carries the new revision, so the next check has nothing to do.
@@ -153,7 +154,10 @@ test('changes to films that are not saved refresh Discover and leave the library
   await button(page, 'Discover').click();
   await expect(page.getByRole('heading', { name: 'Discover', exact: true })).toBeVisible();
   await settled(page);
-  expect(await take()).toEqual({ catalogue: 1 });
+  expect(await take(), 'Discover was read ahead a minute ago').toEqual({
+    revision: 1,
+    catalogue: 1,
+  });
   await page.clock.fastForward(61_000);
   expect(await take(), 'an unchanged Discover').toEqual({ revision: 1 });
   await control(request, { catalogueRevision: 2 });
@@ -176,7 +180,11 @@ test('a change made elsewhere reaches the list and the offline copy at the next 
   expect(change.ok()).toBe(true);
   await page.clock.fastForward(61_000);
   await expect(card(page, '3')).toHaveCount(0);
-  expect(await take()).toEqual({ revision: 1, library: 1, offline: 1 });
+  expect(await take(), 'To Watch, then Watched ahead').toEqual({
+    revision: 1,
+    library: 2,
+    offline: 1,
+  });
   expect((await offlineCopy(page)).watched).toBe(1);
 
   // While Discover is open, the library list waits but the offline copy still follows.

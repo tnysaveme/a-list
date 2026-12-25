@@ -382,7 +382,7 @@ test('details, shelves and counts show a download before it is confirmed', async
     release();
   }
   await expect(card(page, '1')).toBeVisible();
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
 
   await page.unroute('**/api/library/membership?**');
   await rejectWrites(page);

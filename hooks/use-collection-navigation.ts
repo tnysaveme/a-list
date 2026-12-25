@@ -1,14 +1,17 @@
 'use client';
 import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import type { LibraryInit } from '../lib/api-contract';
 import type { CollectionQuery } from '../lib/collection-query';
 import { spatialMotionAllowed, transitionContent } from '../lib/content-motion';
 import { shelfForFilter, type Shelf } from '../lib/library-shelf';
+import { catchUp } from '../lib/refresh-rules';
 import { navigationUrl, readNavigation, type CollectionNavigation } from '../lib/navigation-state';
 import type { useCatalogue } from './use-catalogue';
 import type { CollectionView } from './use-collection-view';
 import { isDialogNavigation } from './use-dialog-history';
 import type { useLibrary } from './use-library';
+import { useSectionScroll } from './use-section-scroll';
 import type { SelectionStore } from './use-selection';
 
 function writeNavigation(target: CollectionNavigation, replace = false) {
@@ -46,6 +49,8 @@ export function useCollectionNavigation({
     beginInitialization,
     loadLibrary,
     refreshLibrary,
+    checked: libraryChecked,
+    readRevision,
   } = library;
   const {
     busy: catalogueBusy,
@@ -53,6 +58,7 @@ export function useCollectionNavigation({
     loadError: catalogueError,
     load: loadCatalogue,
     refresh: refreshCatalogue,
+    checked: catalogueChecked,
   } = catalogue;
   const { selecting, clear: clearSelection } = selection;
   const requestedShelf = shelfForFilter(filter);
@@ -61,6 +67,7 @@ export function useCollectionNavigation({
     library: { sort: 'release', filter: 'all' },
     discover: { sort: 'release', filter: 'all' },
   });
+  const scroll = useSectionScroll();
   const navigationIntent = useRef(0);
   const navigationRequest = useRef<AbortController | null>(null);
   useEffect(() => () => navigationRequest.current?.abort(), []);
@@ -84,6 +91,9 @@ export function useCollectionNavigation({
   const restoreNavigation = useEffectEvent(async (target: CollectionNavigation) => {
     await navigate(target.section, target, 'restore');
   });
+  const catchUpLibrary = useEffectEvent((signal: AbortSignal) =>
+    catchUp(libraryChecked, () => readRevision('library', signal), signal).catch(() => {}),
+  );
   useEffect(() => {
     const controller = new AbortController();
     const restore = (event: PopStateEvent) => {
@@ -109,6 +119,8 @@ export function useCollectionNavigation({
       );
       if (!initialLibrary) void initialize(controller.signal);
       else if (!initialLibrary.total) void loadCatalogue({}, false, controller.signal);
+      // Back from another page brings the library as it was when it first opened.
+      if (initialLibrary) void catchUpLibrary(controller.signal);
     }
     return () => {
       controller.abort();
@@ -126,47 +138,37 @@ export function useCollectionNavigation({
     navigationRequest.current = navigation;
     const previous = next === 'library' ? libraryDisplayQuery : catalogueDisplayQuery;
     sectionQueries.current[view] = { sort, filter };
+    const changing = next !== view;
+    if (changing) scroll.leave(view);
+    // A list that replaces the one on screen blends in; a new section has its own motion.
+    const arrival = !changing && mode === 'push' ? 'switch' : 'arrive';
     // Start the request and pending state in the same commit as section navigation.
     // An unloaded destination must show its skeleton from the first frame.
     const loading =
       next === 'discover'
-        ? loadCatalogue(
-            requested,
-            false,
-            navigation.signal,
-            false,
-            next === view && mode === 'push',
-          )
-        : loadLibrary(
-            0,
-            false,
-            requested,
-            navigation.signal,
-            false,
-            next === view && mode === 'push',
-          );
+        ? loadCatalogue(requested, false, navigation.signal, false, arrival)
+        : loadLibrary(0, false, requested, navigation.signal, false, arrival);
+    // The browser notes the scroll position of the page being left, so this precedes the switch.
+    if (mode === 'push') writeNavigation({ section: next, ...requested });
+    const show = () => {
+      setView(next);
+      setFilter(requested.filter);
+      setSort(requested.sort);
+      clearSelection();
+    };
     const switching =
-      next === view || mode === 'restore'
+      !changing || mode === 'restore'
         ? Promise.resolve().then(() => {
             if (intent !== navigationIntent.current) return;
-            setView(next);
-            setFilter(requested.filter);
-            setSort(requested.sort);
-            clearSelection();
+            if (!changing) return show();
+            flushSync(show);
+            scroll.enter(next);
           })
-        : transitionContent(
-            () => {
-              setView(next);
-              setFilter(requested.filter);
-              setSort(requested.sort);
-              clearSelection();
-              // The tabs are always in reach, so a new section can be opened from anywhere.
-              window.scrollTo(0, 0);
-            },
-            next === 'discover' ? 'forward' : 'back',
-            () => intent === navigationIntent.current,
-          );
-    if (mode === 'push') writeNavigation({ section: next, ...requested });
+        : transitionContent(show, next === 'discover' ? 'forward' : 'back', {
+            valid: () => intent === navigationIntent.current,
+            // The tabs are always in reach, so a section can be left from anywhere in its list.
+            settle: () => scroll.enter(next),
+          });
     await switching;
     if (intent !== navigationIntent.current) return;
     const loaded = await loading;
@@ -178,6 +180,13 @@ export function useCollectionNavigation({
       setSort(previous.sort);
     }
     writeNavigation({ section: next, ...(loaded ? requested : previous) }, true);
+    // A list shown from memory is brought up to date after it is on screen.
+    if (loaded)
+      await catchUp(
+        next === 'library' ? libraryChecked : catalogueChecked,
+        () => readRevision(next, navigation.signal),
+        navigation.signal,
+      ).catch(() => {});
   }
   async function changeView(next: 'discover' | 'library') {
     // The current section's tab leads back to its top, even while it is still loading.

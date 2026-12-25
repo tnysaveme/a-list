@@ -351,11 +351,13 @@ test('Undo stays available while another film is being saved', async ({ page }) 
 test('Library does not inherit an unchecked Discover freshness warning', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
-  await expect(page.locator('.site-footer')).not.toContainText('Listings have not been verified');
-  await expect(page.locator('.site-footer .source-dot')).toHaveCount(0);
+  await expect(page.locator('#main .site-footer')).not.toContainText(
+    'Listings have not been verified',
+  );
+  await expect(page.locator('#main .site-footer .source-dot')).toHaveCount(0);
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
-  await expect(page.locator('.site-footer')).toContainText('Listings checked');
-  await expect(page.locator('.site-footer .source-dot')).toBeVisible();
+  await expect(page.locator('#main .site-footer')).toContainText('Listings checked');
+  await expect(page.locator('#main .site-footer .source-dot')).toBeVisible();
 });
 
 test('Calendar explains watched exclusions and counts only films in the feed', async ({ page }) => {

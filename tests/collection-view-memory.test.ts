@@ -26,3 +26,31 @@ test('view memory is bounded and does not retain very large rendered ranges', ()
   views.remember(query, { movies: Array(251).fill('film') }, 'day', 275, 0);
   assert.equal(views.read(query, 'day', 100), null);
 });
+test('a list that names its revision is kept all day, and expiring it keeps it to show', () => {
+  const views = new CollectionViewMemory<{ movies: string[]; revision?: string }>();
+  views.remember(query, { movies: ['film'], revision: 'r' }, 'day', 25, 5);
+  assert.equal(views.read(query, 'day', 3_600_000)?.at, 5);
+  views.expire();
+  assert.equal(views.has(query, 'day', 3_600_000), true);
+  assert.equal(views.read(query, 'day', 3_600_000)?.at, 0);
+  assert.equal(views.has(query, 'next day', 3_600_000), false);
+});
+test('a list being read ahead is shared until it arrives, fails or is cleared', async () => {
+  const views = new CollectionViewMemory<{ movies: string[] }>();
+  const other = { filter: 'watched', sort: 'added' };
+  const page = views.share(query, Promise.resolve({ movies: [] }));
+  assert.equal(views.shared(query), page);
+  assert.equal(views.shared(other), undefined);
+  await page;
+  await Promise.resolve();
+  assert.equal(views.shared(query), undefined);
+  const failed = views.share(query, Promise.reject(new Error('offline')));
+  await assert.rejects(failed);
+  await Promise.resolve();
+  assert.equal(views.shared(query), undefined);
+  void views.share(query, new Promise(() => {}));
+  const { version } = views;
+  views.clear();
+  assert.equal(views.shared(query), undefined);
+  assert.notEqual(views.version, version, 'the late answer can tell it is out of date');
+});

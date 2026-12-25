@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { getApi } from '../lib/client-api';
 import { checkList, refreshGate, type CheckedList } from '../lib/refresh-rules';
 
 /** Checks for changes once a minute, on return to the app and when the release day turns. */
@@ -11,7 +10,7 @@ export function useListRefresh({
   initialDay,
   library,
   catalogue,
-  noteRevision,
+  readRevision,
 }: {
   ready: boolean;
   view: 'library' | 'discover';
@@ -19,20 +18,12 @@ export function useListRefresh({
   initialDay: string;
   library: CheckedList;
   catalogue: CheckedList;
-  noteRevision: (revision: string | null) => void;
+  readRevision: (view: 'library' | 'discover', signal?: AbortSignal) => Promise<string>;
 }) {
   const refreshedDay = useRef(initialDay);
   /** The open list reloads only when its own revision moved; the offline copy follows the library's. */
   const checkActiveList = useEffectEvent((signal: AbortSignal) =>
-    checkList(
-      view === 'library' ? library : catalogue,
-      async () => {
-        const current = await getApi('revision', signal);
-        noteRevision(current.library);
-        return view === 'library' ? current.library : current.revision;
-      },
-      signal,
-    ),
+    checkList(view === 'library' ? library : catalogue, () => readRevision(view, signal), signal),
   );
   useEffect(() => {
     if (!ready) return;

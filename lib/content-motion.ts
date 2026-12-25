@@ -1,8 +1,14 @@
 'use client';
 import { flushSync } from 'react-dom';
+import { captureContent, clearContentGhosts, fadeContent, placeContent } from './content-ghosts';
 import { durationMilliseconds } from './motion-duration';
 
 type Kind = 'forward' | 'back' | 'results' | 'shelf';
+/**
+ * How a list comes into view. `switch` replaces the list on screen, so it always blends. `arrive`
+ * comes with a section change, which has its own motion, so only a late list blends in.
+ */
+export type Arrival = 'none' | 'switch' | 'arrive';
 let input: 'pointer' | 'keyboard' = 'keyboard';
 let pressed: Element | null = null;
 let active: { kind: Kind; version: number } | null = null;
@@ -44,6 +50,7 @@ export function installMotionInput() {
   const stop = () => {
     stopLayoutMotion();
     stopContentMotion();
+    clearContentGhosts();
   };
   const pointer = (event: PointerEvent) => {
     input = 'pointer';
@@ -101,65 +108,66 @@ function animate(
   return animation;
 }
 
-/** Animate live content so image decoding and incoming data remain visible throughout. */
-export async function transitionContent(update: () => void, kind: Kind, valid = () => true) {
+/**
+ * Blends the content on screen into what `update` puts there. The arriving content is live
+ * throughout, so image decoding and late data stay visible; a copy of the old content fades over
+ * it. `settle` runs once the new content is laid out and before it is seen.
+ */
+export async function transitionContent(
+  update: () => void,
+  kind: Kind,
+  { valid = () => true, settle }: { valid?: () => boolean; settle?: () => void } = {},
+) {
   if (!valid()) return false;
+  const apply = () => {
+    flushSync(update);
+    settle?.();
+  };
   if (typeof document === 'undefined' || input === 'keyboard') {
     stopContentMotion();
-    flushSync(update);
+    clearContentGhosts();
+    apply();
     return true;
   }
+  const section = kind === 'forward' || kind === 'back';
   // Let results arrive inside a running section transition without a second entrance.
-  if (
-    (kind === 'results' || kind === 'shelf') &&
-    active &&
-    (active.kind === 'forward' || active.kind === 'back')
-  ) {
-    flushSync(update);
+  if (!section && active && (active.kind === 'forward' || active.kind === 'back')) {
+    apply();
     return true;
   }
-  const previous = new Map<HTMLElement, Keyframe>();
-  for (const animation of contentAnimations) {
-    const node = (animation.effect as KeyframeEffect | null)?.target;
-    if (node instanceof HTMLElement) {
-      const style = getComputedStyle(node);
-      previous.set(node, { opacity: style.opacity, transform: style.transform });
-    }
-  }
+  const nodes = document.querySelectorAll<HTMLElement>(
+    kind === 'shelf'
+      ? '#main .library-content'
+      : kind === 'results'
+        ? '#main .collection-results'
+        : '#main > .intro, #main > .section-content',
+  );
+  const outgoing = captureContent(nodes);
   stopLayoutMotion();
   stopContentMotion();
-  flushSync(update);
+  const leaving = placeContent(outgoing);
+  apply();
   const version = contentVersion;
   const reduced = !spatialMotionAllowed();
   const duration = reduced
     ? timing('--dur-short', 120)
-    : kind === 'results' || kind === 'shelf'
-      ? timing('--dur-results', 280)
-      : timing('--dur-view', 380);
-  const nodes = document.querySelectorAll<HTMLElement>(
-    kind === 'shelf'
-      ? '.library-content'
-      : kind === 'results'
-        ? '.collection-results'
-        : '.intro, .section-content',
-  );
+    : section
+      ? timing('--dur-view', 380)
+      : timing('--dur-results', 280);
+  const shift = reduced || !section ? 0 : kind === 'back' ? -24 : 24;
+  const curve = easing();
+  // The old content leaves first, before two lists of posters can read as one muddled picture.
+  if (leaving)
+    fadeContent(leaving, outgoing, { duration: duration * 0.42, shift: -shift, easing: curve });
   const animations: Animation[] = [];
   active = { kind, version };
   document.documentElement.dataset.contentMotion = kind;
-  const curve = easing();
   for (const node of nodes) {
     animations.push(
       animate(
         node,
         [
-          previous.get(node) || {
-            opacity: 0,
-            transform: reduced
-              ? 'none'
-              : kind === 'results' || kind === 'shelf'
-                ? 'none'
-                : `translateX(${kind === 'back' ? -24 : 24}px)`,
-          },
+          { opacity: 0, transform: shift ? `translateX(${shift}px)` : 'none' },
           { opacity: 1, transform: 'none' },
         ],
         duration,
@@ -180,7 +188,8 @@ export async function transitionContent(update: () => void, kind: Kind, valid = 
 /** FLIP positions and artwork only. Text is never scaled into a different layout. */
 export function transitionLayout(update: () => void) {
   stopContentMotion();
-  const grid = document.querySelector<HTMLElement>('.movie-grid');
+  clearContentGhosts();
+  const grid = document.querySelector<HTMLElement>('#main .movie-grid');
   if (!grid || !spatialMotionAllowed()) {
     stopLayoutMotion();
     flushSync(update);

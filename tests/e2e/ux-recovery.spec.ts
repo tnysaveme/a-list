@@ -1,5 +1,6 @@
 import { releaseDay } from '../../lib/release-day';
 import { test, expect } from '@playwright/test';
+import { saveData } from './data-saver';
 const user = {
   id: '11111111-1111-4111-8111-111111111111',
   email: 'fixture@example.invalid',
@@ -907,6 +908,7 @@ test('an open Coming Soon list refreshes across release-market midnight', async 
   page,
   request,
 }) => {
+  await saveData(page);
   const today = releaseDay();
   const tomorrow = new Date(`${today}T12:00:00Z`);
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
@@ -937,7 +939,7 @@ test('an open Coming Soon list refreshes across release-market midnight', async 
   });
   await page.getByRole('button', { name: 'Coming Soon', exact: true }).click();
   await filtered;
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByRole('button', { name: 'Coming Soon', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',

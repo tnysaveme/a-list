@@ -190,7 +190,7 @@ test('messages and the last films stay clear of the floating section tabs', asyn
       .poll(
         async () => {
           await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-          const footer = (await page.locator('.site-footer').boundingBox())!,
+          const footer = (await page.locator('#main .site-footer').boundingBox())!,
             tabs = (await page.locator('.nav-tabs').boundingBox())!;
           return footer.y + footer.height <= tabs.y;
         },

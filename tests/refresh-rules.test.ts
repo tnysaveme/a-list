@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkList, listingChanged, refreshGate } from '../lib/refresh-rules';
+import { catchUp, checkList, listDue, listingChanged, refreshGate } from '../lib/refresh-rules';
 import { refreshLoadedPages } from '../lib/collection-pages';
 import type { Movie } from '../lib/model';
 
@@ -66,6 +66,7 @@ function list(known: string | null) {
             if (state.works) state.known = state.server;
             return state.works;
           },
+          due: () => 'check',
         },
         async () => state.server!,
       ),
@@ -143,4 +144,48 @@ test('only a film’s title, dates or shelf can move it in a list', () => {
   assert.equal(change({ releases: [release] }), true);
   assert.equal(change({ releases: [{ ...release, date: '2099-01-02' }, other] }), true);
   assert.equal(change({ releases: [{ ...release, confidence: 'rumored' }, other] }), true);
+});
+
+test('a remembered list is left alone for a minute, then checked, and read after a change', () => {
+  const shown = { revision: a, at: 1000, day: 'today' };
+  const due = (
+    list: Partial<typeof shown>,
+    confirmed: Parameters<typeof listDue>[1],
+    now: number,
+  ) => listDue({ ...shown, ...list }, confirmed, 'today', now);
+  assert.equal(due({}, null, 60_000), 'nothing');
+  assert.equal(due({}, null, 61_000), 'check');
+  assert.equal(due({}, { revision: a, at: 50_000 }, 100_000), 'nothing', 'confirmed since');
+  assert.equal(due({}, { revision: b, at: 2000 }, 3000), 'read', 'known to have changed');
+  assert.equal(due({}, { revision: b, at: 500 }, 3000), 'nothing', 'read after that answer');
+  assert.equal(due({ at: 0 }, { revision: a, at: 2000 }, 3000), 'read', 'changed here');
+  assert.equal(due({ day: 'yesterday' }, null, 3000), 'read');
+  assert.equal(
+    listDue({ ...shown, revision: null, at: 0 }, null, 'today', 3000),
+    'nothing',
+    'a list without a revision was read before it was shown',
+  );
+});
+
+test('catching up asks for as little as the list needs', async () => {
+  for (const [due, expected] of [
+    ['nothing', []],
+    ['check', ['check', 'confirm']],
+    ['read', ['read']],
+  ] as const) {
+    const calls: string[] = [];
+    await catchUp(
+      {
+        known: () => a,
+        confirm: () => void calls.push('confirm'),
+        refresh: async () => !!calls.push('read'),
+        due: () => due,
+      },
+      async () => {
+        calls.push('check');
+        return a;
+      },
+    );
+    assert.deepEqual(calls, expected);
+  }
 });

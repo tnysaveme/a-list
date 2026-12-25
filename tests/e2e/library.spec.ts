@@ -1,7 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { saveData } from './data-saver';
 
 test('an empty To Watch shelf stays coherent while Watched loads', async ({ page }) => {
+  await saveData(page);
   await page.request.post('/api/library', {
     data: { action: 'watch', ids: Array.from({ length: 27 }, (_, i) => String(i + 1)) },
     headers: { origin: 'http://127.0.0.1:4317' },
@@ -47,7 +49,7 @@ test('shelf controls stay in place across phone and desktop widths in both theme
       await page.getByRole('button', { name: 'Watched', exact: true }).click();
       await expect(page.getByRole('heading', { name: /Watched Films.*1/ })).toBeVisible();
       expect(Math.abs((await tabsTop()) - before), `${width}px ${colorScheme}`).toBeLessThan(1);
-      await page.locator('.library-content').evaluate(async (el) => {
+      await page.locator('#main .library-content').evaluate(async (el) => {
         await Promise.allSettled(el.getAnimations().map((a) => a.finished));
       });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -63,6 +65,7 @@ test('shelf controls stay in place across phone and desktop widths in both theme
 test('shelf switches commit their heading, summary and films together and reuse fresh pages', async ({
   page,
 }) => {
+  await saveData(page);
   const headers = { origin: 'http://127.0.0.1:4317' };
   await page.request.post('/api/library', {
     data: { action: 'add', ids: Array.from({ length: 32 }, (_, i) => String(i + 1)) },
@@ -107,7 +110,7 @@ test('shelf switches commit their heading, summary and films together and reuse 
   await expect(page.getByRole('heading', { name: 'Watched Films', exact: false })).toBeVisible();
   await expect(page.locator('.movie-card')).toHaveCount(3);
   expect((await geometry()).tabs).toBe(before.tabs);
-  await expect(page.locator('.library-content')).toHaveCSS('transform', 'none');
+  await expect(page.locator('#main .library-content')).toHaveCSS('transform', 'none');
   await page.getByRole('button', { name: 'To Watch', exact: true }).click();
   await expect(page.locator('.movie-card')).toHaveCount(29);
   await page.getByRole('button', { name: 'Watched', exact: true }).click();
@@ -127,6 +130,7 @@ test('shelf switches commit their heading, summary and films together and reuse 
 test('reversing a pending shelf switch retains the displayed view without another read', async ({
   page,
 }) => {
+  await saveData(page);
   await page.request.post('/api/library', {
     data: { action: 'watch', ids: ['1'] },
     headers: { origin: 'http://127.0.0.1:4317' },
@@ -155,6 +159,7 @@ test('reversing a pending shelf switch retains the displayed view without anothe
 });
 
 test('a known empty Watched shelf opens immediately without fetching', async ({ page }) => {
+  await saveData(page);
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
   let reads = 0;
@@ -403,6 +408,7 @@ test('an old background library response cannot restore a film after it is marke
   page,
   request,
 }) => {
+  await saveData(page);
   await page.clock.install();
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
@@ -575,6 +581,7 @@ test('section switches show pending content from the first frame and images deco
   page,
   request,
 }) => {
+  await saveData(page);
   await request.post('http://127.0.0.1:4318/_control', {
     data: {
       moviePosters: {
@@ -625,7 +632,7 @@ test('section switches show pending content from the first frame and images deco
     await expect(page.locator('.collection-skeleton')).toBeVisible();
     await expect(page.locator('.empty-state')).toHaveCount(0);
     releaseCatalogue();
-    await expect(page.locator('.movie-card')).toHaveCount(25);
+    await expect(page.locator('#main .movie-card')).toHaveCount(25);
     await expect(page.locator('html')).toHaveAttribute('data-content-motion', 'forward');
     releaseImage();
     await expect(page.locator('[data-movie-id="1"] .movie-card-poster')).toHaveAttribute(
@@ -650,6 +657,7 @@ test('section switches show pending content from the first frame and images deco
 test('pending filters keep the collection stationary across responsive layouts', async ({
   page,
 }) => {
+  await saveData(page);
   for (const width of [320, 375, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('/');
@@ -670,7 +678,7 @@ test('pending filters keep the collection stationary across responsive layouts',
         await page.getByRole('combobox', { name: 'Filter Films' }).selectOption('soon');
       else await page.getByRole('button', { name: 'Coming Soon', exact: true }).click();
       await expect(page.locator('.collection-status')).toHaveText('Updating films…');
-      await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'true');
+      await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'true');
       if (width < 640) await expect(page.locator('.collection-pending-icon')).toBeVisible();
       expect(
         Math.abs((await top()) - before),
@@ -679,7 +687,7 @@ test('pending filters keep the collection stationary across responsive layouts',
     } finally {
       release();
     }
-    await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+    await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
     await expect(page.locator('html')).not.toHaveAttribute('data-content-motion');
     expect(
       Math.abs((await top()) - before),
@@ -877,6 +885,7 @@ test('inline search keeps focus, navigates results by keyboard and returns focus
 test('save feedback precedes confirmation and does not wait for listing reconciliation', async ({
   page,
 }, testInfo) => {
+  await saveData(page);
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
   await page.getByRole('button', { name: 'View Fixture Film 00', exact: true }).click();
@@ -947,6 +956,7 @@ test('save feedback precedes confirmation and does not wait for listing reconcil
 test('populated filters expose pending state and retain films after a failed request', async ({
   page,
 }) => {
+  await saveData(page);
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
   let release!: () => void;
@@ -961,7 +971,7 @@ test('populated filters expose pending state and retain films after a failed req
   });
   try {
     await page.getByRole('button', { name: 'TBA', exact: true }).click();
-    await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'true');
     await expect(page.getByRole('status').filter({ hasText: 'Updating films…' })).toBeVisible();
     await expect(page.locator('.movie-card')).toHaveCount(25);
   } finally {
@@ -970,7 +980,7 @@ test('populated filters expose pending state and retain films after a failed req
   await expect(
     page.getByRole('alert').filter({ hasText: 'Fixture filter unavailable' }),
   ).toBeVisible();
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('.movie-card')).toHaveCount(25);
 });
 
@@ -978,6 +988,7 @@ test('focus and timer refresh retain appended pages and the visible film positio
   page,
   request,
 }) => {
+  await saveData(page);
   await page.clock.install();
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
@@ -996,7 +1007,7 @@ test('focus and timer refresh retain appended pages and the visible film positio
   await page.clock.fastForward(2_000);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await refreshed;
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('.movie-card')).toHaveCount(27);
   expect(Math.abs((await anchor.boundingBox())!.y - before)).toBeLessThan(2);
   const timerRefresh = page.waitForResponse(
@@ -1007,7 +1018,7 @@ test('focus and timer refresh retain appended pages and the visible film positio
   await request.post('http://127.0.0.1:4318/_control', { data: { revision: 2 } });
   await page.clock.fastForward(60_000);
   await timerRefresh;
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('.movie-card')).toHaveCount(27);
 });
 
@@ -1022,6 +1033,7 @@ test('minute revision checks skip unchanged lists, pause hidden/offline and coal
   page,
   request,
 }) => {
+  await saveData(page);
   await page.clock.install();
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
@@ -1036,7 +1048,7 @@ test('minute revision checks skip unchanged lists, pause hidden/offline and coal
   await page.clock.fastForward(60_000);
   await answered;
   expect(revisions).toBe(1);
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   answered = revisionAnswered(page);
   await page.clock.fastForward(60_000);
   await answered;
@@ -1066,6 +1078,7 @@ test('a failed revision probe keeps the collection and retries on the next minut
   page,
   request,
 }) => {
+  await saveData(page);
   await page.clock.install();
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
@@ -1096,6 +1109,7 @@ test('a changed revision bypasses a warmed Discover cache after a missed invalid
   page,
   request,
 }) => {
+  await saveData(page);
   await page.clock.install();
   await page.goto('/');
   const firstPage = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/catalogue');
@@ -1103,7 +1117,7 @@ test('a changed revision bypasses a warmed Discover cache after a missed invalid
   expect((await firstPage).ok()).toBe(true);
   await expect(page.getByRole('heading', { name: 'Discover', exact: true })).toBeVisible();
   await expect(page.locator('[data-movie-id="2"]')).toBeVisible();
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('.movie-card')).toHaveCount(25);
   await request.post('http://127.0.0.1:4318/_control', {
     data: { keepCache: true, revision: 1, releaseDate: '2099-10-01' },
@@ -1117,7 +1131,7 @@ test('a changed revision bypasses a warmed Discover cache after a missed invalid
   const response = await updated;
   const body = await response.json();
   expect(body.movies.find((m: { id: string }) => m.id === '2').releases[0].date).toBe('2099-10-01');
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('[data-movie-id="2"]')).toBeVisible();
 });
 
@@ -1125,6 +1139,7 @@ test('a partially failed refresh preserves the coherent loaded collection', asyn
   page,
   request,
 }) => {
+  await saveData(page);
   await page.clock.install();
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
@@ -1148,11 +1163,12 @@ test('catalogue refresh retains loaded pages and a failed later page cannot coll
   page,
   request,
 }) => {
+  await saveData(page);
   await page.clock.install();
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   await page.getByRole('button', { name: 'More Films' }).click();
   await expect(page.locator('.movie-card')).toHaveCount(32);
   await page.clock.fastForward(59_000);
@@ -1165,7 +1181,7 @@ test('catalogue refresh retains loaded pages and a failed later page cannot coll
   await page.clock.fastForward(2_000);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await refreshed;
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('.movie-card')).toHaveCount(32);
   await page.route('**/api/catalogue?**', (route) =>
     new URL(route.request().url()).searchParams.get('offset') === '25'
@@ -1547,10 +1563,14 @@ test('catalogue fallback preserves confirmed membership changes in a library lar
     .click();
   await expect(page.getByRole('heading', { name: 'Your Library', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
+  // The remembered list stays, with the confirmed change, when it cannot be brought up to date.
+  const removed = page.getByRole('button', { name: 'Save Fixture Film 00', exact: true });
+  await expect(page.getByText(/Couldn’t update films/)).toBeVisible();
+  await expect(removed).toBeVisible();
+  await expect(page.locator('.movie-card')).toHaveCount(25);
+  // A list that was not opened before falls back to the saved listings.
+  await page.getByRole('combobox', { name: 'Sort Films' }).selectOption('title');
   await expect(page.getByText(/Showing saved listings/)).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Save Fixture Film 00', exact: true }),
-  ).toBeVisible();
   await expect(page.locator('.movie-card')).toHaveCount(25);
 });
 
@@ -1699,10 +1719,10 @@ test('section navigation animates content and the active tab, and rapid reversal
   await discover.click();
   await expect(page.locator('html')).toHaveAttribute('data-content-motion', 'forward');
   await expect
-    .poll(() => page.locator('.section-content').evaluate((el) => el.getAnimations().length))
+    .poll(() => page.locator('#main .section-content').evaluate((el) => el.getAnimations().length))
     .toBe(1);
   const motion = await page
-    .locator('.section-content')
+    .locator('#main .section-content')
     .evaluate((el) => el.getAnimations().map((a) => (a.effect as KeyframeEffect).getKeyframes()));
   expect(motion[0][0].transform).toMatch(/^translate(?:X)?\(24px\)$/);
   await expect
@@ -1726,7 +1746,7 @@ test('section navigation animates content and the active tab, and rapid reversal
     'aria-pressed',
     'false',
   );
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
 });
 
 test('grid and list move poster artwork, can reverse mid-flight, and settle without leftover transforms', async ({
@@ -1765,6 +1785,7 @@ test('grid and list move poster artwork, can reverse mid-flight, and settle with
 test('successful filter replacement animates only after delayed results arrive', async ({
   page,
 }) => {
+  await saveData(page);
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
   await page.addStyleTag({ content: ':root { --dur-results: 1500ms; --dur-view: 1500ms; }' });
@@ -1781,7 +1802,7 @@ test('successful filter replacement animates only after delayed results arrive',
   await page.getByRole('button', { name: 'TBA', exact: true }).click();
   try {
     await expect(page.locator('.movie-card')).toHaveCount(25);
-    await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'true');
     await expect(page.locator('html')).not.toHaveAttribute('data-content-motion');
     await expect
       .poll(() =>
@@ -1795,7 +1816,9 @@ test('successful filter replacement animates only after delayed results arrive',
   }
   await expect(page.locator('.movie-card')).toHaveCount(0);
   await expect
-    .poll(() => page.locator('.collection-results').evaluate((el) => el.getAnimations().length))
+    .poll(() =>
+      page.locator('#main .collection-results').evaluate((el) => el.getAnimations().length),
+    )
     .toBe(1);
 });
 
@@ -1812,7 +1835,7 @@ test('reduced motion fades sections while keyboard navigation stays immediate', 
     'true',
   );
   const animations = await page
-    .locator('.intro, .section-content')
+    .locator('#main > .intro, #main > .section-content')
     .evaluateAll((nodes) =>
       nodes.flatMap((node) =>
         node.getAnimations().map((a) => (a.effect as KeyframeEffect).getKeyframes()),
@@ -1848,7 +1871,7 @@ test('section switching still animates when native view transitions are unavaila
   await page.addStyleTag({ content: ':root { --dur-view: 1500ms; }' });
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
   await expect
-    .poll(() => page.locator('.section-content').evaluate((el) => el.getAnimations().length))
+    .poll(() => page.locator('#main .section-content').evaluate((el) => el.getAnimations().length))
     .toBe(1);
   await page.getByRole('button', { name: /^my library/i }).click();
   await expect(page.getByRole('heading', { name: 'Your Library', exact: true })).toBeVisible();
@@ -1920,6 +1943,7 @@ test('compiled duration tokens retain real animation times after CSS minificatio
 test('saved library renders in the first HTML without a Discover flash or duplicate bootstrap fetches', async ({
   page,
 }) => {
+  await saveData(page);
   const calls: string[] = [];
   await page.addInitScript(() => {
     (window as unknown as { bootstrapShifts: number[] }).bootstrapShifts = [];
@@ -1978,6 +2002,7 @@ test('a fallback initialization response cannot override explicit Discover navig
 test('failed filters and sorting restore applied controls, and retry repeats the failed query', async ({
   page,
 }) => {
+  await saveData(page);
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
   let fail = true;
@@ -1992,7 +2017,7 @@ test('failed filters and sorting restore applied controls, and retry repeats the
     'aria-pressed',
     'true',
   );
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('.movie-card')).toHaveCount(25);
   fail = false;
   await page.locator('.inline-error').getByRole('button', { name: 'Try Again' }).click();
@@ -2011,17 +2036,17 @@ test('failed filters and sorting restore applied controls, and retry repeats the
 test('current-tab clicks and a recent section round trip reuse retained library data', async ({
   page,
 }) => {
-  await page.goto('/');
-  await expect(page.locator('.movie-card')).toHaveCount(25);
   const calls: string[] = [];
   page.on('request', (request) => {
     if (/\/api\/(library|catalogue)\?/.test(request.url()))
       calls.push(new URL(request.url()).pathname);
   });
+  await page.goto('/');
+  await expect(page.locator('.movie-card')).toHaveCount(25);
+  await expect.poll(() => calls, 'Discover is read ahead').toEqual(['/api/catalogue']);
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /^my library/i }).click();
-  expect(calls).toEqual([]);
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByRole('heading', { name: 'Discover', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^my library/i }).click();
   await expect(page.getByRole('heading', { name: 'Your Library', exact: true })).toBeVisible();
@@ -2079,6 +2104,7 @@ test('details polling pauses while hidden or offline and resumes once after retu
 test('a stalled read leaves pending state at its deadline and preserves the applied filter', async ({
   page,
 }) => {
+  await saveData(page);
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
   let release!: () => void;
@@ -2093,11 +2119,11 @@ test('a stalled read leaves pending state at its deadline and preserves the appl
   });
   try {
     await page.getByRole('button', { name: 'TBA', exact: true }).click();
-    await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'true');
     await expect(
       page.getByRole('alert').filter({ hasText: 'This request took too long' }),
     ).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+    await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
     await expect(page.getByRole('button', { name: 'All Films', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -2115,6 +2141,7 @@ test('retrying initialization preserves a Discover filter chosen before the retr
   page,
   request,
 }) => {
+  await saveData(page);
   await request.post('http://127.0.0.1:4318/_control', { data: { databaseUnavailable: true } });
   let retry = false;
   await page.route('**/api/init', (route) =>
@@ -2145,7 +2172,7 @@ test('retrying initialization preserves a Discover filter chosen before the retr
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Discover', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'TBA', exact: true }).click();
-  await expect(page.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'false');
   const requests: string[] = [];
   page.on('request', (r) => {
     if (r.url().includes('/api/catalogue?')) requests.push(r.url());
@@ -2393,6 +2420,7 @@ test('real proxy refreshes expired sessions and preserves private security heade
 });
 
 test('a delayed detail read cannot undo a confirmed optimistic save', async ({ page }) => {
+  await saveData(page);
   await page.goto('/');
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -2521,6 +2549,7 @@ test('saving commits confirmed membership before the optimistic label is release
 test('post-save metadata polling cannot replace confirmed membership with a stale snapshot', async ({
   page,
 }) => {
+  await saveData(page);
   await page.goto('/');
   await page.route('**/api/movie/30*', async (route) => {
     const response = await route.fetch();
@@ -2570,6 +2599,7 @@ test('a fresh externally removed membership overrides a retained saved-library r
 test('a library read started before a fresh membership correction cannot restore the removed row', async ({
   page,
 }) => {
+  await saveData(page);
   await page.goto('/');
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -2680,6 +2710,7 @@ test('post-watch metadata polling cannot reset confirmed watched status', async 
 test('unavailable conflict verification preserves the last confirmed save with recovery feedback', async ({
   page,
 }) => {
+  await saveData(page);
   await page.goto('/');
   await page.route('**/api/movie/30*', async (route) => {
     const response = await route.fetch();
@@ -2746,6 +2777,7 @@ test('fresh external changes after a local save update the dialog and retained s
 test('a removal crossing pagination rebuilds the range without skipping a film', async ({
   page,
 }) => {
+  await saveData(page);
   await page.goto('/');
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -3023,7 +3055,7 @@ test('empty film categories omit the decorative bookmark in both Library and Dis
       empty.getByRole('heading', { name: 'No Films Match This Filter', exact: true }),
     ).toBeVisible();
     await expect(empty.locator(':scope > svg')).toHaveCount(0);
-    await page.locator('.library-content').evaluate(async (el) => {
+    await page.locator('#main .library-content').evaluate(async (el) => {
       await Promise.allSettled(
         el
           .getAnimations({ subtree: true })

@@ -14,6 +14,18 @@ The release-date logic, database and calendar feed stay as they are. Pieces 2 an
 
 Asked for on 25 December 2026, after the three pieces, and allowed to change the look. `design.md` describes the result: one glass bar with the section tabs in it (floating at the bottom on phones), larger titles, filled capsules instead of outlined boxes, a near-black dark theme, slower and softer motion, and a poster that travels from its card into the film's details. `tests/e2e/site-feel.spec.ts` covers the new behaviour. Opening a film used to restyle the whole page three times; it now does so once.
 
+## Moving between lists
+
+Asked for on 25 December 2026. Before this, every switch blanked the list for a few frames, the first visit to Discover waited behind placeholders, and each section reopened at its top.
+
+- **Blending:** `lib/content-ghosts.ts` keeps a copy of the outgoing content on screen while the new content fades in over it. Copies hold only the films in view, ignore touches, are hidden from assistive technology and disappear at a key press. In tests, scope selectors to `#main` so they never match a copy.
+- **Reading ahead:** `hooks/use-preloaded-lists.ts` reads Discover and the shelves that hold films once the page is idle, and again after a change clears them. Data Saver turns it off, and tests that hold back a list's requests use that (`tests/e2e/data-saver.ts`).
+- **Showing remembered lists:** rules 6 and 7 in `lib/refresh-rules.ts`. A list read earlier the same day opens at once and is then checked.
+- **Keeping your place:** `hooks/use-section-scroll.ts` remembers the scroll position of My Library and Discover. The open section's own tab still leads to the top.
+- **Leaving Privacy:** `components/home-link.tsx` shows the main screen's outline from the tap until it opens. The browser's Back button also brings the library up to date now; it used to show it as it was before any changes for up to a minute.
+
+`tests/e2e/page-switching.spec.ts` covers all of this.
+
 # Other ideas
 
 Improvements worth considering. Nothing below is started or scheduled. Noted on 22 December 2026.

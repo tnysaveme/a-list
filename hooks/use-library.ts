@@ -2,7 +2,7 @@
 import { releaseDay } from '../lib/release-day';
 import { moveTotals, type LibraryMove } from '../lib/optimistic-library';
 import type { MembershipChange } from '../lib/membership-motion';
-import { pointerMotionAllowed, transitionContent } from '../lib/content-motion';
+import { pointerMotionAllowed, transitionContent, type Arrival } from '../lib/content-motion';
 import {
   useCallback,
   useEffect,
@@ -29,10 +29,16 @@ import { refreshLoadedPages } from '../lib/collection-pages';
 import { useCollectionAnchor } from './use-collection-anchor';
 import { CollectionViewMemory } from '../lib/collection-view-memory';
 
-import { initialQuery, sameQuery, type CollectionError } from '../lib/collection-query';
+import {
+  initialQuery,
+  sameQuery,
+  type CollectionError,
+  type CollectionQuery,
+} from '../lib/collection-query';
 import {
   checkList,
   collectionFreshMs,
+  listDue,
   listingChanged,
   type CheckedList,
   type ConfirmedRevision,
@@ -50,14 +56,17 @@ const emptyPage: LibraryPage = {
   upcoming: null,
   nextOffset: null,
 };
+/** Libraries that came with a page already shown. Back can bring the same page, and them, again. */
+const opened = new WeakSet<LibraryInit>();
 function rememberView(
   views: CollectionViewMemory<LibraryPage>,
   query: { sort: string; filter: string },
   page: LibraryPage,
   day: string,
   extent: number,
+  at = Date.now(),
 ) {
-  views.remember(query, page, day, extent);
+  views.remember(query, page, day, extent, at);
   // The full-account counts already prove these destinations are empty.
   for (const [shelf, total] of [
     ['watched', page.watchedTotal],
@@ -69,6 +78,7 @@ function rememberView(
         { ...page, movies: [], filteredTotal: 0, nextOffset: null },
         day,
         25,
+        at,
       );
 }
 export function useLibrary(
@@ -102,14 +112,27 @@ export function useLibrary(
   const [confirmed, setConfirmed] = useState<ConfirmedRevision | null>(() =>
     initial?.revision ? { revision: initial.revision, at: Date.now() } : null,
   );
+  const newest = useRef(confirmed);
   const noteRevision = useCallback((value: string | null | undefined) => {
-    if (value) setConfirmed({ revision: value, at: Date.now() });
+    if (!value) return;
+    newest.current = { revision: value, at: Date.now() };
+    setConfirmed(newest.current);
   }, []);
+  /** The small check that says whether a section's list has changed. */
+  const readRevision = useCallback(
+    async (section: 'library' | 'discover', signal?: AbortSignal) => {
+      const current = await getApi('revision', signal);
+      noteRevision(current.library);
+      return section === 'library' ? current.library : current.revision;
+    },
+    [noteRevision],
+  );
   const [views] = useState(() => new CollectionViewMemory<LibraryPage>());
   useEffect(() => {
     if (initial) {
-      freshAt.current = Date.now();
-      rememberView(views, initialQuery, initial, freshDay.current, 25);
+      freshAt.current = opened.has(initial) ? 0 : Date.now();
+      opened.add(initial);
+      rememberView(views, initialQuery, initial, freshDay.current, 25, freshAt.current);
     }
   }, [initial, views]);
   const setLibrary = useCallback(
@@ -179,7 +202,7 @@ export function useLibrary(
       options = { sort, filter },
       parent?: AbortSignal,
       refresh = false,
-      animate = false,
+      arrival: Arrival = 'none',
     ) => {
       // A background event must not interrupt an explicit filter or pagination request.
       if (parent?.aborted) return false;
@@ -202,10 +225,10 @@ export function useLibrary(
         !refresh &&
         !append &&
         sameQuery(applied.current, options) &&
-        Date.now() - freshAt.current < collectionFreshMs &&
+        (!!revision.current || Date.now() - freshAt.current < collectionFreshMs) &&
         freshDay.current === releaseDay()
       ) {
-        // Cancelling a pending switch back to the displayed view needs no request.
+        // The displayed view is shown as it is. Its caller checks it if it is due.
         active.current?.abort();
         pageRequest.current++;
         loading.current = false;
@@ -235,7 +258,7 @@ export function useLibrary(
           freshDay.current = cached.day;
           setDisplayQuery(options);
         };
-        if (animate) return transitionContent(commit, shelf ? 'shelf' : 'results');
+        if (arrival === 'switch') return transitionContent(commit, shelf ? 'shelf' : 'results');
         commit();
         return true;
       }
@@ -253,8 +276,10 @@ export function useLibrary(
       setPageBusy(true);
       setLoadReason(refresh ? 'refresh' : append ? 'append' : 'replace');
       try {
-        const read = (at: number) =>
+        const ask = (at: number) =>
           getApi(`library?sort=${options.sort}&filter=${options.filter}&offset=${at}`, signal);
+        const read = (at: number) =>
+          (!refresh && !at && views.shared(options)?.catch(() => ask(at))) || ask(at);
         let data: LibraryPage;
         let reloadRange = false;
         for (let attempt = 0; ; attempt++) {
@@ -303,12 +328,10 @@ export function useLibrary(
             extent.current,
           );
         };
-        if (animate)
-          return await transitionContent(
-            commit,
-            shelf ? 'shelf' : 'results',
-            () => !signal.aborted && request === pageRequest.current,
-          );
+        if (arrival !== 'none')
+          return await transitionContent(commit, shelf ? 'shelf' : 'results', {
+            valid: () => !signal.aborted && request === pageRequest.current,
+          });
         commit();
         return true;
       } catch (error) {
@@ -339,8 +362,38 @@ export function useLibrary(
         freshAt.current = Date.now();
       },
       refresh: refreshLibrary,
+      due: () =>
+        listDue(
+          { revision: revision.current, at: freshAt.current, day: freshDay.current },
+          newest.current,
+          releaseDay(),
+        ),
     }),
     [refreshLibrary],
+  );
+  /** Reads a list ahead of time, without showing it. Returns its films if they are new here. */
+  const preload = useCallback(
+    async (options: CollectionQuery) => {
+      const day = releaseDay();
+      if (
+        mutating.current ||
+        sameQuery(applied.current, options) ||
+        views.has(options, day) ||
+        views.shared(options)
+      )
+        return [];
+      const { version } = views;
+      const data = await views.share(
+        options,
+        getApi(`library?sort=${options.sort}&filter=${options.filter}&offset=0`),
+      );
+      if (version !== views.version || mutating.current) return [];
+      noteRevision(data.revision);
+      // The list may have been opened, and even extended, while this was being read.
+      if (!views.has(options, day)) rememberView(views, options, data, day, 25);
+      return data.movies;
+    },
+    [views, noteRevision],
   );
   const applyMovie = useCallback(
     (value: Movie) => {
@@ -353,12 +406,7 @@ export function useLibrary(
       }
       personalVersion.current++;
       if (!shown) {
-        if (value.saved)
-          void checkList(checked, async () => {
-            const { library } = await getApi('revision');
-            noteRevision(library);
-            return library;
-          }).catch(() => {});
+        if (value.saved) void checkList(checked, () => readRevision('library')).catch(() => {});
         return true;
       }
       setLibrary((list) =>
@@ -372,7 +420,7 @@ export function useLibrary(
       void refreshLibrary();
       return true;
     },
-    [setLibrary, refreshLibrary, checked, noteRevision],
+    [setLibrary, refreshLibrary, checked, readRevision],
   );
   const mutate = useCallback(
     async (
@@ -528,10 +576,11 @@ export function useLibrary(
     initialize,
     beginInitialization: () => setInitializing(true),
     loadLibrary,
+    preload,
     refreshLibrary,
     checked,
     confirmed,
-    noteRevision,
+    readRevision,
     mutate,
     mutateShelf,
   };

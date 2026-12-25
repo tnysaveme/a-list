@@ -11,6 +11,7 @@ import { CollectionSkeleton } from '../components/collection-skeleton';
 import { SectionTabs, SectionTitle, ShelfTabs } from '../components/collection-tabs';
 import { CollectionToolbar } from '../components/collection-toolbar';
 import { accountSettings, sheets, useDeferredLoading } from '../components/deferred';
+import { HomeOutline } from '../components/home-outline';
 import { LibraryWeek } from '../components/library-week';
 import { MovieCollection } from '../components/movie-collection';
 import { NextUp } from '../components/next-up';
@@ -29,12 +30,14 @@ import { useListRefresh } from '../hooks/use-list-refresh';
 import { useMovieCalendar } from '../hooks/use-movie-calendar';
 import { useMovieDetails } from '../hooks/use-movie-details';
 import { useNotice, useNoticeTimer } from '../hooks/use-notice';
+import { usePreloadedLists } from '../hooks/use-preloaded-lists';
 import { useReleaseDay } from '../hooks/use-release-day';
 import { useSearchMembership } from '../hooks/use-search-membership';
 import { useSelection } from '../hooks/use-selection';
 import type { LibraryInit } from '../lib/api-contract';
 import type { CataloguePage } from '../lib/catalogue-view';
 import { collectionScene } from '../lib/collection-scene';
+import { rememberHomeOutline } from '../lib/home-outline';
 import { installMotionInput } from '../lib/content-motion';
 import { calendarRelease, type Movie } from '../lib/model';
 import type { CollectionNavigation } from '../lib/navigation-state';
@@ -131,7 +134,7 @@ export default function AList({
     initialDay: initialReleaseDay,
     library: libraryStore.checked,
     catalogue: catalogueStore.checked,
-    noteRevision: libraryStore.noteRevision,
+    readRevision: libraryStore.readRevision,
   });
   const changes = useLibraryChanges({
     view,
@@ -165,8 +168,19 @@ export default function AList({
     pageBusy,
   });
   const { archived } = scene;
+  usePreloadedLists({
+    settled: ready && !restoring && !busy && !pageBusy && !catalogueBusy,
+    view,
+    shelves: scene.shelfTotals,
+    layout,
+    library: libraryStore.preload,
+    catalogue: catalogueStore.preload,
+  });
   const inLibrary = view === 'library';
   const listBusy = inLibrary ? pageBusy : catalogueBusy;
+  // Checking the list again behind the scenes changes nothing on screen.
+  const listLoading =
+    listBusy && (inLibrary ? libraryStore : catalogueStore).loadReason !== 'refresh';
   const listPage = inLibrary ? page : cataloguePage;
   const libraryById = useMemo(() => new Map(library.map((m) => [m.id, m])), [library]);
   const movies = inLibrary ? optimistic.library : optimistic.catalogue;
@@ -175,6 +189,16 @@ export default function AList({
   const nextDate =
     page.upcomingRelease ||
     (nextMovie ? calendarRelease(nextMovie, calendarState.includeRumors, currentDay) : undefined);
+  const week = ready && page.trackedCount > 0 && (
+    <LibraryWeek entries={page.weekReleases} currentDay={currentDay} onOpen={openMovie}>
+      {nextMovie && nextDate && (
+        <NextUp movie={nextMovie} release={nextDate} currentDay={currentDay} onOpen={openMovie} />
+      )}
+    </LibraryWeek>
+  );
+  useEffect(() => {
+    if (ready) rememberHomeOutline(<HomeOutline page={page} layout={layout} week={week} />);
+  });
   return (
     <div className="app-shell">
       {offlineOwner && ready && (
@@ -212,18 +236,7 @@ export default function AList({
               active={changes.calendarSetupOffered && ready && page.trackedCount > 0 && !archived}
               onOpen={openCalendar}
             />
-            {inLibrary && !archived && ready && page.trackedCount > 0 && (
-              <LibraryWeek entries={page.weekReleases} currentDay={currentDay} onOpen={openMovie}>
-                {nextMovie && nextDate && (
-                  <NextUp
-                    movie={nextMovie}
-                    release={nextDate}
-                    currentDay={currentDay}
-                    onOpen={openMovie}
-                  />
-                )}
-              </LibraryWeek>
-            )}
+            {inLibrary && !archived && week}
             <section className="collection" data-view={view} aria-labelledby="collection-heading">
               <CollectionHeading
                 view={view}
@@ -315,7 +328,7 @@ export default function AList({
                         : loadCatalogue({ sort, filter, offset: cataloguePage.nextOffset! }, true)
                     }
                   >
-                    {listBusy ? 'Opening films…' : 'More Films'}{' '}
+                    {listLoading ? 'Opening films…' : 'More Films'}{' '}
                     <ArrowDownToLine aria-hidden="true" size={16} />
                   </button>
                   <span>
@@ -329,6 +342,7 @@ export default function AList({
           </div>
         </div>
       </main>
+      <div className="content-ghosts" aria-hidden="true" inert />
       <SelectionBar
         selection={selection}
         shelf={scene.shelf}
