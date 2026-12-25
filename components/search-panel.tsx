@@ -7,13 +7,13 @@ import { MovieSearch } from './movie-search';
 
 /** The results below the header's search box. */
 export function SearchPanel({
-  header,
+  field,
   open,
   handoff,
   instant,
   ...results
 }: {
-  header: RefObject<HTMLElement | null>;
+  field: RefObject<HTMLElement | null>;
   open: boolean;
   /** A film's details are taking over, so the closing panel leaves at once. */
   handoff: boolean;
@@ -63,7 +63,7 @@ export function SearchPanel({
         if (!next) results.onClose();
       }}
     >
-      <Popover.Anchor virtualRef={header as RefObject<HTMLElement>} />
+      <Popover.Anchor virtualRef={field as RefObject<HTMLElement>} />
       {mounted && (open || !handoff) && (
         <Popover.Portal forceMount>
           <Popover.Content

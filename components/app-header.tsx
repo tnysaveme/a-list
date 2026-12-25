@@ -1,7 +1,15 @@
 'use client';
 import { releaseDay } from '../lib/release-day';
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { CalendarDays, Search, UserRound, X } from 'lucide-react';
 import './app-header.css';
 import { Wordmark } from './wordmark';
@@ -22,6 +30,8 @@ const noSubscription = () => () => {};
 const searchShortcut = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K');
 
 type AppHeaderProps = {
+  /** The switch between the app's two sections. */
+  navigation?: ReactNode;
   currentDay?: string;
   ready: boolean;
   onHome: () => void;
@@ -39,6 +49,7 @@ type AppHeaderProps = {
 };
 
 export function AppHeader({
+  navigation,
   currentDay = releaseDay(),
   ready,
   onHome,
@@ -59,7 +70,7 @@ export function AppHeader({
   const [dialogHandoff, setDialogHandoff] = useState(false);
   const [keyboardInput, setKeyboardInput] = useState(true);
   const menuTrigger = useRef<HTMLButtonElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
   const search = useFilmSearch();
   const {
     searching,
@@ -197,149 +208,157 @@ export function AppHeader({
   }
 
   return (
-    <header className="app-header">
-      <div ref={headerRef} className="app-header-inner">
-        <button className="wordmark app-header-brand" onClick={onHome} aria-label="A-List home">
-          <Wordmark />
-        </button>
-        <div className="app-header-search-field">
-          <Search size={18} aria-hidden="true" />
-          <input
-            ref={searchRef}
-            id="film-search"
-            type="search"
-            role="combobox"
-            aria-label="Search films"
-            aria-keyshortcuts="Meta+K Control+K"
-            aria-expanded={searching}
-            aria-haspopup="grid"
-            aria-controls={searching ? resultsId : undefined}
-            aria-autocomplete="list"
-            aria-activedescendant={
-              searching && active >= 0
-                ? `${resultsId}-${matches[active].id}-${onSaveButton ? 'save' : 'film'}`
-                : undefined
-            }
-            placeholder="Search"
-            autoComplete="off"
-            spellCheck={false}
-            value={query}
-            onFocus={() => {
-              setDialogHandoff(false);
-              setSearching(true);
-            }}
-            onClick={() => {
-              setDialogHandoff(false);
-              setSearching(true);
-            }}
-            onChange={(event) => {
-              changeQuery(event.target.value);
-              setCursor(noCursor);
-              setSearching(true);
-            }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing) return;
-              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                event.preventDefault();
-                setSearching(true);
-                const step = event.key === 'ArrowDown' ? 1 : -1;
-                // Moving between films keeps the save button highlighted.
-                setCursor(({ index, save }) =>
-                  !matches.length
-                    ? noCursor
-                    : index < 0
-                      ? { index: step > 0 ? 0 : matches.length - 1, save: false }
-                      : { index: (index + step + matches.length) % matches.length, save },
-                );
-              } else if (
-                active >= 0 &&
-                !(event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) &&
-                // Within the text, the arrows still move the caret.
-                (onSaveButton
-                  ? event.key === 'ArrowLeft'
-                  : event.key === 'ArrowRight' && event.currentTarget.selectionEnd === query.length)
-              ) {
-                event.preventDefault();
-                setCursor({ index: active, save: !onSaveButton });
-              } else if (event.key === 'Enter' && searching && matches[active >= 0 ? active : 0]) {
-                event.preventDefault();
-                const movie = matches[active >= 0 ? active : 0];
-                if (!onSaveButton && !event.metaKey && !event.ctrlKey) selectMovie(movie);
-                else if (!event.repeat) toggleSaved(movie);
-              } else if (event.key === 'Escape') {
-                event.preventDefault();
-                closeSearch();
+    <header className="app-header" data-searching={searching || undefined}>
+      <div className="app-header-bar">
+        <div className="app-header-inner">
+          <button className="wordmark app-header-brand" onClick={onHome} aria-label="A-List home">
+            <Wordmark />
+          </button>
+          <div ref={fieldRef} className="app-header-search-field">
+            <Search size={18} aria-hidden="true" />
+            <input
+              ref={searchRef}
+              id="film-search"
+              type="search"
+              role="combobox"
+              aria-label="Search films"
+              aria-keyshortcuts="Meta+K Control+K"
+              aria-expanded={searching}
+              aria-haspopup="grid"
+              aria-controls={searching ? resultsId : undefined}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                searching && active >= 0
+                  ? `${resultsId}-${matches[active].id}-${onSaveButton ? 'save' : 'film'}`
+                  : undefined
               }
-            }}
-          />
-          <div className="app-header-search-accessory">
-            {query || searching ? (
-              <button
-                className="app-header-search-clear"
-                aria-label={query ? 'Clear search' : 'Close search'}
-                onClick={() => {
-                  if (query) {
-                    changeQuery('');
-                    searchRef.current?.focus();
-                  } else closeSearch();
-                }}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            ) : (
-              <kbd className="app-header-shortcut" aria-hidden="true">
-                {shortcut}
-              </kbd>
-            )}
-          </div>
-        </div>
-        <nav className="app-header-actions" aria-label="App controls">
-          <button
-            className="app-header-control app-header-calendar"
-            aria-label="Calendar Settings"
-            disabled={!ready}
-            onClick={onCalendar}
-          >
-            <CalendarDays size={18} aria-hidden="true" />
-            <span>Calendar</span>
-          </button>
-          <button
-            ref={menuTrigger}
-            type="button"
-            className="app-header-control app-header-menu-trigger"
-            aria-label="Open A-List menu"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            data-state={menuOpen ? 'open' : 'closed'}
-            // Once the menu's code is here, it answers these itself.
-            onPointerDown={(event) => {
-              if (!panels && event.button === 0 && !event.ctrlKey) changeMenu(!menuOpen);
-            }}
-            onKeyDown={(event) => {
-              if (panels || !['Enter', ' ', 'ArrowDown'].includes(event.key)) return;
-              event.preventDefault();
-              changeMenu(true);
-            }}
-          >
-            <UserRound size={18} aria-hidden="true" />
-          </button>
-          {panels && (
-            <panels.HeaderMenu
-              trigger={menuTrigger}
-              open={menuOpen}
-              onOpenChange={changeMenu}
-              handoff={dialogHandoff}
-              instant={keyboardInput}
-              ready={ready}
-              onAccount={() => openDialog(onAccount)}
-              onAbout={() => openDialog(onAbout)}
+              placeholder="Search"
+              autoComplete="off"
+              spellCheck={false}
+              value={query}
+              onFocus={() => {
+                setDialogHandoff(false);
+                setSearching(true);
+              }}
+              onClick={() => {
+                setDialogHandoff(false);
+                setSearching(true);
+              }}
+              onChange={(event) => {
+                changeQuery(event.target.value);
+                setCursor(noCursor);
+                setSearching(true);
+              }}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setSearching(true);
+                  const step = event.key === 'ArrowDown' ? 1 : -1;
+                  // Moving between films keeps the save button highlighted.
+                  setCursor(({ index, save }) =>
+                    !matches.length
+                      ? noCursor
+                      : index < 0
+                        ? { index: step > 0 ? 0 : matches.length - 1, save: false }
+                        : { index: (index + step + matches.length) % matches.length, save },
+                  );
+                } else if (
+                  active >= 0 &&
+                  !(event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) &&
+                  // Within the text, the arrows still move the caret.
+                  (onSaveButton
+                    ? event.key === 'ArrowLeft'
+                    : event.key === 'ArrowRight' &&
+                      event.currentTarget.selectionEnd === query.length)
+                ) {
+                  event.preventDefault();
+                  setCursor({ index: active, save: !onSaveButton });
+                } else if (
+                  event.key === 'Enter' &&
+                  searching &&
+                  matches[active >= 0 ? active : 0]
+                ) {
+                  event.preventDefault();
+                  const movie = matches[active >= 0 ? active : 0];
+                  if (!onSaveButton && !event.metaKey && !event.ctrlKey) selectMovie(movie);
+                  else if (!event.repeat) toggleSaved(movie);
+                } else if (event.key === 'Escape') {
+                  event.preventDefault();
+                  closeSearch();
+                }
+              }}
             />
-          )}
-        </nav>
+            <div className="app-header-search-accessory">
+              {query || searching ? (
+                <button
+                  className="app-header-search-clear"
+                  aria-label={query ? 'Clear search' : 'Close search'}
+                  onClick={() => {
+                    if (query) {
+                      changeQuery('');
+                      searchRef.current?.focus();
+                    } else closeSearch();
+                  }}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              ) : (
+                <kbd className="app-header-shortcut" aria-hidden="true">
+                  {shortcut}
+                </kbd>
+              )}
+            </div>
+          </div>
+          <nav className="app-header-actions" aria-label="App controls">
+            <button
+              className="app-header-control app-header-calendar"
+              aria-label="Calendar Settings"
+              disabled={!ready}
+              onClick={onCalendar}
+            >
+              <CalendarDays size={18} aria-hidden="true" />
+              <span>Calendar</span>
+            </button>
+            <button
+              ref={menuTrigger}
+              type="button"
+              className="app-header-control app-header-menu-trigger"
+              aria-label="Open A-List menu"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              data-state={menuOpen ? 'open' : 'closed'}
+              // Once the menu's code is here, it answers these itself.
+              onPointerDown={(event) => {
+                if (!panels && event.button === 0 && !event.ctrlKey) changeMenu(!menuOpen);
+              }}
+              onKeyDown={(event) => {
+                if (panels || !['Enter', ' ', 'ArrowDown'].includes(event.key)) return;
+                event.preventDefault();
+                changeMenu(true);
+              }}
+            >
+              <UserRound size={18} aria-hidden="true" />
+            </button>
+            {panels && (
+              <panels.HeaderMenu
+                trigger={menuTrigger}
+                open={menuOpen}
+                onOpenChange={changeMenu}
+                handoff={dialogHandoff}
+                instant={keyboardInput}
+                ready={ready}
+                onAccount={() => openDialog(onAccount)}
+                onAbout={() => openDialog(onAbout)}
+              />
+            )}
+          </nav>
+        </div>
       </div>
+      {navigation}
       {panels && (
         <panels.SearchPanel
-          header={headerRef}
+          field={fieldRef}
           open={searching}
           handoff={dialogHandoff}
           instant={keyboardInput}

@@ -10,6 +10,10 @@ The release-date logic, database and calendar feed stay as they are. Pieces 2 an
 2. **Main screen** (shipped 25 December 2026). `app/afterlight.tsx` joins the page together, and each hook owns one job: navigation (`use-collection-navigation`), unconfirmed changes (`use-optimistic-library`), library changes and Undo (`use-library-changes`), and minute checks (`use-list-refresh`). `components/deferred.ts` lists the code that loads after the page: `sheets` (film details, calendar, About) and `popovers` (menu, search results, poster previews). Import those components only through it, or their libraries return to the first load. On the slow-phone test, posters respond after 2.4 seconds instead of 2.8.
 3. **Main stylesheet** (shipped 25 December 2026). `app/afterlight.css` and `app/cinema.css` are gone. Each component's styles sit in the file named after it, and shared pieces are in `app/styles`. `app/globals.css` lists them in the order they apply; when two rules are equally specific, the later file wins, so check that order before moving a rule. `app/interactions.css` keeps the hover, press and disabled rules every control shares, and loads last. A small follow-up stacks the film sheet's actions when large text would push their labels together.
 
+## Interface polish
+
+Asked for on 25 December 2026, after the three pieces, and allowed to change the look. `design.md` describes the result: one glass bar with the section tabs in it (floating at the bottom on phones), larger titles, filled capsules instead of outlined boxes, a near-black dark theme, slower and softer motion, and a poster that travels from its card into the film's details. `tests/e2e/site-feel.spec.ts` covers the new behaviour. Opening a film used to restyle the whole page three times; it now does so once.
+
 # Other ideas
 
 Improvements worth considering. Nothing below is started or scheduled. Noted on 22 December 2026.

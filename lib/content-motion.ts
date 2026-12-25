@@ -4,6 +4,7 @@ import { durationMilliseconds } from './motion-duration';
 
 type Kind = 'forward' | 'back' | 'results' | 'shelf';
 let input: 'pointer' | 'keyboard' = 'keyboard';
+let pressed: Element | null = null;
 let active: { kind: Kind; version: number } | null = null;
 let contentVersion = 0;
 const layoutAnimations = new Set<Animation>();
@@ -27,6 +28,11 @@ function stopContentMotion() {
   contentAnimations.clear();
 }
 
+/** What the pointer last pressed. A key press clears it. */
+export function lastPointerTarget() {
+  return pressed;
+}
+
 export function pointerMotionAllowed() {
   return input === 'pointer';
 }
@@ -39,13 +45,15 @@ export function installMotionInput() {
     stopLayoutMotion();
     stopContentMotion();
   };
-  const pointer = () => {
+  const pointer = (event: PointerEvent) => {
     input = 'pointer';
+    pressed = event.target instanceof Element ? event.target : null;
     if (document.documentElement.dataset.motionInput !== input)
       document.documentElement.dataset.motionInput = input;
   };
   const keyboard = () => {
     input = 'keyboard';
+    pressed = null;
     if (document.documentElement.dataset.motionInput !== input)
       document.documentElement.dataset.motionInput = input;
     stop();
@@ -74,7 +82,7 @@ function timing(token: string, fallback: number) {
 function easing() {
   return (
     getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() ||
-    'cubic-bezier(0.16, 1, 0.3, 1)'
+    'cubic-bezier(0.22, 1, 0.36, 1)'
   );
 }
 function animate(
@@ -126,8 +134,8 @@ export async function transitionContent(update: () => void, kind: Kind, valid = 
   const duration = reduced
     ? timing('--dur-short', 120)
     : kind === 'results' || kind === 'shelf'
-      ? timing('--dur-results', 220)
-      : timing('--dur-view', 260);
+      ? timing('--dur-results', 280)
+      : timing('--dur-view', 380);
   const nodes = document.querySelectorAll<HTMLElement>(
     kind === 'shelf'
       ? '.library-content'
@@ -200,7 +208,7 @@ export function transitionLayout(update: () => void) {
     after: snapshot.card.getBoundingClientRect(),
     targetArtwork: snapshot.poster.getBoundingClientRect(),
   }));
-  const duration = timing('--dur-layout', 280);
+  const duration = timing('--dur-layout', 420);
   const curve = easing();
   grid.dataset.layoutAnimating = 'true';
   layoutGrid = grid;

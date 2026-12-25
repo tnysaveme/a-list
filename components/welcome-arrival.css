@@ -34,10 +34,11 @@
 .welcome-arrival[data-active='true'] > .welcome-site {
   animation: welcome-site-in var(--dur-welcome-fade) var(--ease-in-out) var(--dur-welcome-hold) both;
 }
-.welcome-arrival:has(.welcome-site:focus-within) > .welcome-site {
+/* Only during the greeting: otherwise every focus change would restyle the whole page. */
+.welcome-arrival[data-active='true']:has(.welcome-site:focus-within) > .welcome-site {
   animation: none;
 }
-.welcome-arrival:has(.welcome-site:focus-within) > .welcome-splash {
+.welcome-arrival[data-active='true']:has(.welcome-site:focus-within) > .welcome-splash {
   visibility: hidden;
   pointer-events: none;
 }

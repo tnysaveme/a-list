@@ -1,5 +1,5 @@
 import { clearOfflineLibrary } from './offline-store.js';
-const cacheName = 'alist-public-v2';
+const cacheName = 'alist-public-v3';
 const assets = [
   '/offline.html',
   '/offline-reader.js',

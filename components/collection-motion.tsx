@@ -144,8 +144,8 @@ export class CollectionMotion extends Component<Props> {
     const box = root.getBoundingClientRect();
     const styles = getComputedStyle(document.documentElement);
     const reduce = this.reduced?.matches;
-    const duration = durationMilliseconds(styles.getPropertyValue('--dur-view'), 260);
-    const exitDuration = durationMilliseconds(styles.getPropertyValue('--dur-medium'), 180);
+    const duration = durationMilliseconds(styles.getPropertyValue('--dur-view'), 380);
+    const exitDuration = durationMilliseconds(styles.getPropertyValue('--dur-medium'), 240);
     const fadeDuration = durationMilliseconds(styles.getPropertyValue('--dur-short'), 120);
     const delay = snapshot.delay ? fadeDuration : 0;
     const easing = styles.getPropertyValue('--ease-out').trim();

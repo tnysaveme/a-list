@@ -105,7 +105,7 @@ test('pointer theme changes use a coordinated color fade in both directions with
       const inspecting = inspectFade(page);
       await page.getByRole('radio', { name: theme, exact: true }).check();
       const fade = await inspecting;
-      expect(fade.duration).toBe(180);
+      expect(fade.duration).toBe(240);
       expect(fade.progress).toBeGreaterThan(0);
       expect(fade.progress).toBeLessThan(1);
       expect(fade.spatial).toBe(false);

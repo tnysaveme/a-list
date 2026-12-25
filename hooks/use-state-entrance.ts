@@ -19,7 +19,7 @@ export function useStateEntrance<T extends HTMLElement>(active: boolean, distanc
       {
         duration: durationMilliseconds(
           styles.getPropertyValue(preference.matches ? '--dur-short' : '--dur-medium'),
-          preference.matches ? 120 : 180,
+          preference.matches ? 140 : 240,
         ),
         easing: styles.getPropertyValue('--ease-out').trim(),
       },

@@ -8,7 +8,7 @@ import { DateLegend, SiteFooter } from '../components/collection-footer';
 import { CollectionHeading } from '../components/collection-heading';
 import { CollectionMotion } from '../components/collection-motion';
 import { CollectionSkeleton } from '../components/collection-skeleton';
-import { SectionTabs, ShelfTabs } from '../components/collection-tabs';
+import { SectionTabs, SectionTitle, ShelfTabs } from '../components/collection-tabs';
 import { CollectionToolbar } from '../components/collection-toolbar';
 import { accountSettings, sheets, useDeferredLoading } from '../components/deferred';
 import { LibraryWeek } from '../components/library-week';
@@ -184,6 +184,7 @@ export default function AList({
         Skip to films
       </a>
       <AppHeader
+        navigation={<SectionTabs view={view} total={page.total} onChange={changeView} />}
         currentDay={currentDay}
         ready={ready}
         onHome={() => changeView('discover')}
@@ -203,7 +204,7 @@ export default function AList({
         onAbout={() => setAbout(true)}
       />
       <main id="main" className="main-content">
-        <SectionTabs view={view} total={page.total} onChange={changeView} />
+        <SectionTitle view={view} />
         <div className="section-content">
           {inLibrary && <ShelfTabs scene={scene} ready={ready} onChange={changeLibrarySection} />}
           <div className="library-content">

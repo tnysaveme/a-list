@@ -130,7 +130,7 @@ export function MovieDetails({
             alt={`${movie.title} poster`}
             width={360}
             height={540}
-            sizes="(min-width: 900px) 216px, (min-width: 640px) 176px, 104px"
+            sizes="(min-width: 900px) 240px, (min-width: 640px) 176px, 112px"
           />
         </div>
         <div className="film-heading">

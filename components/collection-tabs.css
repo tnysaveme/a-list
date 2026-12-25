@@ -1,41 +1,57 @@
 .intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-section);
 }
 .intro h1 {
   font-size: var(--text-display);
-  line-height: 1.2;
+  line-height: 1.08;
   font-weight: 600;
-  letter-spacing: -0.045em;
+  letter-spacing: var(--track-display);
+  text-wrap: balance;
 }
 .intro-copy {
   color: var(--color-muted);
-  font-size: var(--text-sm);
-  line-height: 1.6;
+  font-size: var(--text-base);
+  line-height: 1.5;
   margin-top: var(--space-xs);
   max-width: 60ch;
 }
-.main-nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-md);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
-  margin-bottom: var(--space-lg);
-}
 
-/* Shared moving selection; the static active style remains the no-JS fallback. */
-.nav-tabs {
+/* My Library and Discover float at the thumb, over the films, until the bar has room for them. */
+.main-nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: max(var(--space-md), env(safe-area-inset-bottom));
+  z-index: 30;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-lg);
-  min-width: 0;
+  justify-content: center;
+  padding-inline: var(--space-md);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-medium) var(--ease-out),
+    translate var(--dur-view) var(--ease-sheet),
+    visibility var(--dur-medium);
+}
+/* Typing and selecting need the space, so the tabs step out of the way. */
+.app-header[data-searching] .main-nav,
+body:has(.batch-bar[data-state='open']) .main-nav {
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 var(--space-md);
+}
+.nav-tabs {
   position: relative;
   isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-2xs);
+  border-radius: var(--space-comfortable);
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow: var(--shadow-float);
+  pointer-events: auto;
 }
 .nav-tabs > button {
   position: relative;
@@ -43,34 +59,55 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-xs);
-  padding: var(--space-sm) 0 var(--space-md);
+  padding-inline: var(--space-md);
   color: var(--color-muted);
   font-size: var(--text-sm);
   font-weight: 500;
-  border-radius: 0;
+  border-radius: var(--radius-control);
   white-space: normal;
 }
 .nav-tabs > button.active {
   color: var(--color-ink);
 }
-.nav-tabs > button.active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  inset-inline: 0;
-  height: 2px;
-  background: var(--color-ink);
-  border-radius: var(--radius-round);
+.nav-tabs .count {
+  display: none;
 }
+@media (min-width: 60rem) {
+  .main-nav {
+    position: absolute;
+    /* Lines up with the page, past the wordmark. */
+    inset-inline: max(var(--space-xl), (100% - 1264px) / 2) auto;
+    top: max(var(--space-xs), env(safe-area-inset-top, 0));
+    bottom: auto;
+    padding-inline: 6.25rem 0;
+  }
+  .app-header[data-searching] .main-nav,
+  body:has(.batch-bar[data-state='open']) .main-nav {
+    visibility: visible;
+    opacity: 1;
+    translate: none;
+  }
+  .nav-tabs {
+    padding: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+@media (min-width: 70rem) {
+  .main-nav {
+    inset-inline-start: max(var(--space-2xl), (100% - 1264px) / 2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-nav {
+    transition: none;
+    translate: none !important;
+  }
+}
+
 .count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--space-compact);
-  height: var(--space-compact);
-  padding-inline: var(--space-2xs);
-  border-radius: var(--radius-round);
-  background: var(--color-paper-2);
   color: var(--color-muted);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
@@ -78,20 +115,21 @@
 .library-sections {
   position: relative;
   isolation: isolate;
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
+  width: fit-content;
   max-width: 100%;
-  gap: var(--space-2xs);
   padding: var(--space-2xs);
-  margin-bottom: var(--space-lg);
-  border-radius: var(--radius-md);
+  margin-bottom: var(--space-section);
+  border-radius: 26px;
   background: var(--color-paper-2);
 }
 .library-sections > button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  padding-inline: var(--space-sm);
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-control);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--color-muted);
@@ -110,11 +148,13 @@
 }
 .library-sections > button.active {
   color: var(--color-ink);
-  background: var(--color-surface);
+  background: var(--color-raised);
 }
-@media (min-width: 40rem) {
-  .intro {
-    margin-bottom: var(--space-lg);
+@media (min-width: 60rem) {
+  /* The shelves share the title's row, so the first films sit higher on the page. */
+  .intro + .section-content > .library-sections {
+    margin-top: calc(-1 * (var(--space-section) + 52px));
+    margin-inline-start: auto;
   }
 }
 @media (max-width: 29.99rem) {
@@ -124,7 +164,6 @@
   }
 }
 @media (max-width: 23.99rem) {
-  /* Keep the count, three labelled actions and close on one row at normal text sizes. */
   /* Counts sit under the labels here, so three-digit totals still fit on one row. */
   .library-sections > button {
     flex-direction: column;
@@ -136,56 +175,21 @@
 }
 @media (max-width: 39.99rem) {
   .intro {
-    margin-bottom: var(--space-sm);
-    gap: var(--space-sm);
+    margin-bottom: var(--space-lg);
   }
-  .main-nav {
+  .intro:has(+ .section-content > .library-sections) {
     margin-bottom: var(--space-md);
+  }
+  .intro-copy {
+    display: none;
   }
   /* Three shelves share the row evenly and only wrap when text is enlarged. */
   .library-sections {
-    display: flex;
+    width: auto;
+    margin-bottom: var(--space-md);
   }
   .library-sections > button {
     flex: 1 1 auto;
     justify-content: center;
-  }
-}
-
-/* A-List: a film shelf, with the artwork in the foreground. */
-.collection-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  margin-bottom: var(--space-lg);
-}
-.collection-heading .intro,
-.collection-heading .main-nav {
-  margin: 0;
-}
-.collection-heading .main-nav {
-  border: 0;
-  flex-shrink: 0;
-}
-.collection-heading .nav-tabs {
-  gap: var(--space-lg);
-}
-.collection-heading .nav-tabs > button {
-  padding-block: var(--space-sm);
-}
-@media (max-width: 639px) {
-  .collection-heading {
-    display: block;
-    margin-bottom: var(--space-sm);
-  }
-  .collection-heading .main-nav {
-    margin-top: var(--space-xs);
-  }
-  .collection-heading .intro-copy {
-    display: none;
-  }
-  .library-sections {
-    margin-bottom: var(--space-lg);
   }
 }

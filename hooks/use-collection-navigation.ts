@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
 import type { LibraryInit } from '../lib/api-contract';
 import type { CollectionQuery } from '../lib/collection-query';
-import { transitionContent } from '../lib/content-motion';
+import { spatialMotionAllowed, transitionContent } from '../lib/content-motion';
 import { shelfForFilter, type Shelf } from '../lib/library-shelf';
 import { navigationUrl, readNavigation, type CollectionNavigation } from '../lib/navigation-state';
 import type { useCatalogue } from './use-catalogue';
@@ -160,6 +160,8 @@ export function useCollectionNavigation({
               setFilter(requested.filter);
               setSort(requested.sort);
               clearSelection();
+              // The tabs are always in reach, so a new section can be opened from anywhere.
+              window.scrollTo(0, 0);
             },
             next === 'discover' ? 'forward' : 'back',
             () => intent === navigationIntent.current,
@@ -178,6 +180,9 @@ export function useCollectionNavigation({
     writeNavigation({ section: next, ...(loaded ? requested : previous) }, true);
   }
   async function changeView(next: 'discover' | 'library') {
+    // The current section's tab leads back to its top, even while it is still loading.
+    if (next === view)
+      window.scrollTo({ top: 0, behavior: spatialMotionAllowed() ? 'smooth' : 'auto' });
     if (
       next === view &&
       !restoring &&

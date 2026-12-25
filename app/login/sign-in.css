@@ -12,7 +12,7 @@
   align-items: center;
   gap: var(--space-sm);
   padding-inline: var(--space-sm);
-  min-height: var(--space-2xl);
+  min-height: 52px;
   border: var(--rule-hair) solid var(--color-rule-strong);
   border-radius: var(--radius-md);
   color: var(--color-muted);
@@ -57,7 +57,9 @@
 .login-panel form > .button {
   width: 100%;
   margin-top: var(--space-xs);
-  min-height: var(--space-2xl);
+  min-height: 52px;
+  border-radius: 26px;
+  font-size: var(--text-base);
 }
 .login-note {
   color: var(--color-muted);

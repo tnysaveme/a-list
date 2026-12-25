@@ -254,29 +254,49 @@
 @media (hover: hover) and (pointer: fine) {
   .movie-info:has(.movie-title-button:hover) h3 {
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
 }
 
 .movie-grid:not(.movie-list) {
-  gap: var(--space-xl) var(--space-lg);
+  gap: var(--space-section) var(--space-lg);
 }
 .movie-grid:not(.movie-list) .movie-info {
-  padding-top: var(--space-sm);
+  padding-top: 14px;
 }
 .movie-grid:not(.movie-list) .movie-info h3 {
   font-size: var(--text-base);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.3;
 }
 .movie-grid .poster-wrap,
 .skeleton-poster {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-poster);
+}
+.movie-list :is(.poster-wrap, .skeleton-poster) {
+  border-radius: var(--radius-sm);
 }
 @media (max-width: 639px) {
   .movie-grid:not(.movie-list) {
-    column-gap: var(--space-md);
+    gap: var(--space-comfortable) var(--space-md);
   }
   .movie-grid:not(.movie-list) .movie-info h3 {
-    font-size: var(--text-sm);
+    font-size: 0.9375rem;
+  }
+}
+
+/* A slow breath says the shelf is on its way, without pretending to measure progress. */
+.skeleton-card {
+  animation: skeleton-breathe 1.8s ease-in-out infinite alternate;
+}
+@keyframes skeleton-breathe {
+  to {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-card {
+    animation: none;
   }
 }

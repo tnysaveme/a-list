@@ -35,13 +35,13 @@ export function MovingTabs({
       }
       const previous = container.dataset.indicatorReady ? indicator.getBoundingClientRect() : null;
       const x = next.left - parent.left + container.scrollLeft;
-      const y = className === 'nav-tabs' ? container.clientHeight - 1 : next.top - parent.top;
-      const height = className === 'nav-tabs' ? 2 : next.height;
+      const y = next.top - parent.top;
+      const height = next.height;
       const geometry = `${x},${y},${next.width},${height}`;
       if (!animate && target.current === geometry) return;
       target.current = geometry;
       const styles = getComputedStyle(document.documentElement);
-      const duration = durationMilliseconds(styles.getPropertyValue('--dur-view'), 260);
+      const duration = durationMilliseconds(styles.getPropertyValue('--dur-view'), 380);
       const easing = styles.getPropertyValue('--ease-out').trim();
       motion.current?.cancel();
       indicator.style.width = `${next.width}px`;
@@ -52,9 +52,11 @@ export function MovingTabs({
         motion.current = indicator.animate(
           [
             {
-              transform: `translate(${previous.left - parent.left + container.scrollLeft}px, ${previous.top - parent.top}px) scaleX(${previous.width / next.width})`,
+              transform: `translate(${previous.left - parent.left + container.scrollLeft}px, ${previous.top - parent.top}px)`,
+              // Width, not scale: a stretched capsule would lose its round ends.
+              width: `${previous.width}px`,
             },
-            { transform: `translate(${x}px, ${y}px) scaleX(1)` },
+            { transform: `translate(${x}px, ${y}px)`, width: `${next.width}px` },
           ],
           { duration, easing },
         );
@@ -68,7 +70,7 @@ export function MovingTabs({
     return () => {
       observer.disconnect();
     };
-  }, [value, className]);
+  }, [value]);
   useLayoutEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const cancel = () => motion.current?.cancel();

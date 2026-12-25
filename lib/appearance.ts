@@ -91,8 +91,8 @@ export function applyAppearance(preference: Appearance, animate = false) {
     typeof root.animate === 'function';
   const previous: { element: Element; pseudo?: string; colors: Palette }[] = [];
   const timing = getComputedStyle(root);
-  const duration = durationMilliseconds(timing.getPropertyValue('--dur-medium'), 180);
-  const easing = timing.getPropertyValue('--ease-out').trim() || 'cubic-bezier(0.16, 1, 0.3, 1)';
+  const duration = durationMilliseconds(timing.getPropertyValue('--dur-medium'), 240);
+  const easing = timing.getPropertyValue('--ease-out').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)';
   if (allowed) {
     // Only visible paint participates; poster pixels and all geometry stay untouched.
     // Read presentation colors before cancelling, so reversals never jump to a target.
@@ -127,7 +127,7 @@ export function applyAppearance(preference: Appearance, animate = false) {
   root.dataset.theme = theme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', theme === 'dark' ? '#161719' : '#ffffff');
+    ?.setAttribute('content', theme === 'dark' ? '#090a0b' : '#ffffff');
   // Prevent a separate hover-color transition from delaying the new palette.
   // Leave opacity, geometry, check strokes and loading motion alone.
   if (typeof CSSTransition !== 'undefined')
@@ -191,4 +191,4 @@ export function subscribeAppearance(listener: () => void) {
 
 // Runs in <head> before paint, independent of React or the account dialog bundle.
 // Keep the storage key, allowed values and resolved palette aligned with the helpers above.
-export const appearanceScript = `(()=>{let p='system';try{const v=localStorage.getItem('${APPEARANCE_KEY}');if(v==='light'||v==='dark')p=v}catch{}const t=p==='system'?(matchMedia('${DARK_MEDIA}').matches?'dark':'light'):p;document.documentElement.dataset.appearance=p;document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',t==='dark'?'#161719':'#ffffff')})()`;
+export const appearanceScript = `(()=>{let p='system';try{const v=localStorage.getItem('${APPEARANCE_KEY}');if(v==='light'||v==='dark')p=v}catch{}const t=p==='system'?(matchMedia('${DARK_MEDIA}').matches?'dark':'light'):p;document.documentElement.dataset.appearance=p;document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',t==='dark'?'#090a0b':'#ffffff')})()`;

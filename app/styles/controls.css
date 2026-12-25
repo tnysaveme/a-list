@@ -14,10 +14,10 @@
 }
 .button {
   white-space: normal;
-  padding: var(--space-sm) var(--space-md);
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  padding: 11px 18px;
+  border: var(--rule-hair) solid var(--color-clear);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-2);
   transition:
     transform var(--dur-short) var(--ease-out),
     opacity var(--dur-short) var(--ease-out);
@@ -28,12 +28,11 @@
   color: var(--color-accent-ink);
 }
 .button.subtle {
-  background: var(--color-surface);
+  background: var(--color-paper-2);
   color: var(--color-ink);
 }
 .button.selected {
-  border-color: var(--color-ink);
-  background: var(--color-paper-2);
+  background: var(--color-hover-strong);
 }
 .text-link {
   padding: 0;
@@ -45,7 +44,7 @@
   height: var(--space-control);
   padding: 0;
   color: var(--color-muted);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-round);
 }
 input[type='checkbox'] {
   accent-color: var(--color-action);

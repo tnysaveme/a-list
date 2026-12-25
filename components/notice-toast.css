@@ -10,12 +10,18 @@
   width: max-content;
   max-width: calc(100% - var(--space-xl));
   padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-lg);
+  border: var(--rule-hair) solid var(--color-clear);
+  border-radius: 26px;
   background: var(--color-surface);
   color: var(--color-ink);
   font-size: var(--text-sm);
-  box-shadow: 0 8px 32px var(--color-shadow);
+  box-shadow: var(--shadow-float);
+}
+/* Messages clear the floating tabs, which a search or a selection hides. */
+@media (max-width: 59.99rem) {
+  body:has(.app-header:not([data-searching]) .main-nav) .toast {
+    bottom: calc(max(var(--space-md), env(safe-area-inset-bottom)) + 4.25rem);
+  }
 }
 /* Feedback stays above the selection actions instead of covering them. */
 body:has(.batch-bar[data-state='open']) .toast {

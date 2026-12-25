@@ -103,10 +103,10 @@
     background: var(--color-hover);
     color: var(--color-ink);
   }
-  :is(.button, .film-control):hover:where(
+  :is(.button, .film-control, .film-close):hover:where(
       :not(:disabled, [aria-disabled='true'], .disabled, [aria-busy='true'], [data-state='loading'])
     ) {
-    border-color: var(--color-rule-strong);
+    background: var(--color-hover-strong);
   }
   .button.primary:hover:where(
       :not(:disabled, [aria-disabled='true'], .disabled, [aria-busy='true'])
@@ -119,8 +119,7 @@
   .film-control.film-saved:hover:where(
       :not(:disabled, [aria-disabled='true'], [aria-busy='true'])
     ) {
-    background: var(--color-hover);
-    border-color: var(--color-rule-strong);
+    background: var(--color-hover-strong);
     color: var(--color-ink);
   }
   .button.account-danger:hover:where(:not(:disabled, [aria-disabled='true'], [aria-busy='true'])),
@@ -138,15 +137,11 @@
   }
   :is(.filter-list, .library-sections)
     > button:hover:where(:not(.active, :disabled, [aria-disabled='true'])) {
-    background: var(--color-hover-strong);
     color: var(--color-ink);
   }
   .nav-tabs > button:hover:where(:not(:disabled, [aria-disabled='true'])),
   .layout-toggle > button:hover:where(:not([aria-pressed='true'], :disabled)) {
     color: var(--color-ink);
-  }
-  .layout-toggle > button:hover:where(:not([aria-pressed='true'], :disabled)) {
-    background: var(--color-hover);
   }
   :is(.text-link, .film-read-more, .wordmark, .privacy-home, .calendar-help > summary):hover:where(
       :not(:disabled, [aria-disabled='true'], [aria-busy='true'])
@@ -172,7 +167,7 @@
     border-color: var(--color-accent-hover);
   }
   .sort-control:hover:where(:not(:has(:disabled))) {
-    border-color: var(--color-rule-strong);
+    background: var(--color-hover-strong);
   }
   .login-input:hover:where(:not(:has(:disabled))),
   .account-confirm input:hover:where(:not(:disabled)) {

@@ -1,34 +1,26 @@
-.library-sections > .moving-tab-indicator {
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-.library-sections[data-indicator-ready] > button.active {
-  background: none;
-}
+/* Shared moving selection; the static active style remains the no-JS fallback. */
 .moving-tab-indicator {
   position: absolute;
   top: 0;
   left: 0;
-  transform-origin: top left;
   pointer-events: none;
   opacity: 0;
   z-index: -1;
+  border-radius: var(--radius-control);
 }
 [data-indicator-ready] > .moving-tab-indicator {
   opacity: 1;
 }
-.nav-tabs > .moving-tab-indicator {
-  background: var(--color-ink);
-  border-radius: var(--radius-round);
+:is(.library-sections, .filter-list, .nav-tabs)[data-indicator-ready] > button.active {
+  background: none;
 }
+.library-sections > .moving-tab-indicator {
+  background: var(--color-raised);
+  box-shadow:
+    0 1px 2px var(--color-shadow),
+    0 2px 8px -2px var(--color-shadow);
+}
+.nav-tabs > .moving-tab-indicator,
 .filter-list > .moving-tab-indicator {
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
-}
-.nav-tabs[data-indicator-ready] > button.active::after {
-  display: none;
-}
-.filter-list[data-indicator-ready] button.active {
-  background: transparent;
-  box-shadow: none;
+  background: var(--color-hover-strong);
 }

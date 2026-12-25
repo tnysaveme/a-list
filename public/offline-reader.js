@@ -10,7 +10,7 @@ function applyTheme() {
     theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   document.documentElement.dataset.theme = theme;
   for (const meta of document.querySelectorAll('meta[name="theme-color"]'))
-    meta.content = theme === 'dark' ? '#161719' : '#ffffff';
+    meta.content = theme === 'dark' ? '#090a0b' : '#ffffff';
 }
 applyTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);

@@ -1,42 +1,49 @@
 /* Hallmark · genre: modern-minimal · macrostructure: Workbench · design-system: design.md · designed-as-app · nav: N5
  * states: default · hover · focus · active · disabled · loading · error · success */
 .app-header {
-  container: app-header / inline-size;
   position: sticky;
   top: 0;
   z-index: 30;
-  padding: max(var(--space-md), env(safe-area-inset-top, 0)) var(--space-md) 0;
   color: var(--color-ink);
-  /* Only the pill floats: films stay visible and clickable beside it. */
-  pointer-events: none;
+}
+/* The glass sits on the bar alone: an ancestor with a backdrop would trap the floating tabs. */
+.app-header-bar {
+  container: app-header / inline-size;
+  padding: max(var(--space-xs), env(safe-area-inset-top, 0)) var(--space-md) var(--space-xs);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
+}
+/* At the top of the page the bar is part of the canvas; its edge appears as films pass under it. */
+@supports (animation-timeline: scroll()) {
+  .app-header-bar {
+    animation: app-header-edge linear both;
+    animation-timeline: scroll();
+    animation-range: 0 var(--space-lg);
+  }
+}
+@keyframes app-header-edge {
+  from {
+    border-bottom-color: var(--color-clear);
+  }
 }
 .app-header-inner {
   display: flex;
   align-items: center;
-  gap: var(--space-2xs);
+  gap: var(--space-sm);
   width: 100%;
-  max-width: 760px;
-  min-height: var(--space-3xl);
+  max-width: 1264px;
   margin-inline: auto;
-  padding: var(--space-xs);
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-round);
-  background: color-mix(in oklch, var(--color-surface) 94%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
-  box-shadow:
-    0 1px 2px color-mix(in oklch, var(--color-shadow) 50%, transparent),
-    0 10px 28px -14px var(--color-shadow);
-  pointer-events: auto;
 }
-@supports not (backdrop-filter: blur(1px)) {
-  .app-header-inner {
-    background: var(--color-surface);
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-header-bar {
+    background: var(--color-paper);
   }
 }
 .app-header-brand {
   flex-shrink: 0;
-  padding-inline: var(--space-xs);
+  min-width: 0;
 }
 .app-header-control {
   display: inline-flex;
@@ -86,10 +93,13 @@
   flex: 1;
   min-width: 0;
   min-height: var(--space-control);
-  margin-inline: var(--space-2xs);
-  padding-inline: var(--space-xs);
-  border-inline: var(--rule-hair) solid var(--color-rule);
+  padding-inline: var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-2);
   color: var(--color-muted);
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    box-shadow var(--dur-hover) var(--ease-out);
 }
 .app-header-search-field > svg {
   flex-shrink: 0;
@@ -115,9 +125,9 @@
   color: var(--color-muted);
   opacity: 1;
 }
-.app-header-inner:has(.app-header-search-field input:focus-visible) {
-  border-color: var(--color-focus);
-  box-shadow: 0 0 0 1px var(--color-focus);
+.app-header-search-field:has(input:focus-visible) {
+  background: var(--color-surface);
+  box-shadow: 0 0 0 2px var(--color-focus);
 }
 .app-header-search-accessory {
   display: none;
@@ -137,25 +147,23 @@
 }
 .app-search-panel {
   z-index: var(--z-dropdown);
-  width: var(--radix-popover-trigger-width);
-  max-width: calc(100vw - var(--space-xl));
+  width: min(35rem, calc(100vw - var(--space-xl)));
   overflow: clip;
-  border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   color: var(--color-ink);
-  box-shadow: 0 12px 32px var(--color-shadow);
+  box-shadow: var(--shadow-float);
   transform-origin: var(--radix-popover-content-transform-origin);
   opacity: 0;
-  transform: translateY(-4px);
+  transform: translateY(-8px) scale(0.98);
   transition:
     opacity var(--dur-short) var(--ease-out),
     transform var(--dur-short) var(--ease-out);
 }
 .app-search-panel[data-state='open'] {
   opacity: 1;
-  transform: translateY(0);
-  transition-duration: var(--dur-medium);
+  transform: none;
+  transition-duration: var(--dur-medium), var(--dur-release);
 }
 .search-mobile-action {
   display: inline-flex;
@@ -208,11 +216,10 @@
   max-height: var(--radix-dropdown-menu-content-available-height);
   overflow-y: auto;
   padding: var(--space-xs);
-  border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   color: var(--color-ink);
-  box-shadow: 0 8px 32px var(--color-shadow);
+  box-shadow: var(--shadow-float);
   font-family: var(--font-body);
   opacity: 0;
   transform: translateY(-4px) scale(0.97);
@@ -276,12 +283,14 @@
   color: var(--color-danger);
 }
 @media (min-width: 40rem) {
+  .app-header-bar {
+    padding-inline: var(--space-xl);
+  }
   .app-header-inner {
-    gap: var(--space-sm);
-    padding-inline: var(--space-md);
+    gap: var(--space-md);
   }
   .app-header-search-field {
-    padding-inline: var(--space-md);
+    padding-inline-start: var(--space-md);
   }
   .app-header-search-accessory {
     display: flex;
@@ -309,11 +318,22 @@
     display: inline;
   }
 }
+/* Wide screens: the section tabs join the bar, beside the wordmark. */
+@media (min-width: 60rem) {
+  .app-header-search-field {
+    flex: 0 1 20rem;
+    margin-inline-start: auto;
+  }
+}
+@media (min-width: 70rem) {
+  .app-header-bar {
+    padding-inline: var(--space-2xl);
+  }
+}
 @media (max-width: 23rem) {
   .app-header-search-field {
     gap: var(--space-2xs);
-    margin-inline: 0;
-    padding-inline: var(--space-2xs);
+    padding-inline: var(--space-sm);
   }
   .app-header-search-field > svg {
     display: none;
@@ -324,7 +344,6 @@
   .app-header-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    border-radius: var(--radius-lg);
   }
   .app-header-brand {
     justify-self: start;
@@ -336,10 +355,6 @@
   .app-header-search-field {
     grid-column: 1 / -1;
     grid-row: 2;
-    margin: 0;
-    padding-inline: var(--space-xs);
-    border-inline: 0;
-    border-top: var(--rule-hair) solid var(--color-rule);
   }
   .app-header-search-field > svg {
     display: block;
@@ -354,7 +369,7 @@
     opacity: 0;
   }
   .app-search-panel[data-state='open'] {
-    transform: translateY(-4px);
+    transform: translateY(-8px) scale(0.98);
   }
 }
 .app-search-panel[data-instant='true'],

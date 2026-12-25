@@ -153,7 +153,9 @@
   display: none;
 }
 .login-panel h1 {
-  font-size: var(--text-xl);
+  font-size: var(--text-title);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
   margin-top: 0;
 }
 .login-shell > .login-colophon {

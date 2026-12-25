@@ -13,7 +13,7 @@
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-md);
-  margin-bottom: var(--space-md);
+  margin-bottom: var(--space-lg);
 }
 .sort-control.mobile-filter {
   display: none;
@@ -21,11 +21,8 @@
 .filter-list {
   display: flex;
   overflow-x: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   gap: var(--space-2xs);
-  padding: var(--space-2xs);
-  background: var(--color-paper-2);
-  border-radius: var(--radius-md);
   position: relative;
   isolation: isolate;
 }
@@ -34,14 +31,14 @@
   white-space: nowrap;
   min-width: var(--space-control);
   min-height: var(--space-control);
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-md);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-control);
   color: var(--color-muted);
   font-size: var(--text-xs);
   font-weight: 500;
 }
 .filter-list button.active {
-  background: var(--color-surface);
+  background: var(--color-hover-strong);
   color: var(--color-ink);
 }
 .filter-label {
@@ -61,10 +58,10 @@
   flex: 1;
   min-width: 0;
   min-height: var(--space-control);
-  padding-inline: var(--space-sm);
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  padding-inline: var(--space-md);
+  border: var(--rule-hair) solid var(--color-clear);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-2);
   color: var(--color-muted);
 }
 .sort-control select {
@@ -93,7 +90,6 @@
   }
   .filter-list button {
     flex: 1;
-    padding-inline: var(--space-sm);
     font-size: var(--text-sm);
   }
 }
@@ -121,7 +117,7 @@
     flex: initial;
   }
   .sort-control {
-    flex-basis: 164px;
+    flex-basis: 184px;
   }
 }
 @media (pointer: coarse) {
@@ -145,7 +141,7 @@
     gap: var(--space-2xs);
   }
   .sort-control {
-    padding-inline: var(--space-xs);
+    padding-inline: var(--space-md) var(--space-sm);
   }
   .sort-control > svg:first-child {
     display: none;
@@ -156,5 +152,11 @@
   }
   .archive-toolbar .sort-layout {
     width: 100%;
+  }
+}
+@media (max-width: 23.99rem) {
+  .sort-control {
+    gap: 0;
+    padding-inline: var(--space-sm) var(--space-xs);
   }
 }

@@ -9,17 +9,26 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-lg);
+  border: 0;
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
   color: var(--color-ink);
-  box-shadow: 0 24px 80px var(--color-shadow);
+  box-shadow: var(--shadow-dialog);
   opacity: 0;
-  transition: opacity var(--dur-short) var(--ease-out);
+  transform: scale(0.97);
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    transform var(--dur-medium) var(--ease-out);
+}
+/* A native modal already blocks the page. The sheet library would also switch this off and on
+   again, restyling every film twice while the dialog is trying to open. */
+html:has(.dialog[open]) body {
+  pointer-events: auto !important;
 }
 .dialog[data-state='open'] {
   opacity: 1;
-  transition-duration: var(--dur-medium);
+  transform: none;
+  transition-duration: var(--dur-medium), var(--dur-view);
 }
 .dialog::backdrop {
   background: var(--color-overlay);
@@ -28,7 +37,7 @@
 }
 .dialog[data-state='open']::backdrop {
   opacity: 1;
-  transition-duration: var(--dur-medium);
+  transition-duration: var(--dur-view);
 }
 .dialog-inner {
   position: relative;
@@ -42,10 +51,11 @@
   z-index: 4;
   color: var(--color-muted);
   background: var(--color-paper-2);
+  border-radius: var(--radius-round);
 }
 .dialog h2 {
   font-size: var(--text-xl);
-  line-height: 1.25;
+  line-height: 1.2;
   padding-inline-end: var(--space-xl);
 }
 @media (min-width: 40rem) {
@@ -58,15 +68,26 @@
   .dialog[data-state='open']::backdrop {
     opacity: 0;
   }
+  .dialog[data-state='open'] {
+    transform: scale(0.97);
+  }
   html[data-motion-input='keyboard'] .dialog[open][data-state='open'] {
     transform: none;
     opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .dialog,
   .dialog[data-state='open'],
   .dialog[data-state='open']::backdrop {
+    transform: none;
+    transition-property: opacity;
     transition-duration: var(--dur-short);
+  }
+  @starting-style {
+    .dialog[data-state='open'] {
+      transform: none;
+    }
   }
 }
 .dialog-mobile-actions {
@@ -81,11 +102,13 @@
   touch-action: pan-y pinch-zoom;
   user-select: text;
   animation: none;
-  transition: opacity var(--dur-short) var(--ease-out);
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    transform var(--dur-medium) var(--ease-out);
   will-change: auto;
 }
 .dialog[data-vaul-drawer][data-state='open'] {
-  transition-duration: var(--dur-medium);
+  transition-duration: var(--dur-medium), var(--dur-view);
 }
 @media (max-width: 39.99rem) {
   .dialog-drag-handle[data-vaul-handle] {
@@ -103,7 +126,7 @@
   .dialog-drag-handle::before {
     content: '';
     width: var(--space-xl);
-    height: var(--space-2xs);
+    height: 5px;
     border-radius: var(--radius-round);
     background: var(--color-rule-strong);
   }
@@ -115,9 +138,7 @@
   }
   .dialog[data-vaul-drawer][data-state='closed'] {
     transform: translateY(100%) !important;
-    transition:
-      transform var(--dur-medium) var(--ease-out),
-      opacity var(--dur-short) var(--ease-out) !important;
+    transition: transform var(--dur-sheet-exit) var(--ease-sheet) !important;
   }
   .dialog[open] {
     display: flex;
@@ -127,17 +148,15 @@
     width: 100%;
     max-width: 100%;
     max-height: calc(100dvh - max(var(--space-lg), env(safe-area-inset-top)));
-    border-bottom: 0;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     overflow: clip;
+    opacity: 1;
     transform: translateY(100%);
-    transition:
-      transform var(--dur-medium) var(--ease-out),
-      opacity var(--dur-short) var(--ease-out);
+    transition: transform var(--dur-sheet-exit) var(--ease-sheet);
   }
   .dialog[open][data-state='open'] {
     transform: translateY(0);
-    transition-duration: var(--dur-view), var(--dur-medium);
+    transition-duration: var(--dur-sheet);
   }
   .dialog > .dialog-inner {
     min-height: 0;
@@ -153,13 +172,14 @@
       max(var(--space-xs), env(safe-area-inset-bottom))
       max(var(--space-md), env(safe-area-inset-left));
     background: var(--color-surface);
-    border-top: var(--rule-hair) solid var(--color-rule);
+    box-shadow: 0 -1px 0 var(--color-rule);
   }
   .dialog-mobile-actions .button {
     min-width: var(--space-wide);
   }
   @starting-style {
     .dialog[open][data-state='open'] {
+      opacity: 1;
       transform: translateY(100%);
     }
   }
@@ -176,11 +196,15 @@
     transform: none;
     transition-property: opacity;
   }
+  .dialog[open][data-state='closed'] {
+    opacity: 0;
+  }
   .dialog[open][data-state='open'] {
     transition-duration: var(--dur-short);
   }
   @starting-style {
     .dialog[open][data-state='open'] {
+      opacity: 0;
       transform: none;
     }
   }

@@ -34,9 +34,9 @@ header > a {
   text-decoration: none;
 }
 h1 {
-  font-size: 2rem;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem);
+  letter-spacing: -0.035em;
+  line-height: 1.08;
   margin-top: 36px;
 }
 h2 {
@@ -56,10 +56,10 @@ button,
 input {
   font: inherit;
   min-height: 44px;
-  border-radius: 10px;
-  padding: 8px 12px;
-  border: 1px solid #b7b7b7;
-  background: transparent;
+  border-radius: 22px;
+  padding: 8px 18px;
+  border: 1px solid transparent;
+  background: rgb(128 128 128 / 0.16);
   color: inherit;
 }
 button,
@@ -79,6 +79,8 @@ input {
   display: block;
   width: 100%;
   margin: 8px 0 24px;
+  border-color: #8a8a8a;
+  background: transparent;
   font-size: 1rem;
 }
 article {
@@ -95,7 +97,7 @@ article {
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    background: #161719;
+    background: #090a0b;
     color: #f5f5f5;
   }
   #status,
@@ -116,7 +118,7 @@ button {
   overflow-wrap: anywhere;
 }
 :root[data-theme='dark'] {
-  background: #161719;
+  background: #090a0b;
   color: #f5f5f5;
   color-scheme: dark;
 }

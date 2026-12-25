@@ -868,7 +868,9 @@ test('inline search keeps focus, navigates results by keyboard and returns focus
   await expect(search).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('grid', { name: 'Film results' })).toHaveCount(0);
   await search.click();
-  await page.getByRole('heading', { name: 'Your Library', exact: true }).click();
+  await page
+    .getByRole('heading', { name: 'Your Library', exact: true })
+    .click({ position: { x: 20, y: 20 } });
   await expect(search).toHaveAttribute('aria-expanded', 'false');
 });
 
@@ -1206,7 +1208,7 @@ test('dialog exit retains its content and native modality until the fade complet
   await expect(trigger).toBeFocused();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await trigger.click();
-  await expect(page.locator('.movie-dialog')).toHaveCSS('transition-duration', '0.12s');
+  await expect(page.locator('.movie-dialog')).toHaveCSS('transition-duration', '0.14s');
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(trigger).toBeFocused();
@@ -1629,7 +1631,7 @@ test('appearance overrides the device, persists across routes and tabs, and foll
   await page.emulateMedia({ colorScheme: 'light' });
   await page.getByRole('radio', { name: 'Dark', exact: true }).check();
   await expect(html).toHaveCSS('color-scheme', 'dark');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#161719');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#090a0b');
   const other = await context.newPage();
   await other.emulateMedia({ colorScheme: 'light' });
   await other.goto('/privacy');
@@ -1710,6 +1712,8 @@ test('section navigation animates content and the active tab, and rapid reversal
     .toBe(1);
   await page.evaluate(() => {
     for (const a of document.getAnimations()) {
+      // The header's edge follows the scroll position, not the clock.
+      if (a.timeline !== document.timeline) continue;
       a.pause();
       a.currentTime = 400;
     }
@@ -1744,6 +1748,8 @@ test('grid and list move poster artwork, can reverse mid-flight, and settle with
   expect(frames.some((keyframes) => String(keyframes[0].transform).includes('scale('))).toBe(true);
   await page.evaluate(() => {
     for (const a of document.getAnimations()) {
+      // The header's edge follows the scroll position, not the clock.
+      if (a.timeline !== document.timeline) continue;
       a.pause();
       a.currentTime = 400;
     }
@@ -1901,14 +1907,14 @@ test('compiled duration tokens retain real animation times after CSS minificatio
         .locator('.nav-tabs > .moving-tab-indicator')
         .evaluate((el) => el.getAnimations()[0]?.effect?.getTiming().duration),
     )
-    .toBe(260);
+    .toBe(380);
   await expect(page.locator('html')).not.toHaveAttribute('data-content-motion');
   await page.getByRole('button', { name: 'List View', exact: true }).click();
   const posterDuration = await page
     .locator('.poster-button')
     .first()
     .evaluate((el) => el.getAnimations()[0]?.effect?.getTiming().duration);
-  expect(posterDuration).toBe(280);
+  expect(posterDuration).toBe(420);
 });
 
 test('saved library renders in the first HTML without a Discover flash or duplicate bootstrap fetches', async ({
@@ -2954,6 +2960,10 @@ for (const scenario of [
       await page.emulateMedia({ colorScheme });
       for (const width of [320, 375, 390, 414, 640, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 950 });
+        // Changing width can restart the entrance, which scales what is measured below.
+        await expect
+          .poll(() => page.locator('.movie-dialog').evaluate((el) => el.getAnimations().length))
+          .toBe(0);
         const layout = await page.locator('.movie-dialog').evaluate((el) => {
           const rect = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
           const title = rect('.film-title'),

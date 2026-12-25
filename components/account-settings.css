@@ -70,7 +70,8 @@
   user-select: none;
 }
 .appearance-option input:checked + span {
-  background: var(--color-surface);
+  background: var(--color-raised);
+  box-shadow: 0 1px 2px var(--color-shadow);
   color: var(--color-ink);
 }
 .appearance-option input:focus-visible + span {

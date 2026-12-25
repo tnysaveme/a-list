@@ -1,7 +1,8 @@
 'use client';
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
 import type { LibraryChanges } from '../hooks/use-library-changes';
 import type { useMovieDetails } from '../hooks/use-movie-details';
+import { flyPoster } from '../lib/poster-flight';
 import { phoneLayout, serverPhoneLayout, subscribePhoneLayout } from '../lib/phone-layout';
 import { Dialog } from './dialog';
 import { MovieActions, MovieDetails } from './movie-details';
@@ -20,6 +21,11 @@ export function FilmDialog({
 }) {
   const phone = useSyncExternalStore(subscribePhoneLayout, phoneLayout, serverPhoneLayout);
   const { savedIds, shelving } = optimistic;
+  const movieId = movie?.id;
+  // Runs after the dialog's own effect, once it is open and can be measured.
+  useLayoutEffect(() => {
+    if (movieId) return flyPoster(document.querySelector<HTMLDialogElement>('.movie-dialog[open]'));
+  }, [movieId]);
   return (
     <Dialog
       open={!!movie}

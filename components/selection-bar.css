@@ -6,7 +6,7 @@
   min-height: var(--space-control);
   padding: var(--space-sm);
   margin-bottom: var(--space-lg);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   background: var(--color-paper-2);
   font-size: var(--text-sm);
 }
@@ -96,9 +96,8 @@
   padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
   background: var(--color-action);
   color: var(--color-accent-ink);
-  border: var(--rule-hair) solid var(--color-rule-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 8px 32px var(--color-shadow);
+  border-radius: 28px;
+  box-shadow: var(--shadow-float);
 }
 .batch-bar > span {
   display: inline-flex;

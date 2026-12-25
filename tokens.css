@@ -5,11 +5,11 @@
   color-scheme: light;
   --color-paper: oklch(100% 0 0);
   --color-surface: oklch(100% 0 0);
-  --color-paper-2: oklch(97% 0 0);
+  --color-paper-2: oklch(96.8% 0.002 265);
   --color-ink: oklch(21% 0 0);
   --color-text-secondary: oklch(48% 0 0);
   --color-muted: var(--color-text-secondary);
-  --color-rule: oklch(90% 0 0);
+  --color-rule: oklch(91.5% 0.002 265);
   --color-rule-strong: oklch(66% 0 0);
   --color-action: oklch(25% 0 0);
   --color-accent: var(--color-action);
@@ -23,8 +23,10 @@
   --color-amber-wash: oklch(96% 0.025 80);
   --color-danger: oklch(47% 0.16 25);
   --color-danger-wash: oklch(96% 0.018 25);
-  --color-overlay: oklch(15% 0 0 / 0.42);
+  --color-overlay: oklch(15% 0 0 / 0.36);
   --color-shadow: oklch(15% 0 0 / 0.12);
+  --color-glass: oklch(100% 0 0 / 0.88);
+  --color-ring: oklch(15% 0 0 / 0.08);
   --color-on-dark: oklch(100% 0 0);
   --color-on-dark-muted: oklch(85% 0 0);
   --color-artwork-scrim: oklch(14% 0 0 / 0.8);
@@ -36,6 +38,8 @@
   --color-hover: color-mix(in oklch, var(--color-ink) 6%, var(--color-surface));
   --color-hover-strong: color-mix(in oklch, var(--color-ink) 11%, var(--color-surface));
   --color-on-action-hover: color-mix(in oklch, var(--color-accent-ink) 12%, var(--color-action));
+  /* A selected segment stands above its track in either appearance. */
+  --color-raised: var(--color-surface);
   --font-brand: var(--font-figtree), sans-serif;
   --font-body: var(--font-inter), sans-serif;
   --font-display: var(--font-body);
@@ -62,44 +66,57 @@
   --text-md: 1.125rem;
   --text-lg: 1.25rem;
   --text-xl: 1.75rem;
-  --text-display: clamp(1.5rem, 2.4vw, 2rem);
+  --text-title: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
+  --text-display: clamp(2rem, 1.4rem + 2.2vw, 3rem);
+  --track-display: -0.035em;
+  --track-heading: -0.022em;
   --radius-sm: 8px;
-  --radius-md: 8px;
-  --radius-lg: 16px;
+  --radius-md: 12px;
+  /* Half a control: a capsule on one line, a soft rectangle once its label wraps. */
+  --radius-control: 22px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
   --radius-poster: 12px;
   --radius-round: 100px;
   --rule-hair: 1px;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Large surfaces leave quickly and settle slowly, like a native sheet. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-short: 120ms;
-  --dur-hover: 140ms;
-  --dur-medium: 180ms;
-  --dur-press: 100ms;
-  --dur-release: 160ms;
-  --dur-view: 260ms;
-  --dur-results: 220ms;
-  --dur-layout: 280ms;
+  --dur-short: 140ms;
+  --dur-hover: 200ms;
+  --dur-medium: 240ms;
+  --dur-press: 120ms;
+  --dur-release: 320ms;
+  --dur-view: 380ms;
+  --dur-results: 280ms;
+  --dur-layout: 420ms;
+  --dur-sheet: 460ms;
+  --dur-sheet-exit: 280ms;
   /* The rare sign-in greeting gets a short reading beat and a gentler page reveal. */
   --dur-welcome-enter: 400ms;
   --dur-artwork-reveal: 1200ms;
   --dur-welcome-hold: 1600ms;
   --dur-welcome-fade: 800ms;
+  --shadow-raised: 0 1px 2px var(--color-shadow), 0 12px 28px -12px var(--color-shadow);
+  --shadow-float: 0 0 0 1px var(--color-ring), 0 16px 48px -12px var(--color-shadow);
+  --shadow-dialog: 0 0 0 1px var(--color-ring), 0 32px 96px -24px oklch(0% 0 0 / 0.4);
   --z-dropdown: 40;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-paper: oklch(20% 0.004 250);
-  --color-surface: oklch(24% 0.004 250);
-  --color-paper-2: oklch(28% 0.004 250);
-  --color-ink: oklch(94% 0.002 250);
+  --color-paper: oklch(14.5% 0.003 265);
+  --color-surface: oklch(19.5% 0.004 265);
+  --color-paper-2: oklch(24% 0.005 265);
+  --color-ink: oklch(96% 0.002 265);
   --color-text-secondary: oklch(72% 0.006 250);
-  --color-rule: oklch(34% 0.004 250);
+  --color-rule: oklch(29% 0.005 265);
   --color-rule-strong: oklch(54% 0.006 250);
-  --color-action: oklch(94% 0.002 250);
+  --color-action: oklch(96% 0.002 265);
   --color-accent-hover: oklch(83% 0.003 250);
   --color-accent-ink: oklch(21% 0.004 250);
-  --color-accent-wash: oklch(30% 0.004 250);
+  --color-accent-wash: oklch(26% 0.005 265);
   --color-focus: oklch(73% 0.14 255);
   --color-green: oklch(78% 0.1 155);
   --color-green-wash: oklch(28% 0.03 155);
@@ -107,24 +124,27 @@
   --color-amber-wash: oklch(29% 0.025 80);
   --color-danger: oklch(77% 0.13 25);
   --color-danger-wash: oklch(28% 0.035 25);
-  --color-overlay: oklch(8% 0.003 250 / 0.66);
-  --color-shadow: oklch(5% 0.002 250 / 0.4);
+  --color-overlay: oklch(5% 0.003 265 / 0.64);
+  --color-shadow: oklch(5% 0.002 265 / 0.5);
+  --color-glass: oklch(14.5% 0.003 265 / 0.84);
+  --color-ring: oklch(100% 0 0 / 0.1);
+  --color-raised: oklch(33% 0.006 265);
 }
 /* System appearance also works before JavaScript, or with JavaScript disabled. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --color-paper: oklch(20% 0.004 250);
-    --color-surface: oklch(24% 0.004 250);
-    --color-paper-2: oklch(28% 0.004 250);
-    --color-ink: oklch(94% 0.002 250);
+    --color-paper: oklch(14.5% 0.003 265);
+    --color-surface: oklch(19.5% 0.004 265);
+    --color-paper-2: oklch(24% 0.005 265);
+    --color-ink: oklch(96% 0.002 265);
     --color-text-secondary: oklch(72% 0.006 250);
-    --color-rule: oklch(34% 0.004 250);
+    --color-rule: oklch(29% 0.005 265);
     --color-rule-strong: oklch(54% 0.006 250);
-    --color-action: oklch(94% 0.002 250);
+    --color-action: oklch(96% 0.002 265);
     --color-accent-hover: oklch(83% 0.003 250);
     --color-accent-ink: oklch(21% 0.004 250);
-    --color-accent-wash: oklch(30% 0.004 250);
+    --color-accent-wash: oklch(26% 0.005 265);
     --color-focus: oklch(73% 0.14 255);
     --color-green: oklch(78% 0.1 155);
     --color-green-wash: oklch(28% 0.03 155);
@@ -132,7 +152,10 @@
     --color-amber-wash: oklch(29% 0.025 80);
     --color-danger: oklch(77% 0.13 25);
     --color-danger-wash: oklch(28% 0.035 25);
-    --color-overlay: oklch(8% 0.003 250 / 0.66);
-    --color-shadow: oklch(5% 0.002 250 / 0.4);
+    --color-overlay: oklch(5% 0.003 265 / 0.64);
+    --color-shadow: oklch(5% 0.002 265 / 0.5);
+    --color-glass: oklch(14.5% 0.003 265 / 0.84);
+    --color-ring: oklch(100% 0 0 / 0.1);
+    --color-raised: oklch(33% 0.006 265);
   }
 }

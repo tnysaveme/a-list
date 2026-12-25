@@ -8,14 +8,21 @@
 }
 html {
   /* Anchored and focused content clears the floating header. */
-  scroll-padding-top: calc(var(--space-3xl) + var(--space-xl));
+  scroll-padding-top: calc(var(--space-3xl) + var(--space-md));
   scrollbar-gutter: stable;
 }
 body {
   margin: 0;
   font-size: var(--text-base);
+  min-height: 100dvh;
   line-height: 1.5;
+  letter-spacing: -0.008em;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+/* The strip kept for a scrollbar dims with the page behind an open dialog. */
+html:has(.dialog[data-state='open']) {
+  background: color-mix(in oklch, var(--color-paper), oklch(5% 0 0) 40%);
 }
 ::selection {
   background: var(--color-action);
@@ -78,7 +85,7 @@ h3 {
 }
 h1,
 h2 {
-  letter-spacing: -0.035em;
+  letter-spacing: var(--track-heading);
   font-weight: 600;
 }
 h3 {
@@ -124,7 +131,8 @@ a svg {
 .main-content {
   max-width: 1360px;
   margin-inline: auto;
-  padding: var(--space-xl) var(--space-md) var(--space-xl);
+  /* The last films and the footer clear the floating tabs. */
+  padding: var(--space-xl) var(--space-md) calc(var(--space-3xl) + var(--space-xl));
 }
 .spin {
   animation: spin 1s linear infinite;
@@ -136,7 +144,12 @@ a svg {
 }
 @media (min-width: 40rem) {
   .main-content {
-    padding: var(--space-xl);
+    padding-inline: var(--space-xl);
+  }
+}
+@media (min-width: 60rem) {
+  .main-content {
+    padding-block: var(--space-section) var(--space-xl);
   }
 }
 @media (min-width: 70rem) {

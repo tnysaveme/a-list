@@ -259,7 +259,7 @@ test('account menus use anchored motion for pointers and immediate keyboard open
   await trigger.click();
   const menu = page.locator('.app-header-menu');
   await expect(menu).toBeVisible();
-  await expect(menu).toHaveCSS('transition-duration', '0.12s, 0.18s');
+  await expect(menu).toHaveCSS('transition-duration', '0.14s, 0.24s');
   await expect(menu).toHaveCSS('transform', 'none');
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);

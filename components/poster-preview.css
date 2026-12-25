@@ -5,13 +5,12 @@
   max-height: var(--radix-hover-card-content-available-height);
   overflow-y: auto;
   padding: var(--space-lg);
-  border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   color: var(--color-ink);
-  box-shadow: 0 16px 48px var(--color-shadow);
+  box-shadow: var(--shadow-float);
   transform-origin: var(--radix-hover-card-content-transform-origin);
-  animation: preview-enter var(--dur-medium) var(--ease-out);
+  animation: preview-enter var(--dur-release) var(--ease-out);
 }
 .film-preview-meta {
   font-size: var(--text-xs);
@@ -21,7 +20,7 @@
   margin-top: var(--space-xs);
   font-size: var(--text-lg);
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: var(--track-heading);
   line-height: 1.2;
 }
 .film-preview-overview {
