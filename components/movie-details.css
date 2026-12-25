@@ -671,3 +671,18 @@ html[data-motion-input='keyboard'] .film-read-more svg {
     flex: 1 1 100%;
   }
 }
+/* Three saved-film labels need about 17 times the text size; below that, one action per row. */
+@container film-sheet (width < 17.5rem) {
+  .dialog-mobile-actions:has(> .film-library-actions[data-compact]) {
+    flex-wrap: wrap;
+  }
+  .dialog-mobile-actions > .film-library-actions[data-compact] {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .dialog-mobile-actions > .film-library-actions[data-compact] .film-control {
+    flex: 1 1 100%;
+    flex-direction: row;
+    gap: var(--space-xs);
+  }
+}

@@ -244,6 +244,43 @@ for (const width of [320, 390])
     await even('.dialog-mobile-actions .film-control', 3);
   });
 
+test('saved-film actions stay apart at large text sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'View Fixture Film 00', exact: true }).click();
+  const labels = page.locator('.dialog-mobile-actions .film-control > span');
+  await expect(labels).toHaveText(['Remove', 'Downloaded', 'Watched']);
+  const rows = () =>
+    labels.evaluateAll((nodes) => {
+      const boxes = nodes.map((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return range.getBoundingClientRect();
+      });
+      const overlaps = boxes.some((a, i) =>
+        boxes
+          .slice(i + 1)
+          .some(
+            (b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
+          ),
+      );
+      return { overlaps, rows: new Set(boxes.map((box) => Math.round(box.top))).size };
+    });
+  expect(await rows()).toEqual({ overlaps: false, rows: 1 });
+  for (const [width, scale] of [
+    [320, 130],
+    [360, 150],
+    [390, 200],
+    [430, 200],
+  ]) {
+    // The text size comes first: Chromium rechecks the sheet's own width rule as it resizes.
+    await page.addStyleTag({ content: `:root { font-size: ${scale}%; }` });
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(rows).toEqual({ overlaps: false, rows: 3 });
+    await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeInViewport();
+  }
+});
+
 /** Holds every membership read, so nothing can be confirmed until `release` runs. */
 async function holdConfirmation(page: Page) {
   let release!: () => void;
