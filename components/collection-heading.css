@@ -84,7 +84,7 @@
     0 1px 2px var(--color-shadow);
   color: var(--color-ink);
 }
-@media (min-width: 40rem) {
+@media (min-width: 43rem) {
   /* Without filters, the lone sort control joins the heading row. */
   .collection:has(> .archive-toolbar) {
     display: flex;
@@ -100,6 +100,8 @@
     flex: 1 1 0;
     margin-bottom: var(--space-md);
   }
+}
+@media (min-width: 40rem) {
   .selection-button {
     width: auto;
     padding-inline: var(--space-md);
@@ -162,8 +164,23 @@
   font-size: var(--text-xs);
 }
 @media (max-width: 21.99rem) {
-  /* The smallest phones keep the whole heading on one line; the button keeps its name. */
-  .collection:has(> .archive-toolbar) .selection-button > span {
+  .section-heading,
+  .section-heading h2 {
+    column-gap: var(--space-2xs);
+  }
+  .section-heading h2 {
+    font-size: var(--text-base);
+  }
+}
+@media (max-width: 27rem) {
+  .selection-button {
+    padding-inline: var(--space-xs);
+    gap: var(--space-2xs);
+  }
+}
+@media (max-width: 24.25rem) {
+  /* Narrow phones keep the heading and its count on one line; the button keeps its name. */
+  .selection-button > span {
     position: absolute;
     width: 1px;
     height: 1px;

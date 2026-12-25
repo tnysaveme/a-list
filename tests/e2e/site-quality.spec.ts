@@ -535,3 +535,67 @@ test.describe('touch film browsing', () => {
     }
   });
 });
+
+test('headings keep their count beside them, and a quiet week keeps its next release readable', async ({
+  page,
+  request,
+}) => {
+  const later = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
+  const release = {
+    kind: 'Subscription',
+    date: later,
+    confidence: 'rumored',
+    source: 'https://example.invalid/release',
+    sourceName: 'Fixture',
+  };
+  await request.post('http://127.0.0.1:4318/_control', {
+    data: {
+      movieReleases: {
+        ...Object.fromEntries(Array.from({ length: 27 }, (_, i) => [String(i + 1), []])),
+        '2': [release],
+      },
+      movieMetadata: { '2': { title: 'The Assassination of Jesse James by the Coward' } },
+    },
+  });
+  const headers = { origin: 'http://127.0.0.1:4317' };
+  for (const [action, ids] of [
+    ['watch', Array.from({ length: 10 }, (_, i) => String(i + 3))],
+    ['download', Array.from({ length: 5 }, (_, i) => String(i + 13))],
+  ])
+    await page.request.post('/api/library', { data: { action, ids }, headers });
+  const main = page.locator('#main');
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/');
+  // Phones and tablets draw their scrollbar over the page.
+  await page.addStyleTag({ content: 'html { scrollbar-width: none; }' });
+  for (const [shelf, title] of [
+    ['Watched', 'Watched Films'],
+    ['Downloaded', 'Downloaded'],
+    ['To Watch', 'Saved Films'],
+  ]) {
+    await main.locator('.library-sections button', { hasText: shelf }).click();
+    const heading = main.locator('#collection-heading');
+    await expect(heading).toContainText(title);
+    await expect(main.locator('.collection-results')).toHaveAttribute('aria-busy', 'false');
+    for (const width of [320, 360, 375, 388, 390, 412, 640, 688, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(main.getByRole('button', { name: 'Select Films' })).toBeVisible();
+      const [text, count] = await heading.evaluate((node) => {
+        const range = document.createRange();
+        range.selectNode(node.firstChild!);
+        const rows = [...range.getClientRects()].map((row) => row.bottom);
+        return [rows, node.querySelector('.heading-count')!.getBoundingClientRect().bottom];
+      });
+      expect(text, `${title} wraps at ${width}px`).toHaveLength(1);
+      expect(Math.abs(text[0] - count), `${title} count at ${width}px`).toBeLessThan(12);
+    }
+  }
+  const next = main.locator('.next-up > div');
+  for (const width of [640, 768, 900, 1024, 1119, 1120, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(next).toContainText('Jesse James');
+    const box = (await next.boundingBox())!;
+    expect(box.width, `next release at ${width}px`).toBeGreaterThan(130);
+    expect(box.height, `next release at ${width}px`).toBeLessThan(140);
+  }
+});

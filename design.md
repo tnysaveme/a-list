@@ -61,6 +61,8 @@ Calendar settings place Subscribe and copy/download controls before summary coun
 
 Collections and Home Releases state that dates follow US listings. Film titles and their metadata open details through one accessible action, separate from save and selection controls. Cards show Available, Coming Soon or Unconfirmed as visible text. The poster's corner button adds an unsaved film to the library and removes a saved one, with Undo for each removal; details offer the same Remove from Library action. The poster and title open details.
 
+A list's heading and count stay on one line at every width: up to 388px wide, Select shows only its icon and keeps its name. In a quiet week, the next release sits below the message until there is room for both side by side, from 1120px.
+
 On phones the page title is compact and This Week starts collapsed, with a release count and an explicit expand control. Desktop keeps the agenda visible. Expanding it preserves the same release rows and certainty labels. Long mobile film titles use the full reading width beneath their artwork; enlarged text also switches short identities to that layout when the remaining column becomes too narrow. Detail titles remain complete, actions wrap when needed, and Done remains reachable.
 
 Calendar previews include production years, label tentative dates Unconfirmed, and open the corresponding film with a clean modal handoff. The subscription action has an always-visible explanation of the 1pm GMT, 30-minute reminder and its optional alert. Counts use singular labels when appropriate. Inline Privacy links are underlined at rest, and labelled button groups expose their group role.

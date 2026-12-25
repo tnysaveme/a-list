@@ -196,6 +196,12 @@
     transform: none;
   }
 }
+@media (max-width: 69.99rem) {
+  /* Side by side, the next release would leave its title too little room. */
+  .week-quiet > .next-up {
+    flex-basis: 100%;
+  }
+}
 @media (max-width: 899px) {
   .week-releases {
     display: flex;
@@ -259,8 +265,5 @@
   }
   .week-quiet {
     gap: var(--space-sm);
-  }
-  .week-quiet > .next-up {
-    flex-basis: 100%;
   }
 }
