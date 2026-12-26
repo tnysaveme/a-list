@@ -601,3 +601,48 @@ test('headings keep their count beside them, and a quiet week keeps its next rel
     expect(box.height, `next release at ${width}px`).toBeLessThan(140);
   }
 });
+
+test('This Week keeps long words in titles whole on phones, tablets and small computers', async ({
+  page,
+  request,
+}) => {
+  const titles = ['Springsteen: Deliver Me from Nowhere', 'Frankenstein', 'Transformers One'];
+  const release = {
+    kind: 'Subscription',
+    platform: 'Prime Video',
+    date: releaseDay(),
+    confidence: 'listed',
+    source: 'https://example.invalid/release',
+    sourceName: 'Fixture',
+  };
+  await request.post('http://127.0.0.1:4318/_control', {
+    data: {
+      movieReleases: Object.fromEntries(titles.map((_, i) => [String(i + 1), [release]])),
+      movieMetadata: Object.fromEntries(titles.map((title, i) => [String(i + 1), { title }])),
+    },
+  });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  // Phones and tablets draw their scrollbar over the page.
+  await page.addStyleTag({ content: 'html { scrollbar-width: none; }' });
+  await page.getByRole('button', { name: 'Show This Week', exact: true }).click();
+  const names = page.locator('#main .week-film strong');
+  await expect(names).toHaveCount(3);
+  for (const width of [320, 344, 352, 360, 375, 390, 412, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const split = await names.evaluateAll((nodes) =>
+      nodes.flatMap((node) => {
+        const text = node.firstChild as Text;
+        return [...text.data.matchAll(/\S+/g)]
+          .filter((word) => {
+            const range = document.createRange();
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            return range.getClientRects().length > 1;
+          })
+          .map((word) => word[0]);
+      }),
+    );
+    expect(split, `split words at ${width}px`).toEqual([]);
+  }
+});

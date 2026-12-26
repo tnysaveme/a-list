@@ -202,6 +202,12 @@
     flex-basis: 100%;
   }
 }
+@media (max-width: 79.99rem) {
+  /* Titles need the room: a long word should stay whole beside the date and poster. */
+  .week-releases .week-release {
+    column-gap: var(--space-sm);
+  }
+}
 @media (max-width: 899px) {
   .week-releases {
     display: flex;
@@ -215,7 +221,7 @@
     scroll-padding-inline: var(--space-xl);
   }
   .week-releases > li {
-    flex: 0 0 min(300px, 92%);
+    flex: 0 0 min(300px, 100%);
     scroll-snap-align: start;
   }
 }
@@ -265,5 +271,21 @@
   }
   .week-quiet {
     gap: var(--space-sm);
+  }
+}
+@media (max-width: 21.99rem) {
+  /* The smallest phones trade the arrow and some artwork for the title. */
+  .week-releases .week-release {
+    grid-template-columns: var(--space-control) 48px minmax(0, 1fr);
+    padding-inline-end: var(--space-sm);
+  }
+  .week-artwork {
+    width: 48px;
+  }
+  .week-film strong {
+    font-size: var(--text-sm);
+  }
+  .week-open {
+    display: none;
   }
 }
