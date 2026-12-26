@@ -1,6 +1,7 @@
 import { releaseForView } from './catalogue-view';
 import { mediumDate, relativeDay, shortDateInYear } from './date-format';
-import { verifiedReleases, type Movie, type Release } from './model';
+import { verifiedReleases, type Movie } from './model';
+import { streamingService } from './release-labels';
 
 const SOON_DAYS = 14;
 const DAY = 86_400_000;
@@ -20,9 +21,6 @@ export type CardRelease = {
   next: { label: string; unconfirmed: boolean } | null;
 };
 
-const serviceName = (release: Release) =>
-  release.platform || (release.kind === 'Subscription' ? 'Subscription' : null);
-
 /** What a card says about a film's home release in this view, or null when it has none. */
 export function cardRelease(movie: Movie, filter: string, today: string): CardRelease | null {
   const shown = releaseForView(movie, filter, today);
@@ -39,7 +37,7 @@ export function cardRelease(movie: Movie, filter: string, today: string): CardRe
       available: false,
       unconfirmed,
       countdown: countdown === 'tomorrow' ? null : countdown,
-      service: serviceName(shown),
+      service: streamingService(shown),
       next: null,
     };
   }
@@ -58,10 +56,10 @@ export function cardRelease(movie: Movie, filter: string, today: string): CardRe
     available: true,
     unconfirmed: false,
     countdown: null,
-    service: serviceName(best),
+    service: streamingService(best),
     next: next
       ? {
-          label: `${serviceName(next)} ${day(next.date)}`,
+          label: `${streamingService(next)} ${day(next.date)}`,
           unconfirmed: next.confidence === 'rumored',
         }
       : null,

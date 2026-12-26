@@ -1,5 +1,5 @@
 import type { Movie, Release } from './model';
-import { releaseService, releaseServices } from './release-labels';
+import { streamingService } from './release-labels';
 
 export type DatedRelease = Pick<Release, 'date' | 'confidence'>;
 /** One way to watch a film whose date differs from when the summary was last dismissed. */
@@ -30,28 +30,21 @@ export function remainingChanges(
   return shown.films.filter(({ movie }) => present.has(movie.id));
 }
 
-/** The same change to several ways of watching reads once. */
+/** The same change to several ways of watching reads once, naming only streaming services. */
 export function changeLines(changes: DateChange[]) {
   const lines = new Map<string, { change: DateChange; services: string[] }>();
   for (const change of changes) {
     const { previous, current } = change;
     const key = [previous, current].map((v) => (v ? `${v.date} ${v.confidence}` : '')).join('>');
     const line = lines.get(key) || { change, services: [] };
-    const service = releaseService(change);
-    if (!line.services.includes(service)) line.services.push(service);
+    const service = streamingService(change);
+    if (service && !line.services.includes(service)) line.services.push(service);
     lines.set(key, line);
   }
   return [...lines].map(([key, { change, services }]) => ({
     key,
     previous: change.previous,
     current: change.current,
-    // Renting at a premium is still renting.
-    services: services
-      .filter(
-        (name) =>
-          name !== releaseServices.PVOD ||
-          !services.some((other) => other === releaseServices.Digital),
-      )
-      .join(' · '),
+    services: services.join(' · '),
   }));
 }

@@ -137,6 +137,15 @@ test('cards say when and where to watch, and leave the rest to list rows and pre
   await expect(card('4')).not.toContainText('in 5 days');
   for (const id of ['1', '2', '3', '4'])
     await expect(card(id)).not.toContainText(/Digital|PVOD|rent|Coming Soon/i);
+  // Neither does This Week, which holds the premium rental, nor search.
+  await expect(main.locator('.week-release')).toHaveCount(2);
+  await expect(main).not.toContainText(/rent or buy|rental|PVOD/i);
+  await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 02');
+  const result = page.locator('.search-result').first();
+  await expect(result).toContainText('Coming Soon');
+  await expect(result).not.toContainText(/rent|purchase|PVOD/i);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'View Fixture Film 01', exact: true }).hover();
   await expect(page.locator('.film-preview-release')).toContainText(`Hulu · Since ${short(-40)}`);

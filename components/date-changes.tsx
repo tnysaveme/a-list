@@ -115,7 +115,7 @@ export function DateChangesSummary({
                       <span className="date-change-dates">
                         <ChangeText line={line} currentDay={currentDay} />
                       </span>
-                      <span>{line.services}</span>
+                      {line.services && <span>{line.services}</span>}
                       {line.current?.confidence === 'rumored' &&
                         line.previous?.date !== line.current.date && (
                           <span className="release-unconfirmed">{releaseLabels.unconfirmed}</span>

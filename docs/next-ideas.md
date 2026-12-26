@@ -38,7 +38,7 @@ Asked for on 25 December 2026. A Dates Changed panel above This Week lists the T
 
 ## Card wording
 
-Asked for on 26 December 2026. Cards lead with when a film can be watched, name the streaming service, and no longer say Digital, PVOD or "rent or buy". `lib/card-release.ts` holds the rules, and `design.md` describes them.
+Asked for on 26 December 2026. Cards lead with when a film can be watched, name the streaming service, and no longer say Digital, PVOD or "rent or buy". Neither do search results, This Week, Next on your horizon or Dates Changed. `lib/card-release.ts` holds the rules, and `design.md` describes them.
 
 # Other ideas
 

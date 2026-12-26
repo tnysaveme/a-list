@@ -8,11 +8,6 @@ export const releaseLabels = {
   unconfirmed: 'Unconfirmed',
 } as const;
 
-/** How a release is watched, when no service is named. */
-export const releaseServices: Record<Release['kind'], string> = {
-  Digital: 'Rent or buy',
-  PVOD: 'Premium rent or buy',
-  Subscription: 'Subscription',
-};
-export const releaseService = (release: { kind: Release['kind']; platform?: string | null }) =>
-  release.platform || releaseServices[release.kind];
+/** The service that streams a release. Only film details describe a rental or purchase. */
+export const streamingService = (release: { kind: Release['kind']; platform?: string | null }) =>
+  release.platform || (release.kind === 'Subscription' ? 'Subscription' : null);

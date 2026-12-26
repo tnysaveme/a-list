@@ -29,14 +29,11 @@ const early = '2026-12-25T10:00:00.000000Z',
 
 test('one change to several ways of watching reads once, and different ones stay apart', () => {
   const lines = (...changes: DateChange[]) => changeLines(changes).map((line) => line.services);
-  assert.deepEqual(lines(change({ kind: 'PVOD' }), change({})), ['Rent or buy']);
-  assert.deepEqual(lines(change({ kind: 'PVOD' })), ['Premium rent or buy']);
-  assert.deepEqual(lines(change({}), change({ kind: 'Subscription', platform: 'MUBI' })), [
-    'Rent or buy · MUBI',
-  ]);
+  assert.deepEqual(lines(change({ kind: 'PVOD' }), change({})), ['']);
+  assert.deepEqual(lines(change({}), change({ kind: 'Subscription', platform: 'MUBI' })), ['MUBI']);
   assert.deepEqual(
     lines(change({}), change({ kind: 'Subscription', current: listed('2099-02-01') })),
-    ['Rent or buy', 'Subscription'],
+    ['', 'Subscription'],
   );
   assert.equal(
     lines(

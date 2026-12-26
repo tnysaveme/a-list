@@ -1,5 +1,5 @@
 import { availableRelease, displayRelease, type Movie } from './model';
-import { releaseLabels } from './release-labels';
+import { releaseLabels, streamingService } from './release-labels';
 import { mediumDate } from './date-format';
 import { titleMatcher } from './title-match';
 import { theatricalStatus } from './theatrical';
@@ -55,18 +55,11 @@ export function searchReleaseSummary(movie: Movie, today: string): string {
     return theatrical ? `${releaseLabels.unknown} · ${theatrical.label}` : releaseLabels.unknown;
   }
   const date = mediumDate(release.date);
-  const window =
-    release.platform ||
-    (release.kind === 'Subscription'
-      ? 'Subscription'
-      : release.kind === 'PVOD'
-        ? 'Premium rental/purchase'
-        : 'Digital rental/purchase');
   const status =
     release.confidence === 'rumored'
       ? releaseLabels.unconfirmed
       : available
         ? releaseLabels.available
         : releaseLabels.soon;
-  return `${window} · ${status} · ${date}`;
+  return [streamingService(release), status, date].filter(Boolean).join(' · ');
 }

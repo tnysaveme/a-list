@@ -27,10 +27,7 @@ test('fresh Prada search result replaces the stale catalogue entry without losin
     ['12409', '2379'],
   );
   assert.equal(found[0].releases[0].date, '2026-06-30');
-  assert.equal(
-    searchReleaseSummary(found[0], '2026-10-23'),
-    'Digital rental/purchase · Available · Jun 30, 2026',
-  );
+  assert.equal(searchReleaseSummary(found[0], '2026-10-23'), 'Available · Jun 30, 2026');
 });
 test('a newer search response can withdraw a date; merging does not resurrect stale releases', () => {
   const found = searchMatches([fresh], [stale], 'prada', '2026-10-23');
@@ -64,10 +61,7 @@ test('search labels distinguish subscription, future dates, and unconfirmed repo
     'Disney+ / Hulu · Coming Soon · Jul 29, 2026',
   );
   const rumor = { ...fresh, releases: [{ ...fresh.releases[0], confidence: 'rumored' as const }] };
-  assert.equal(
-    searchReleaseSummary(rumor, '2026-10-23'),
-    'Digital rental/purchase · Unconfirmed · Jun 30, 2026',
-  );
+  assert.equal(searchReleaseSummary(rumor, '2026-10-23'), 'Unconfirmed · Jun 30, 2026');
   assert.doesNotMatch(searchReleaseSummary(rumor, '2026-10-23'), /Available/);
 });
 

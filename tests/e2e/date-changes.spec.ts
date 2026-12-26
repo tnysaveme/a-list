@@ -71,7 +71,7 @@ test('changed dates arrive with the page, open their films and stay dismissed', 
   await expect(summary(page).getByRole('heading')).toHaveText('Dates Changed');
   await expect(summary(page)).toContainText('4 films');
   await expect(rows(page)).toHaveCount(3);
-  await expect(rows(page).nth(0)).toContainText(/Dec 30, 2099 moved to Dec 25, 2099\s*Rent or buy/);
+  await expect(rows(page).nth(0)).toContainText(/Dec 30, 2099 moved to Dec 25, 2099$/);
   await expect(rows(page).nth(1)).toContainText(/Now dated Jan 29, 2099\s*HBO Max\s*Unconfirmed/);
   await expect(rows(page).nth(2)).toContainText('Jan 8, 2099, now confirmed');
   await summary(page).getByRole('button', { name: 'Show all 4 films' }).click();

@@ -16,6 +16,8 @@ export function NextUp({
   onOpen: (movie: Movie) => void;
 }) {
   const arrival = relativeDay(release.date, currentDay);
+  const service =
+    release.platform || (release.kind === 'Subscription' ? 'Included with a subscription' : null);
   return (
     <aside className="next-up">
       <span className="next-up-date">
@@ -35,14 +37,7 @@ export function NextUp({
           <ArrowUpRight aria-hidden="true" size={16} />
         </button>
       </div>
-      <span className="next-up-type">
-        {release.platform ||
-          (release.kind === 'Subscription'
-            ? 'Included with a subscription'
-            : release.kind === 'PVOD'
-              ? 'Premium rental or purchase'
-              : 'Rent or buy at home')}
-      </span>
+      {service && <span className="next-up-type">{service}</span>}
       <span className="next-up-calendar">
         <CalendarDays size={16} aria-hidden="true" />
         <span className="next-up-track-label">Included in Your Feed</span>
