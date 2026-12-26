@@ -789,13 +789,15 @@ intro and toolbar spacing is tighter so artwork appears earlier in the viewport.
 
 ### Release wording on cards
 
-A card answers "when and where can I watch this?" (`lib/card-release.ts`):
+A card in the grid answers one question, "when can I watch this?" (`lib/card-release.ts`):
 
-- **Available:** `Available now`, then the streaming service. Streaming comes before a rental, whichever is newer. A film to rent or buy names no service and says nothing more, unless it reaches a service later: `Netflix Jan 1`.
-- **Upcoming:** the date, with a countdown in the last two weeks (`Dec 29 in 3 days`), or `Tomorrow`. The service goes below when there is one.
+- **Available:** `Available now`.
+- **Upcoming:** the date, with a countdown in the last two weeks (`Dec 29 in 3 days`), or `Tomorrow`.
 - **Unconfirmed:** the date with an amber `Unconfirmed`, and never a countdown.
 
-Cards, search results, This Week, Next on your horizon and Dates Changed name a streaming service or subscription, or nothing (`streamingService`). They never say Digital, PVOD or "rent or buy"; film details do. Your Library's grid leaves out the year and the date behind `Available now`. List rows and hover previews show both, and Discover's grid keeps the year. Cards have no coloured dots: words carry the certainty, and the note under the films explains them.
+List rows and hover previews add where, and since when: `Hulu · since Jan 20`. Streaming comes before a rental, whichever is newer. A film to rent or buy names no service, unless it reaches one later: `Netflix Jan 1`. This Week's cards name no service either.
+
+List rows, previews, search results, Next on your horizon and Dates Changed name a streaming service or subscription, or nothing (`streamingService`). They never say Digital, PVOD or "rent or buy"; film details do. Your Library's grid also leaves out the year, which Discover's grid keeps. Cards have no coloured dots: words carry the certainty, and the note under the films explains them.
 
 Use **Available**, **Coming Soon**, and **TBA** for release timing throughout the app. **Unconfirmed** is a certainty qualifier, replacing the ambiguous “Reported” label; it must never imply a verified release or availability. Storage/API confidence values stay unchanged. A film with no home date shows its US theatre date when a source lists one: `In theatres Dec 25`, `In theatres since Nov 6`, or `Opened in theatres Mar 20` after 60 days. A bold **TBA** always stays visible on the line below, in ink. `Est` follows it, with the months smaller and muted (`TBA · Est Jan – Feb`). It is a guess from the usual 18–46 day gap: months only, never an exact day, and removed once that window passes. Neither value may enter releases, filters, counts, sorting or the calendar. They never use amber, which belongs to unconfirmed home dates. Calendar titles use `[Unconfirmed]` and preserve their existing event identities and 1pm GMT alarms.
 

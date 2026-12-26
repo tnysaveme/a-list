@@ -99,7 +99,7 @@ test('films without a home date show their cinema date and a labelled estimate, 
   expect(feed).not.toContain('Fixture Film 02');
 });
 
-test('cards say when and where to watch, and leave the rest to list rows and previews', async ({
+test('cards say when a film can be watched, and leave the rest to list rows and previews', async ({
   page,
   request,
 }) => {
@@ -129,8 +129,8 @@ test('cards say when and where to watch, and leave the rest to list rows and pre
   const card = (id: string) => main.locator(`[data-movie-id="${id}"] .movie-meta`);
   const text = async (id: string) => (await card(id).innerText()).split(/\s*\n\s*/).join(' | ');
   await expect(card('1')).toBeVisible();
-  expect(await text('1')).toBe(`Available now | Netflix ${short(20)}`);
-  expect(await text('2')).toBe('Available now | Hulu');
+  expect(await text('1')).toBe('Available now');
+  expect(await text('2')).toBe('Available now');
   await expect(card('3')).toContainText(short(3));
   await expect(card('3')).toContainText('in 3 days');
   await expect(card('4')).toContainText('Unconfirmed');
@@ -154,7 +154,10 @@ test('cards say when and where to watch, and leave the rest to list rows and pre
   await page.getByRole('button', { name: 'List View', exact: true }).click();
   await expect(card('2').locator('.movie-year')).toBeVisible();
   await expect(card('2')).toContainText(`Hulu · since ${short(-40)}`);
-  await expect(card('1').locator('.release-kind').first()).toHaveText(`Since ${short(-30)}`);
+  await expect(card('1').locator('.release-kind')).toHaveText([
+    `Since ${short(-30)}`,
+    `Netflix ${short(20)}`,
+  ]);
 
   await page.getByRole('button', { name: 'Grid View', exact: true }).click();
   await expect(card('2').locator('.movie-year')).toBeHidden();

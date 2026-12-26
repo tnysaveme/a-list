@@ -110,15 +110,15 @@ const MovieInfo = memo(function MovieInfo({
                   )}
                 </span>
                 {(release.service || release.available) && (
-                  <span className={`release-kind ${release.service ? '' : 'release-since'}`}>
+                  <span className="release-kind">
                     {release.service}
                     {release.available && (
-                      <span className="release-since">
+                      <>
                         {release.service ? ' · since ' : 'Since '}
                         <time dateTime={release.date}>
                           {shortDateInYear(release.date, currentDay)}
                         </time>
-                      </span>
+                      </>
                     )}
                   </span>
                 )}

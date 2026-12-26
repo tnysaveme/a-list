@@ -25,8 +25,8 @@
 .release-kind {
   overflow-wrap: anywhere;
 }
-/* The grid says a film is available; list rows have room for since when. */
-.movie-grid:not(.movie-list) .release-since {
+/* The grid only says when. List rows, previews and details say where and since when. */
+.movie-grid:not(.movie-list) .release-kind {
   display: none;
 }
 .unknown-date {

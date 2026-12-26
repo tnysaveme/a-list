@@ -3,7 +3,6 @@ import { ArrowUpRight, ChevronDown, Film } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import type { Movie } from '../lib/model';
 import type { LibraryPage } from '../lib/pagination';
-import { streamingService } from '../lib/release-labels';
 import { FilmPoster } from './film-poster';
 import { dayOfMonth, monthName, shortDate, weekdayName } from '../lib/date-format';
 
@@ -55,7 +54,6 @@ export function LibraryWeek({
             <ul id={listId} className="week-releases">
               {visible.map(({ movie, release }) => {
                 const date = release.date;
-                const service = streamingService(release);
                 return (
                   <li key={movie.id}>
                     <button className="week-release" onClick={() => onOpen(movie)}>
@@ -82,7 +80,6 @@ export function LibraryWeek({
                       </span>
                       <span className="week-film">
                         <strong>{movie.title}</strong>
-                        {service && <span>{service}</span>}
                         {release.confidence === 'rumored' && (
                           <span className="release-unconfirmed">Unconfirmed</span>
                         )}
