@@ -72,6 +72,10 @@
   line-height: 1.5;
   color: var(--color-muted);
 }
+/* Your Library's grid leaves the year to list rows, previews and details. */
+.collection[data-view='library'] .movie-grid:not(.movie-list) .movie-year {
+  display: none;
+}
 .movie-info h3 {
   font-family: var(--font-body);
   margin: 0;

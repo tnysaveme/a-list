@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fullDate } from '../../lib/date-format';
+import { fullDate, shortDateInYear } from '../../lib/date-format';
 import { releaseDay } from '../../lib/release-day';
 import { theatricalStatus } from '../../lib/theatrical';
 import type { Movie } from '../../lib/model';
@@ -69,8 +69,8 @@ test('films without a home date show their cinema date and a labelled estimate, 
   await expect(card('3')).toContainText('TBA');
   await expect(card('3')).not.toContainText('Est');
   await expect(card('4')).toHaveText('TBA');
-  // Cinema dates carry no home-release marker.
-  await expect(page.locator('.movie-grid .release-line .release-confidence')).toHaveCount(0);
+  // Cinema dates never read as a home release.
+  await expect(page.locator('.movie-grid .release-line .release-date')).toHaveCount(0);
   await expect(page.locator('.movie-grid .release-line time')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Open details for Fixture Film 01' }).click();
@@ -97,4 +97,58 @@ test('films without a home date show their cinema date and a labelled estimate, 
   expect(feed).toContain('Fixture Film 04');
   expect(feed).not.toContain('Fixture Film 01');
   expect(feed).not.toContain('Fixture Film 02');
+});
+
+test('cards say when and where to watch, and leave the rest to list rows and previews', async ({
+  page,
+  request,
+}) => {
+  const release = (kind: string, offset: number, more: object = {}) => ({
+    kind,
+    date: day(offset),
+    confidence: 'listed',
+    source: 'https://example.invalid/release',
+    sourceName: 'Fixture',
+    ...more,
+  });
+  await request.post('http://127.0.0.1:4318/_control', {
+    data: {
+      libraryIds: ['1', '2', '3', '4'],
+      movieReleases: {
+        '1': [release('Digital', -30), release('Subscription', 20, { platform: 'Netflix' })],
+        '2': [release('Digital', -5), release('Subscription', -40, { platform: 'Hulu' })],
+        '3': [release('PVOD', 3)],
+        '4': [release('Digital', 5, { confidence: 'rumored' })],
+      },
+    },
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const short = (offset: number) => shortDateInYear(day(offset), releaseDay());
+  const main = page.locator('#main');
+  const card = (id: string) => main.locator(`[data-movie-id="${id}"] .movie-meta`);
+  const text = async (id: string) => (await card(id).innerText()).split(/\s*\n\s*/).join(' | ');
+  await expect(card('1')).toBeVisible();
+  expect(await text('1')).toBe(`Available now | Netflix ${short(20)}`);
+  expect(await text('2')).toBe('Available now | Hulu');
+  await expect(card('3')).toContainText(short(3));
+  await expect(card('3')).toContainText('in 3 days');
+  await expect(card('4')).toContainText('Unconfirmed');
+  await expect(card('4')).not.toContainText('in 5 days');
+  for (const id of ['1', '2', '3', '4'])
+    await expect(card(id)).not.toContainText(/Digital|PVOD|rent|Coming Soon/i);
+
+  await page.getByRole('button', { name: 'View Fixture Film 01', exact: true }).hover();
+  await expect(page.locator('.film-preview-release')).toContainText(`Hulu · Since ${short(-40)}`);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'List View', exact: true }).click();
+  await expect(card('2').locator('.movie-year')).toBeVisible();
+  await expect(card('2')).toContainText(`Hulu · since ${short(-40)}`);
+  await expect(card('1').locator('.release-kind').first()).toHaveText(`Since ${short(-30)}`);
+
+  await page.getByRole('button', { name: 'Grid View', exact: true }).click();
+  await expect(card('2').locator('.movie-year')).toBeHidden();
+  await page.getByRole('button', { name: 'Discover', exact: true }).click();
+  await expect(main.locator('.movie-card .movie-year').first()).toBeVisible();
 });

@@ -2,22 +2,8 @@
 
 .release-line {
   display: grid;
-  grid-template-columns: 5px minmax(0, 1fr);
-  gap: var(--space-2xs) var(--space-xs);
-  align-items: baseline;
+  gap: var(--space-2xs);
   min-width: 0;
-}
-.release-confidence {
-  width: 5px;
-  height: 5px;
-  flex-shrink: 0;
-  border-radius: var(--radius-round);
-  background: var(--color-green);
-  align-self: start;
-  margin-top: 0.55em;
-}
-.release-line.rumored .release-confidence {
-  background: var(--color-amber);
 }
 .release-unconfirmed {
   color: var(--color-amber);
@@ -33,14 +19,17 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: var(--color-ink);
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 .release-kind {
-  grid-column: 2;
   overflow-wrap: anywhere;
 }
+/* The grid says a film is available; list rows have room for since when. */
+.movie-grid:not(.movie-list) .release-since {
+  display: none;
+}
 .unknown-date {
-  grid-column: 1 / -1;
   color: var(--color-ink);
 }
 .unknown-date strong {
@@ -51,6 +40,10 @@
   color: var(--color-muted);
   font-size: 0.85em;
   white-space: nowrap;
+}
+.theatrical-date,
+.unknown-date:only-child {
+  font-size: var(--text-sm);
 }
 .theatrical-date {
   font-weight: 500;
@@ -70,10 +63,4 @@
 }
 .movie-list .release-status {
   display: inline;
-}
-@media (max-width: 39.99rem) {
-  .movie-grid:not(.movie-list) .release-timing {
-    flex-direction: column;
-    align-items: flex-start;
-  }
 }

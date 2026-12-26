@@ -4,22 +4,14 @@ import type { CataloguePage } from '../lib/catalogue-view';
 import { releaseLabels } from '../lib/release-labels';
 import { Wordmark } from './wordmark';
 
-/** What the date markers mean. */
+/** What the wording on the cards means. */
 export function DateLegend({ onAbout }: { onAbout: () => void }) {
   return (
     <aside className="legend">
-      <div>
-        <span className="legend-title">A Note on the Dates</span>
-        <span className="status listed">
-          <span /> Listed by a source
-        </span>
-        <span className="status rumored">
-          <span /> {releaseLabels.unconfirmed}
-        </span>
-        <span className="status unknown">
-          <span /> {releaseLabels.unknown}
-        </span>
-      </div>
+      <p>
+        <strong>A Note on the Dates</strong> Dates come from a source’s listing unless they say{' '}
+        {releaseLabels.unconfirmed}. {releaseLabels.unknown} means no home release date yet.
+      </p>
       <button className="text-link" onClick={onAbout}>
         How A-List Works <ArrowUpRight aria-hidden="true" size={14} />
       </button>

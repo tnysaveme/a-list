@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { MembershipIcon } from './membership-icon';
 import { CalendarDays, CircleCheck, Download } from 'lucide-react';
 import type { Movie } from '../lib/model';
-import { releaseForView } from '../lib/catalogue-view';
+import { cardRelease, type CardRelease } from '../lib/card-release';
 import { releaseLabels } from '../lib/release-labels';
 import { MovieCardPoster } from './movie-card-poster';
 import { posterSizes } from '../lib/poster-preload';
@@ -29,6 +29,18 @@ type Props = {
   onToggle: (id: string) => void;
 };
 
+/** The hover preview has room for the date behind "Available now". */
+const releaseDetail = (release: CardRelease, currentDay: string) =>
+  [
+    release.unconfirmed && releaseLabels.unconfirmed,
+    release.service,
+    release.available && `Since ${shortDateInYear(release.date, currentDay)}`,
+    release.next &&
+      release.next.label + (release.next.unconfirmed ? ` (${releaseLabels.unconfirmed})` : ''),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
 /** Metadata opens details or selects a film without overlapping its membership controls. */
 const MovieInfo = memo(function MovieInfo({
   movie,
@@ -47,7 +59,7 @@ const MovieInfo = memo(function MovieInfo({
   onOpen: Props['onOpen'];
   onToggle: Props['onToggle'];
 }) {
-  const release = releaseForView(movie, filter, currentDay);
+  const release = cardRelease(movie, filter, currentDay);
   const theatrical = release ? null : theatricalStatus(movie, currentDay);
   const shelf = shelfOf(movie);
   const shelvedAt = shelf === 'watched' ? movie.watchedAt : movie.downloadedAt;
@@ -57,7 +69,7 @@ const MovieInfo = memo(function MovieInfo({
     <div className="movie-info">
       <h3>{movie.title}</h3>
       <div className="movie-meta">
-        {movie.year && <span>{movie.year}</span>}
+        {movie.year && <span className="movie-year">{movie.year}</span>}
         {shelvedAt && (
           <span className="movie-shelf">
             {shelf === 'watched' ? (
@@ -78,25 +90,46 @@ const MovieInfo = memo(function MovieInfo({
           </span>
         )}
         {!archived && (
-          <span className={`release-line ${release?.confidence || 'unknown'}`}>
+          <span className={`release-line ${release ? '' : 'unknown'}`}>
             {release ? (
               <>
-                <span className="release-confidence" aria-hidden="true" />
                 <span className="release-timing">
-                  <time className="release-date" dateTime={release.date}>
-                    {shortDateInYear(release.date, currentDay)}
-                  </time>
-                  {release.confidence === 'rumored' ? (
+                  {release.available ? (
+                    <span className="release-date">{release.headline}</span>
+                  ) : (
+                    <time className="release-date" dateTime={release.date}>
+                      {release.headline}
+                    </time>
+                  )}
+                  {release.unconfirmed ? (
                     <span className="release-status release-unconfirmed">
                       {releaseLabels.unconfirmed}
                     </span>
                   ) : (
-                    <span className="release-status">
-                      {release.date <= currentDay ? releaseLabels.available : releaseLabels.soon}
-                    </span>
+                    release.countdown && <span className="release-status">{release.countdown}</span>
                   )}
                 </span>
-                <span className="release-kind">{release.platform || release.kind}</span>
+                {(release.service || release.available) && (
+                  <span className={`release-kind ${release.service ? '' : 'release-since'}`}>
+                    {release.service}
+                    {release.available && (
+                      <span className="release-since">
+                        {release.service ? ' · since ' : 'Since '}
+                        <time dateTime={release.date}>
+                          {shortDateInYear(release.date, currentDay)}
+                        </time>
+                      </span>
+                    )}
+                  </span>
+                )}
+                {release.next && (
+                  <span className="release-kind">
+                    {release.next.label}
+                    {release.next.unconfirmed && (
+                      <span className="release-unconfirmed"> {releaseLabels.unconfirmed}</span>
+                    )}
+                  </span>
+                )}
               </>
             ) : theatrical ? (
               <>
@@ -170,7 +203,7 @@ const MovieCard = memo(function MovieCard({
   onRemove,
   onToggle,
 }: CardProps) {
-  const release = releaseForView(m, filter, currentDay);
+  const release = cardRelease(m, filter, currentDay);
   const theatrical = release ? null : theatricalStatus(m, currentDay);
   return (
     <article data-movie-id={m.id} className={`movie-card ${selected ? 'is-selected' : ''}`}>
@@ -209,12 +242,12 @@ const MovieCard = memo(function MovieCard({
               <div>
                 <strong>
                   {release
-                    ? shortDateInYear(release.date, currentDay)
+                    ? [release.headline, release.countdown].filter(Boolean).join(' · ')
                     : theatrical?.label || releaseLabels.unknown}
                 </strong>
                 <span>
                   {release
-                    ? `${release.platform || release.kind}${release.confidence === 'rumored' ? ' · Unconfirmed' : release.date <= currentDay ? ' · Available' : ' · Coming Soon'}`
+                    ? releaseDetail(release, currentDay)
                     : theatrical
                       ? `Home release ${releaseLabels.unknown}${theatrical.estimate ? ` · Est ${theatrical.estimate}` : ''}`
                       : 'Open the film for its latest release information.'}

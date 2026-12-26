@@ -59,7 +59,7 @@ Dates Changed sits above This Week only while saved films have dates the viewer 
 
 Calendar settings place Subscribe and copy/download controls before summary counts and optional Setup help. Feed inclusion never claims that an external calendar is connected; tentative upcoming dates retain an explicit Unconfirmed label. A dismissible, nonmodal setup reminder appears after a confirmed first save during the visit, without shifting an existing library on initial load. Available uses newest-first release dates; Coming Soon remains nearest-first.
 
-Collections and Home Releases state that dates follow US listings. Film titles and their metadata open details through one accessible action, separate from save and selection controls. Cards show Available, Coming Soon or Unconfirmed as visible text. The poster's corner button adds an unsaved film to the library and removes a saved one, with Undo for each removal; details offer the same Remove from Library action. The poster and title open details.
+Collections and Home Releases state that dates follow US listings. Film titles and their metadata open details through one accessible action, separate from save and selection controls. Cards lead with when the film can be watched (see Release wording on cards). The poster's corner button adds an unsaved film to the library and removes a saved one, with Undo for each removal; details offer the same Remove from Library action. The poster and title open details.
 
 A list's heading and count stay on one line at every width: up to 388px wide, Select shows only its icon and keeps its name. In a quiet week, the next release sits below the message until there is room for both side by side, from 1120px.
 
@@ -784,11 +784,20 @@ Collection view and selection actions sit beside the collection heading. Below 6
 filtering uses a native select alongside sorting, exposing every filter without a
 horizontal strip; larger screens keep the animated filter tabs. Both presentations
 share the same query state. Grid/list controls have 44px targets for every input type.
-Card metadata places the film year above the release date and platform, keeping the
-certainty marker attached to its date and long platform names free to wrap. Mobile
+Mobile
 intro and toolbar spacing is tighter so artwork appears earlier in the viewport.
 
-Use **Available**, **Coming Soon**, and **TBA** for release timing throughout the app. **Unconfirmed** is a certainty qualifier, replacing the ambiguous “Reported” label; it must never imply a verified release or availability. Storage/API confidence values stay unchanged. A film with no home date shows its US theatre date when a source lists one: `In theatres Dec 25`, `In theatres since Nov 6`, or `Opened in theatres Mar 20` after 60 days. A bold **TBA** always stays visible on the line below, in ink. `Est` follows it, with the months smaller and muted (`TBA · Est Jan – Feb`). It is a guess from the usual 18–46 day gap: months only, never an exact day, and removed once that window passes. Neither value may enter releases, filters, counts, sorting or the calendar. They carry no certainty marker, because green and amber belong to home dates. Calendar titles use `[Unconfirmed]` and preserve their existing event identities and 1pm GMT alarms.
+### Release wording on cards
+
+A card answers "when and where can I watch this?" (`lib/card-release.ts`):
+
+- **Available:** `Available now`, then the streaming service. Streaming comes before a rental, whichever is newer. A film to rent or buy names no service and says nothing more, unless it reaches a service later: `Netflix Jan 1`.
+- **Upcoming:** the date, with a countdown in the last two weeks (`Dec 29 in 3 days`), or `Tomorrow`. The service goes below when there is one.
+- **Unconfirmed:** the date with an amber `Unconfirmed`, and never a countdown.
+
+Cards never say Digital, PVOD or "rent or buy"; film details do. Your Library's grid leaves out the year and the date behind `Available now`. List rows and hover previews show both, and Discover's grid keeps the year. Cards have no coloured dots: words carry the certainty, and the note under the films explains them.
+
+Use **Available**, **Coming Soon**, and **TBA** for release timing throughout the app. **Unconfirmed** is a certainty qualifier, replacing the ambiguous “Reported” label; it must never imply a verified release or availability. Storage/API confidence values stay unchanged. A film with no home date shows its US theatre date when a source lists one: `In theatres Dec 25`, `In theatres since Nov 6`, or `Opened in theatres Mar 20` after 60 days. A bold **TBA** always stays visible on the line below, in ink. `Est` follows it, with the months smaller and muted (`TBA · Est Jan – Feb`). It is a guess from the usual 18–46 day gap: months only, never an exact day, and removed once that window passes. Neither value may enter releases, filters, counts, sorting or the calendar. They never use amber, which belongs to unconfirmed home dates. Calendar titles use `[Unconfirmed]` and preserve their existing event identities and 1pm GMT alarms.
 
 The bar contains a real search field between the text wordmark and calendar/account controls. Results open in an anchored, non-modal panel; typing stays focused in the field, arrow keys navigate, Enter opens, Escape dismisses, and Cmd/Ctrl+K focuses search. Each result has the same add/remove button as a poster. Saving or removing there keeps the panel, query and list order in place, so several films can be added in a row; on a fine pointer the query is selected afterwards, so typing starts the next search. Cmd/Ctrl+Enter saves or removes the highlighted (or first) film. Right Arrow at the end of the text moves to its save button, where Up/Down change film and Enter saves; Left Arrow returns to the film. The results are a grid because a listbox option cannot contain a button. Messages about a save sit above the on-screen keyboard and leave the results open. Search state belongs to the header, so typing does not rerender the film collection. The panel uses restrained opacity/position feedback and respects reduced motion.
 
@@ -797,8 +806,7 @@ Search focus never changes navbar geometry. Calendar/account controls remain vis
 Posters appear once decoded, even before the app has started: a small script in the
 page head reveals server-rendered artwork. Failed posters keep their placeholder.
 
-On touch, pressing artwork never reveals the mouse-only View Film cue. Phone cards
-lead with the release date, then timing status and platform; Home Releases stacks
+On touch, pressing artwork never reveals the mouse-only View Film cue. Home Releases stacks
 the provider, date, certainty and source-check information in one reading column.
 Film sheets expose a 44px drag-handle target for swipe-down dismissal. Native
 modality, title focus, focus return, and explicit close controls remain available;

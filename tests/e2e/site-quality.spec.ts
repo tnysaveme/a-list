@@ -441,14 +441,16 @@ test.describe('touch film browsing', () => {
     await expect(poster.locator('.card-view-cue')).toHaveCSS('opacity', '0');
   });
 
-  test('release dates have their own reading row on phone cards and details', async ({ page }) => {
+  test('release dates stay whole on phone cards and have their own row in details', async ({
+    page,
+  }) => {
     await page.goto('/');
     for (const width of [320, 375, 414]) {
       await page.setViewportSize({ width, height: 812 });
       const card = page.locator('.movie-card').first();
-      const date = (await card.locator('.release-date').boundingBox())!;
-      const status = (await card.locator('.release-status').boundingBox())!;
-      expect(status.y).toBeGreaterThanOrEqual(date.y + date.height - 1);
+      expect(
+        await card.locator('.release-timing').evaluate((n) => n.scrollWidth <= n.clientWidth + 1),
+      ).toBe(true);
       await card.locator('.poster-button').click();
       const dialog = page.locator('.movie-dialog');
       await expect(dialog).toBeVisible();
