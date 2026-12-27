@@ -5,13 +5,13 @@ export default function AppError({ retry }: { error: unknown; retry: () => void 
     <main className="login-shell app-error-shell">
       <section className="login-panel">
         <Wordmark className="error-brand" />
-        <h1>We couldn’t open this page.</h1>
+        <h1>We Couldn’t Open This Page.</h1>
         <p role="alert">This page is temporarily unavailable. Please try again shortly.</p>
         <button className="button primary" onClick={() => retry()}>
           Try Again
         </button>
         <p>
-          <a href="/login">Return to sign-in</a>
+          <a href="/login">Return to Sign-In</a>
         </p>
       </section>
     </main>

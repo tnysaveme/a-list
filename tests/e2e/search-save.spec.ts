@@ -197,13 +197,13 @@ test('removing from search offers Undo that restores a film no loaded list holds
   await page.goto('/');
   await field(page).fill('Fixture Film 29');
   const result = row(page, 'Fixture Film 29');
-  await expect(result).toContainText('Downloaded · saved to your library');
+  await expect(result).toContainText('Downloaded · Saved to Your Library');
   await result.getByRole('button', { name: 'Remove Fixture Film 29 from your library' }).click();
   await expect(icon(result)).toHaveAttribute('data-membership', 'unsaved');
   await expect(library(page)).toHaveText(/27/);
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(icon(result)).toHaveAttribute('data-membership', 'saved');
-  await expect(result).toContainText('Downloaded · saved to your library');
+  await expect(result).toContainText('Downloaded · Saved to Your Library');
   await expect(library(page)).toHaveText(/28/);
   expect(await saved(page, '30')).toEqual({ saved: true, downloaded });
 });

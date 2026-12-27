@@ -27,16 +27,16 @@ export default async function ConfirmEmail({
         <form action="/auth/verify" method="post">
           <input type="hidden" name="token_hash" value={tokenHash} />
           <button className="button primary" type="submit">
-            Confirm & sign in <ArrowRight size={16} aria-hidden="true" />
+            Confirm & Sign In <ArrowRight size={16} aria-hidden="true" />
           </button>
         </form>
         <p className="login-note auth-confirm-note">
           Only continue if you requested this email. This link works once.
         </p>
         <div className="auth-confirm-recovery">
-          <p>Need a fresh link?</p>
+          <p>Need a Fresh Link?</p>
           <a className="text-link" href="/login">
-            Request a new sign-in email <ArrowRight size={16} aria-hidden="true" />
+            Request a New Sign-In Email <ArrowRight size={16} aria-hidden="true" />
           </a>
         </div>
       </section>

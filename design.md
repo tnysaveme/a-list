@@ -39,8 +39,9 @@ After successful email confirmation or the legacy sign-in callback, a unique, no
 
 ## Actions and copy
 
-Use title case for interface headings, navigation, menu items, form labels and short
-actions (Your Library, This Week, View Upcoming). Keep articles, conjunctions and
+Use title case for interface headings, navigation, menu items, form labels, short
+actions and short facts or statuses (Your Library, US Release Dates, Available Now, In 3 Days,
+Show All 5 Releases). Keep articles, conjunctions and
 short prepositions lowercase within titles. Explanatory text, full-sentence status
 messages and errors stay in sentence case. Preserve source-provided movie titles
 and the exact link-preview description. Never apply CSS capitalization to content.
@@ -765,7 +766,7 @@ Use with the root tokens above.
 }
 ```
 
-The A-List tagline is “Cinema at home”, used on authentication screens and the library footer.
+The A-List tagline is “Cinema at Home”, used on authentication screens and the library footer.
 
 ## Shared terminology and inline search
 
@@ -791,15 +792,15 @@ intro and toolbar spacing is tighter so artwork appears earlier in the viewport.
 
 A card in the grid answers one question, "when can I watch this?" (`lib/card-release.ts`):
 
-- **Available:** `Available now`.
-- **Upcoming:** the date, with a countdown in the last two weeks (`Dec 29 in 3 days`), or `Tomorrow`.
+- **Available:** `Available Now`.
+- **Upcoming:** the date, with a countdown in the last two weeks (`Dec 29 In 3 Days`), or `Tomorrow`.
 - **Unconfirmed:** the date with an amber `Unconfirmed`, and never a countdown.
 
-List rows and hover previews add where, and since when: `Hulu · since Jan 20`. Streaming comes before a rental, whichever is newer. A film to rent or buy names no service, unless it reaches one later: `Netflix Jan 1`. This Week's cards name no service either.
+List rows and hover previews add where, and since when: `Hulu · Since Jan 20`. Streaming comes before a rental, whichever is newer. A film to rent or buy names no service, unless it reaches one later: `Netflix Jan 1`. This Week's cards name no service either.
 
-List rows, previews, search results, Next on your horizon and Dates Changed name a streaming service or subscription, or nothing (`streamingService`). They never say Digital, PVOD or "rent or buy"; film details do. Your Library's grid also leaves out the year, which Discover's grid keeps. Cards have no coloured dots: words carry the certainty, and the note under the films explains them.
+List rows, previews, search results, Next on Your Horizon and Dates Changed name a streaming service or subscription, or nothing (`streamingService`). They never say Digital, PVOD or "rent or buy"; film details do. Your Library's grid also leaves out the year, which Discover's grid keeps. Cards have no coloured dots: words carry the certainty, and the note under the films explains them.
 
-Use **Available**, **Coming Soon**, and **TBA** for release timing throughout the app. **Unconfirmed** is a certainty qualifier, replacing the ambiguous “Reported” label; it must never imply a verified release or availability. Storage/API confidence values stay unchanged. A film with no home date shows its US theatre date when a source lists one: `In theatres Dec 25`, `In theatres since Nov 6`, or `Opened in theatres Mar 20` after 60 days. A bold **TBA** always stays visible on the line below, in ink. A muted `Likely by early Feb` follows it. It is a guess from the usual 18–46 day gap: one part of a month (early, mid, late), never an exact day or a range, and removed once that window passes. Neither value may enter releases, filters, counts, sorting or the calendar. They never use amber, which belongs to unconfirmed home dates. Calendar titles use `[Unconfirmed]` and preserve their existing event identities and 1pm GMT alarms.
+Use **Available**, **Coming Soon**, and **TBA** for release timing throughout the app. **Unconfirmed** is a certainty qualifier, replacing the ambiguous “Reported” label; it must never imply a verified release or availability. Storage/API confidence values stay unchanged. A film with no home date shows its US theatre date when a source lists one: `In Theatres Dec 25`, `In Theatres Since Nov 6`, or `Opened in Theatres Mar 20` after 60 days. A bold **TBA** always stays visible on the line below, in ink. `Est` follows it, with the time smaller and muted (`TBA · Est Mid Jan – Early Feb`). It is a guess from the usual 18–46 day gap: parts of months (early, mid, late), never an exact day, narrowing as days pass, and removed once that window passes. Neither value may enter releases, filters, counts, sorting or the calendar. They never use amber, which belongs to unconfirmed home dates. Calendar titles use `[Unconfirmed]` and preserve their existing event identities and 1pm GMT alarms.
 
 The bar contains a real search field between the text wordmark and calendar/account controls. Results open in an anchored, non-modal panel; typing stays focused in the field, arrow keys navigate, Enter opens, Escape dismisses, and Cmd/Ctrl+K focuses search. Each result has the same add/remove button as a poster. Saving or removing there keeps the panel, query and list order in place, so several films can be added in a row; on a fine pointer the query is selected afterwards, so typing starts the next search. Cmd/Ctrl+Enter saves or removes the highlighted (or first) film. Right Arrow at the end of the text moves to its save button, where Up/Down change film and Enter saves; Left Arrow returns to the film. The results are a grid because a listbox option cannot contain a button. Messages about a save sit above the on-screen keyboard and leave the results open. Search state belongs to the header, so typing does not rerender the film collection. The panel uses restrained opacity/position feedback and respects reduced motion.
 

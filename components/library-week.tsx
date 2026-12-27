@@ -33,7 +33,7 @@ export function LibraryWeek({
       <div className="week-heading">
         <div>
           <h2 id="week-heading">This Week</h2>
-          <p>Next 7 days</p>
+          <p>Next 7 Days</p>
         </div>
         <button
           className="week-toggle"
@@ -43,7 +43,7 @@ export function LibraryWeek({
           onClick={() => setOpenedForDay(openedForDay === currentDay ? null : currentDay)}
         >
           <span>
-            {week.length} {week.length === 1 ? 'release' : 'releases'}
+            {week.length} {week.length === 1 ? 'Release' : 'Releases'}
           </span>
           <ChevronDown size={16} aria-hidden="true" />
         </button>
@@ -97,7 +97,7 @@ export function LibraryWeek({
                 aria-controls={listId}
                 onClick={() => setExpandedForDay(expanded ? null : currentDay)}
               >
-                {expanded ? 'Show fewer releases' : `Show all ${week.length} releases`}
+                {expanded ? 'Show Fewer Releases' : `Show All ${week.length} Releases`}
               </button>
             )}
           </>

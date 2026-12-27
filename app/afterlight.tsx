@@ -229,7 +229,7 @@ export default function AList({
         <OfflineLibrarySync owner={offlineOwner} current={libraryStore.confirmed} />
       )}
       <a className="skip-link" href="#main">
-        Skip to films
+        Skip to Films
       </a>
       <AppHeader
         navigation={<SectionTabs view={view} total={page.total} onChange={changeView} />}
@@ -353,7 +353,7 @@ export default function AList({
                         : loadCatalogue({ sort, filter, offset: cataloguePage.nextOffset! }, true)
                     }
                   >
-                    {listLoading ? 'Opening films…' : 'More Films'}{' '}
+                    {listLoading ? 'Opening Films…' : 'More Films'}{' '}
                     <ArrowDownToLine aria-hidden="true" size={16} />
                   </button>
                   <span>

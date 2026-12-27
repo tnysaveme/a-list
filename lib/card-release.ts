@@ -32,11 +32,11 @@ export function cardRelease(movie: Movie, filter: string, today: string): CardRe
     // A guess gets its date and label, never a countdown that sounds certain.
     const countdown = !unconfirmed && away < SOON_DAYS ? relativeDay(shown.date, today) : null;
     return {
-      headline: countdown === 'tomorrow' ? 'Tomorrow' : day(shown.date),
+      headline: countdown === 'Tomorrow' ? 'Tomorrow' : day(shown.date),
       date: shown.date,
       available: false,
       unconfirmed,
-      countdown: countdown === 'tomorrow' ? null : countdown,
+      countdown: countdown === 'Tomorrow' ? null : countdown,
       service: streamingService(shown),
       next: null,
     };
@@ -51,7 +51,7 @@ export function cardRelease(movie: Movie, filter: string, today: string): CardRe
   const next = streaming ? undefined : streams.find((release) => release.date > today);
   const best = streaming || shown;
   return {
-    headline: 'Available now',
+    headline: 'Available Now',
     date: best.date,
     available: true,
     unconfirmed: false,

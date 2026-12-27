@@ -17,7 +17,7 @@ export function DeviceLibrary() {
           setAvailable(ready);
           setSummary(
             ready
-              ? `${snapshot.movies.length} saved films · Last synced ${localDateTime(snapshot.syncedAt)}`
+              ? `${snapshot.movies.length} Saved Films · Last Synced ${localDateTime(snapshot.syncedAt)}`
               : 'No offline copy is stored yet. Keep A-List open while connected to sync your library.',
           );
         })

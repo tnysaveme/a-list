@@ -63,7 +63,7 @@ test('phone browsing starts with a compact agenda that expands without losing it
   await expect(page.locator('.week-content')).toBeHidden();
   expect((await page.locator('.movie-card').first().boundingBox())!.y).toBeLessThan(550);
   await expect(page.getByRole('group', { name: 'Library Sections', exact: true })).toBeVisible();
-  await expect(page.locator('.collection-market')).toHaveText('US release dates');
+  await expect(page.locator('.collection-market')).toHaveText('US Release Dates');
   await toggle.focus();
   await toggle.press('Enter');
   await expect(page.locator('.week-content')).toBeVisible();
@@ -200,9 +200,9 @@ test('inline privacy links stay distinguished in both themes and singular calend
   await request.post('http://127.0.0.1:4318/_control', { data: { libraryIds: ['1'] } });
   await page.goto('/');
   await page.getByRole('button', { name: 'Calendar Settings', exact: true }).click();
-  await expect(page.locator('.calendar-summary')).toContainText('film in your feed');
-  await expect(page.locator('.calendar-summary')).not.toContainText('films in your feed');
-  await expect(page.locator('.calendar-summary')).not.toContainText('calendar events');
+  await expect(page.locator('.calendar-summary')).toContainText('Film in Your Feed');
+  await expect(page.locator('.calendar-summary')).not.toContainText('Films in Your Feed');
+  await expect(page.locator('.calendar-summary')).not.toContainText('Calendar Events');
 });
 
 test('release status and year remain unclipped on narrow screens with enlarged text', async ({
@@ -351,12 +351,10 @@ test('Undo stays available while another film is being saved', async ({ page }) 
 test('Library does not inherit an unchecked Discover freshness warning', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.movie-card')).toHaveCount(25);
-  await expect(page.locator('#main .site-footer')).not.toContainText(
-    'Listings have not been verified',
-  );
+  await expect(page.locator('#main .site-footer')).not.toContainText('Listings Not Verified');
   await expect(page.locator('#main .site-footer .source-dot')).toHaveCount(0);
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
-  await expect(page.locator('#main .site-footer')).toContainText('Listings checked');
+  await expect(page.locator('#main .site-footer')).toContainText('Listings Checked');
   await expect(page.locator('#main .site-footer .source-dot')).toBeVisible();
 });
 
@@ -368,7 +366,7 @@ test('Calendar explains watched exclusions and counts only films in the feed', a
   await page.goto('/');
   await page.getByRole('button', { name: 'Calendar Settings', exact: true }).click();
   const calendar = page.getByRole('dialog', { name: 'Your Movie Calendar' });
-  await expect(calendar.locator('.calendar-summary')).toContainText('0films in your feed');
+  await expect(calendar.locator('.calendar-summary')).toContainText('0Films in Your Feed');
   await expect(calendar).toContainText('Move a film back to To Watch');
   await expect(calendar.locator('.calendar-intro')).toContainText(
     'Downloaded and Watched films are excluded',

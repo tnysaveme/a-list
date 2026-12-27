@@ -21,8 +21,8 @@ export function SelectAll({
         checked={movies.length > 0 && movies.every((m) => selection.has(m.id))}
         onChange={(e) => replace(e.target.checked ? movies.map((m) => m.id) : [])}
       />
-      {movies.length === 1 ? 'Select this film' : `Select these ${movies.length} films`}{' '}
-      <span>{selection.size} selected</span>
+      {movies.length === 1 ? 'Select This Film' : `Select These ${movies.length} Films`}{' '}
+      <span>{selection.size} Selected</span>
     </label>
   );
 }
@@ -46,7 +46,7 @@ export function SelectionBar({
       <span>
         <CheckCheck aria-hidden="true" size={18} />
         <strong>{selection.size}</strong>
-        <span className="batch-count-label"> selected</span>
+        <span className="batch-count-label"> Selected</span>
       </span>
       {shelf !== 'watched' && (
         <button

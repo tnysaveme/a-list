@@ -27,7 +27,7 @@ export function CollectionEmpty({
             ? 'No Films to Watch'
             : controlsFilter !== 'all' || total || view === 'discover'
               ? 'No Films Match This Filter'
-              : 'A good film is worth keeping.'}
+              : 'A Good Film Is Worth Keeping.'}
       </h3>
       <p>
         {shelf === 'watched'

@@ -38,7 +38,7 @@ Asked for on 25 December 2026. A Dates Changed panel above This Week lists the T
 
 ## Card wording
 
-Asked for on 26 December 2026. Cards say only when a film can be watched. List rows and previews add the streaming service. No card says Digital, PVOD or "rent or buy", and neither do search results, This Week, Next on your horizon or Dates Changed. `lib/card-release.ts` holds the rules, and `design.md` describes them.
+Asked for on 26 December 2026. Cards say only when a film can be watched. List rows and previews add the streaming service. No card says Digital, PVOD or "rent or buy", and neither do search results, This Week, Next on Your Horizon or Dates Changed. `lib/card-release.ts` holds the rules, and `design.md` describes them.
 
 A film's preview opens on hover or when someone tabs to its poster. Focus that a closing dialog hands back no longer opens it (27 December 2026); `tests/e2e/library.spec.ts` covers each way out of film details.
 
@@ -47,7 +47,7 @@ A film's preview opens on hover or when someone tabs to its poster. Focus that a
 Asked for on 27 December 2026. `lib/theatrical.ts` holds the rules.
 
 - **More theatre dates:** `parseDetail` keeps the US theatre date on a film's own page. The yearly list files every opening under its week's Friday, so within one week the page's day wins (`openingDay` in `lib/model.ts`).
-- **Plainer wording:** `Likely by early Feb` names the end of the usual 18–46 day window, by part of a month. It was right for 93% of 166 films that opened from January to October 2026. A range such as `mid Jan – early Feb` read like a code, and naming only the likeliest part was right for 40%.
+- **Narrower wording:** an estimate names early, mid or late in a month. Over 166 films that opened from January to October 2026, the 18–46 day window put this way was right for 91%, against 96% for whole months, and spans 38 days instead of 56. Naming only the likeliest part was right for 40%, so it stays a range.
 - **Left out on purpose:** films without a US theatre date, series, and films past the window get no estimate. Rentals moving to streaming take anywhere from 5 to 20 weeks, too loose to guess.
 
 # Other ideas

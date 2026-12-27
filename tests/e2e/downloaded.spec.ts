@@ -418,7 +418,7 @@ test('a batch leaves at once and a rejected batch returns still selected', async
   }
   await expect(page.locator('.toast')).toContainText('2 remain to check or retry');
   await expect(box).toBeChecked();
-  await expect(page.locator('.batch-bar')).toContainText('2 selected');
+  await expect(page.locator('.batch-bar')).toContainText('2 Selected');
 });
 
 test('the select control is one round mark with a full touch target', async ({ page }) => {
@@ -438,5 +438,5 @@ test('the select control is one round mark with a full touch target', async ({ p
   await box.focus();
   await page.keyboard.press('Space');
   await expect(box).toBeChecked();
-  await expect(page.locator('.batch-bar')).toContainText('1 selected');
+  await expect(page.locator('.batch-bar')).toContainText('1 Selected');
 });

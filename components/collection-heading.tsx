@@ -38,7 +38,7 @@ export function CollectionHeading({
             <Spinner className="collection-pending-icon" />
           </span>
         </h2>
-        {!archived && <span className="collection-market">US release dates</span>}
+        {!archived && <span className="collection-market">US Release Dates</span>}
       </div>
       <span className="collection-status sr-only" role="status">
         {updating

@@ -227,13 +227,10 @@ test('fallback retains newer evidence and known membership; unknown membership s
   assert.equal(fallback[0].saved, true);
   assert.deepEqual(fallback[0].releases, []);
   assert.equal(fallback[1].saved, undefined);
-  assert.equal(
-    catalogueFreshness({ stale: false, checkedAt: null }),
-    'Listings have not been verified yet',
-  );
+  assert.equal(catalogueFreshness({ stale: false, checkedAt: null }), 'Listings Not Verified Yet');
   assert.equal(
     catalogueFreshness({ stale: false, checkedAt: '2026-10-25T12:00:00Z' }),
-    'Listings checked Oct 25, 2026',
+    'Listings Checked Oct 25, 2026',
   );
 });
 

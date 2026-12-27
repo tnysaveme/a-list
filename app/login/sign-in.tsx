@@ -101,7 +101,7 @@ export default function SignIn({
   return (
     <AuthShell>
       <section className="login-panel">
-        <p className="intro-caption">Your personal film library</p>
+        <p className="intro-caption">Your Personal Film Library</p>
         <h1>Your Next Movie Night.</h1>
         {deleted && (
           <p className="login-note" role="status">
@@ -199,7 +199,7 @@ export default function SignIn({
                 {state === 'loading' ? (
                   <>
                     <LoaderCircle aria-hidden="true" className="spin" size={16} />
-                    Sending your link…
+                    Sending Your Link…
                   </>
                 ) : (
                   <>

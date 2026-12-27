@@ -66,7 +66,7 @@ export function MovieCardPoster({
     >
       <span className="card-artwork-placeholder" aria-hidden="true">
         <Film size={24} />
-        {unavailable && <span className="card-artwork-note">Artwork unavailable</span>}
+        {unavailable && <span className="card-artwork-note">Artwork Unavailable</span>}
       </span>
       {!unavailable && (
         <FilmPoster

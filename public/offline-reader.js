@@ -62,7 +62,7 @@ async function load() {
   const available = !!snapshot?.owner && Array.isArray(snapshot.movies);
   if (!available) snapshot = null;
   status.textContent = available
-    ? `${snapshot.movies.length} saved films · Last synced ${new Date(snapshot.syncedAt).toLocaleString()}`
+    ? `${snapshot.movies.length} Saved Films · Last Synced ${new Date(snapshot.syncedAt).toLocaleString()}`
     : 'No offline library is stored on this device. Sign in while connected to sync your films.';
   document.getElementById('forget').hidden = !available;
   document.getElementById('search-label').hidden = !available;

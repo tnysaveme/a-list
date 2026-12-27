@@ -35,7 +35,7 @@ test('a newer search response can withdraw a date; merging does not resurrect st
   assert.equal(found[0].releases.length, 0);
   assert.equal(
     searchReleaseSummary(found[0], '2026-10-23'),
-    'TBA · Opened in theatres May 1',
+    'TBA · Opened in Theatres May 1',
     'A cinema date never replaces TBA',
   );
   assert.equal(searchReleaseSummary({ ...found[0], theatrical: undefined }, '2026-10-23'), 'TBA');

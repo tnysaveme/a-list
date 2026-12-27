@@ -66,7 +66,7 @@ test('phone actions remain reachable at the bottom and Select is visible with a 
   await expect(select.locator('span')).toBeVisible();
   await select.click();
   await page.locator('.movie-card').first().locator('.poster-button').click();
-  await expect(page.locator('.batch-bar')).toContainText('1 selected');
+  await expect(page.locator('.batch-bar')).toContainText('1 Selected');
   await expect(page.getByRole('button', { name: 'Remove', exact: true })).toBeInViewport();
   await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
   await page.locator('.movie-card').first().locator('.poster-button').click();
@@ -181,7 +181,7 @@ test('installed shell opens the last synced library offline, labels it stale, an
   await expect(
     page.getByRole('heading', { name: 'Your Offline Library', exact: true }),
   ).toBeVisible();
-  await expect(page.locator('#status')).toContainText('27 saved films');
+  await expect(page.locator('#status')).toContainText('27 Saved Films');
   await expect(page.locator('#notice')).toContainText('Read-only');
   await expect(page.locator('#films article').first()).toContainText('Nov 1, 2099');
   await page.screenshot({ path: test.info().outputPath('phone-offline-library.png') });
@@ -202,7 +202,7 @@ test('installed shell opens the last synced library offline, labels it stale, an
   await page.addStyleTag({ content: 'html:root { font-size: 200%; }' });
   await page.setViewportSize({ width: 320, height: 950 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole('button', { name: 'Remove offline copy', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove Offline Copy', exact: true }).click();
   await expect(page.locator('#status')).toContainText('No offline library');
   await expect(page.locator('#films article')).toHaveCount(0);
 });

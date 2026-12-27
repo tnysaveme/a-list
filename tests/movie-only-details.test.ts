@@ -42,7 +42,7 @@ const props = {
 test('series details disable saving and explain the movie-only scope', () => {
   const html = renderToStaticMarkup(createElement(MovieDetails, props));
   assert.match(html, /<button[^>]*class="film-control film-save"[^>]*disabled=""/);
-  assert.match(html, /Movies only/);
+  assert.match(html, /Movies Only/);
   assert.match(html, /TV series are not supported/);
   const film = renderToStaticMarkup(
     createElement(MovieDetails, { ...props, movie: { ...series, mediaType: 'movie' } }),

@@ -64,7 +64,7 @@ for (const variant of ['sign-in', 'confirmation'] as const) {
     if (variant === 'sign-in') {
       await page.getByLabel('Your Email Address').fill('fixture@example.invalid');
       await expect(page.getByRole('button', { name: 'Continue with Email' })).toBeEnabled();
-    } else await expect(page.getByRole('button', { name: 'Confirm & sign in' })).toBeEnabled();
+    } else await expect(page.getByRole('button', { name: 'Confirm & Sign In' })).toBeEnabled();
     const bounds = await artwork.boundingBox();
     release();
     await expect(artwork).toHaveAttribute('data-artwork', 'ready');
@@ -149,7 +149,7 @@ test('successful confirmation welcomes once, reveals live content, and clears th
   });
   await page.goto('/auth/confirm?token_hash=' + 'a'.repeat(64));
   const response = page.waitForResponse((result) => result.url().endsWith('/auth/verify'));
-  await page.getByRole('button', { name: 'Confirm & sign in' }).click();
+  await page.getByRole('button', { name: 'Confirm & Sign In' }).click();
   expect((await response).headers().location).toMatch(/\/?welcome=[a-f0-9-]{36}$/);
   await expect(page.locator('.welcome-splash')).toHaveCount(0);
   await expect(page.locator('.welcome-site')).toHaveCSS('opacity', '1');

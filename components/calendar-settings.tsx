@@ -147,17 +147,17 @@ export function CalendarSettings({
       <div className="calendar-summary">
         <div>
           <strong>{trackedCount}</strong>
-          <span>{trackedCount === 1 ? 'film' : 'films'} in your feed</span>
+          <span>{trackedCount === 1 ? 'Film' : 'Films'} in Your Feed</span>
         </div>
         <div>
           <strong>{eventCount}</strong>
-          <span>calendar {eventCount === 1 ? 'event' : 'events'}</span>
+          <span>Calendar {eventCount === 1 ? 'Event' : 'Events'}</span>
         </div>
       </div>
       <details className="calendar-help">
         <summary>Setup Help</summary>
         <p className="calendar-tip">
-          <strong>Release-day reminders · 1pm GMT</strong>
+          <strong>Release-Day Reminders · 1pm GMT</strong>
           <br />
           Each film has one reminder per release day, combining releases on the same date. Every
           reminder is a 30-minute block from 13:00–13:30 GMT (UTC), with an alert at its start. In
@@ -225,7 +225,7 @@ export function CalendarSettings({
                       {release
                         ? fullDate(release.date)
                         : m.releases.length
-                          ? 'Unconfirmed dates excluded'
+                          ? 'Unconfirmed Dates Excluded'
                           : 'TBA'}
                       {release?.confidence === 'rumored' && (
                         <span className="release-unconfirmed"> · Unconfirmed</span>

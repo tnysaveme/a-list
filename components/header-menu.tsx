@@ -102,7 +102,7 @@ export function HeaderMenu({
                   ) : (
                     <LogOut size={17} aria-hidden="true" />
                   )}
-                  {signingOut ? 'Signing out…' : 'Sign Out'}
+                  {signingOut ? 'Signing Out…' : 'Sign Out'}
                 </button>
               </DropdownMenu.Item>
             </form>

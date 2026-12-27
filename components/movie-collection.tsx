@@ -114,7 +114,7 @@ const MovieInfo = memo(function MovieInfo({
                     {release.service}
                     {release.available && (
                       <>
-                        {release.service ? ' · since ' : 'Since '}
+                        {release.service ? ' · Since ' : 'Since '}
                         <time dateTime={release.date}>
                           {shortDateInYear(release.date, currentDay)}
                         </time>
@@ -135,11 +135,11 @@ const MovieInfo = memo(function MovieInfo({
               <>
                 <span className="unknown-date theatrical-date">{theatrical.label}</span>
                 <span className="unknown-date">
-                  <span className="sr-only">Home release </span>
+                  <span className="sr-only">Home Release </span>
                   <strong>{releaseLabels.unknown}</strong>
                   {theatrical.estimate && (
                     <>
-                      {' · '}
+                      {' · Est '}
                       <span className="release-estimate">{theatrical.estimate}</span>
                     </>
                   )}
@@ -249,7 +249,7 @@ const MovieCard = memo(function MovieCard({
                   {release
                     ? releaseDetail(release, currentDay)
                     : theatrical
-                      ? `Home release ${releaseLabels.unknown}${theatrical.estimate ? ` · ${theatrical.estimate}` : ''}`
+                      ? `Home Release ${releaseLabels.unknown}${theatrical.estimate ? ` · Est ${theatrical.estimate}` : ''}`
                       : 'Open the film for its latest release information.'}
                 </span>
               </div>

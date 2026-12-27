@@ -69,13 +69,13 @@ test('changed dates arrive with the page, open their films and stay dismissed', 
   const html = await (await page.goto('/'))!.text();
   expect(html).toContain('Dates Changed');
   await expect(summary(page).getByRole('heading')).toHaveText('Dates Changed');
-  await expect(summary(page)).toContainText('4 films');
+  await expect(summary(page)).toContainText('4 Films');
   await expect(rows(page)).toHaveCount(3);
   await expect(rows(page).nth(0)).toContainText(/Dec 30, 2099 moved to Dec 25, 2099$/);
-  await expect(rows(page).nth(1)).toContainText(/Now dated Jan 29, 2099\s*HBO Max\s*Unconfirmed/);
-  await expect(rows(page).nth(2)).toContainText('Jan 8, 2099, now confirmed');
-  await summary(page).getByRole('button', { name: 'Show all 4 films' }).click();
-  await expect(rows(page).nth(3)).toContainText('Was Jan 8, 2099, now withdrawn');
+  await expect(rows(page).nth(1)).toContainText(/Now Dated Jan 29, 2099\s*HBO Max\s*Unconfirmed/);
+  await expect(rows(page).nth(2)).toContainText('Jan 8, 2099, Now Confirmed');
+  await summary(page).getByRole('button', { name: 'Show All 4 Films' }).click();
+  await expect(rows(page).nth(3)).toContainText('Was Jan 8, 2099, Now Withdrawn');
 
   await rows(page).first().click();
   await expect(page.getByRole('dialog')).toContainText('Fixture Film 00');
@@ -102,7 +102,7 @@ test('changed dates arrive with the page, open their films and stay dismissed', 
     dateChanges: { through: '2026-12-21T10:00:00.000000Z', films: films.slice(0, 1) },
   });
   await page.reload();
-  await expect(summary(page)).toContainText('1 film');
+  await expect(summary(page)).toContainText('1 Film');
 });
 
 test('a library remembered across Privacy never shows a dismissed summary', async ({

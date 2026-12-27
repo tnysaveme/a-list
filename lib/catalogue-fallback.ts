@@ -20,9 +20,9 @@ export function catalogueFreshness(page: {
   provenance?: 'live' | 'fallback';
   stale: boolean;
 }) {
-  if (page.provenance === 'fallback') return 'Showing saved listings · refresh unavailable';
-  if (!page.checkedAt) return 'Listings have not been verified yet';
+  if (page.provenance === 'fallback') return 'Showing Saved Listings · Refresh Unavailable';
+  if (!page.checkedAt) return 'Listings Not Verified Yet';
   const stamp = new Date(page.checkedAt);
-  if (!Number.isFinite(stamp.getTime())) return 'Listings have not been verified yet';
-  return `Listings checked ${mediumDate(page.checkedAt)}${page.stale ? ' · awaiting refresh' : ''}`;
+  if (!Number.isFinite(stamp.getTime())) return 'Listings Not Verified Yet';
+  return `Listings Checked ${mediumDate(page.checkedAt)}${page.stale ? ' · Awaiting Refresh' : ''}`;
 }

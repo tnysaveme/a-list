@@ -47,10 +47,10 @@ export function MovieSearch({
       <div className="search-result-heading">
         <span>
           {query.trim().length >= 2
-            ? 'Matching films'
+            ? 'Matching Films'
             : searchResults.length
-              ? 'Explore films'
-              : 'Find a film'}
+              ? 'Explore Films'
+              : 'Find a Film'}
         </span>
         <span role="status" className="search-status">
           {searchBusy ? (
@@ -59,7 +59,7 @@ export function MovieSearch({
             </>
           ) : (
             (searchResults.length > 0 || query.trim().length >= 2) &&
-            `${searchResults.length} ${searchResults.length === 1 ? 'film' : 'films'}`
+            `${searchResults.length} ${searchResults.length === 1 ? 'Film' : 'Films'}`
           )}
         </span>
         <button
@@ -139,12 +139,12 @@ export function MovieSearch({
                   {saved && (
                     <span className="sr-only">
                       {pending
-                        ? 'Saving to your library'
+                        ? 'Saving to Your Library'
                         : movie.watchedAt
-                          ? 'Watched · saved to your library'
+                          ? 'Watched · Saved to Your Library'
                           : movie.downloadedAt
-                            ? 'Downloaded · saved to your library'
-                            : 'Saved to your library'}
+                            ? 'Downloaded · Saved to Your Library'
+                            : 'Saved to Your Library'}
                     </span>
                   )}
                 </span>
@@ -202,7 +202,7 @@ export function MovieSearch({
         <span>↑ ↓ Navigate</span>
         <span>↵ Open</span>
         <span>{saveShortcut} Save</span>
-        <span>esc Close</span>
+        <span>Esc Close</span>
       </div>
     </>
   );

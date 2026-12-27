@@ -338,7 +338,7 @@ test('watch status survives a lost response and a delayed old detail response wi
   await page.getByRole('button', { name: 'Mark as Watched', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Mark as Unwatched', exact: true })).toBeEnabled();
   releaseDetails();
-  await expect(page.getByText('Checking sources…', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Checking Sources…', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Mark as Unwatched', exact: true })).toBeEnabled();
   expect(writes).toBe(2);
   expect(
@@ -511,7 +511,7 @@ test('cold posters reveal only after decoding and failed artwork keeps its fallb
     'error',
   );
   await expect(page.locator('[data-movie-id="2"] .card-artwork-note')).toHaveText(
-    'Artwork unavailable',
+    'Artwork Unavailable',
   );
   await page.screenshot({ path: 'outputs/review/poster-decoded-mobile.png' });
 });
@@ -1442,7 +1442,7 @@ test('calendar preference excludes unconfirmed preview dates and updates the act
   await page.getByRole('button', { name: 'Calendar Settings', exact: true }).click();
   await page.getByRole('switch').click();
   await expect(page.getByRole('switch')).not.toBeChecked();
-  await expect(page.getByText('Unconfirmed dates excluded', { exact: true })).toBeVisible();
+  await expect(page.getByText('Unconfirmed Dates Excluded', { exact: true })).toBeVisible();
   await page.screenshot({ path: 'outputs/review/calendar-preferences.png' });
   const init = await page.request.post('/api/init', {
     data: {},
@@ -1608,7 +1608,7 @@ test('catalogue fallback preserves confirmed membership changes in a library lar
   await expect(page.locator('.movie-card')).toHaveCount(25);
   // A list that was not opened before falls back to the saved listings.
   await page.getByRole('combobox', { name: 'Sort Films' }).selectOption('title');
-  await expect(page.getByText(/Showing saved listings/)).toBeVisible();
+  await expect(page.getByText(/Showing Saved Listings/)).toBeVisible();
   await expect(page.locator('.movie-card')).toHaveCount(25);
 });
 
@@ -1635,7 +1635,7 @@ test('email confirmation survives mobile cross-browser opens and link prefetch w
   expect((await fresh.cookies()).some((cookie) => cookie.name.includes('code-verifier'))).toBe(
     false,
   );
-  await page.getByRole('button', { name: 'Confirm & sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm & Sign In', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your Library', exact: true })).toBeVisible();
   expect((await fresh.cookies()).some((cookie) => cookie.name.includes('auth-token'))).toBe(true);
   const replay = await request.post('/auth/verify', {
@@ -2510,7 +2510,7 @@ test('a committed save with a lost response stays saved after reconciliation', a
   await page.reload();
   await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
   await expect(page.getByRole('row', { name: /Fixture Film 29/ })).toContainText(
-    'Saved to your library',
+    'Saved to Your Library',
   );
 });
 
@@ -2542,14 +2542,14 @@ test('optimistic search badges roll back when the preflight membership read fail
     await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film 29');
     await page.getByRole('combobox', { name: 'Search films' }).click();
     const option = page.getByRole('row', { name: /Fixture Film 29/ });
-    await expect(option).toContainText('Saving to your library');
+    await expect(option).toContainText('Saving to Your Library');
     await expect(option).toHaveAttribute('aria-busy', 'true');
     release();
     await expect(
       page.getByRole('alert').filter({ hasText: 'No changes were requested' }),
     ).toBeVisible();
-    await expect(option).not.toContainText('Saved to your library');
-    await expect(option).not.toContainText('Saving to your library');
+    await expect(option).not.toContainText('Saved to Your Library');
+    await expect(option).not.toContainText('Saving to Your Library');
     await expect(option).not.toHaveAttribute('aria-busy', 'true');
     expect(writes).toBe(0);
   } finally {
@@ -2704,7 +2704,7 @@ test('removed films stay removed when reopened against older metadata', async ({
   });
   await search.fill('Fixture Film 29');
   const option = page.getByRole('row', { name: /Fixture Film 29/ });
-  await expect(option).not.toContainText('Saved to your library');
+  await expect(option).not.toContainText('Saved to Your Library');
   await option.click();
   await expect(page.getByText('Older metadata after removal.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save to Library', exact: true })).toBeEnabled();
@@ -2808,7 +2808,7 @@ test('fresh external changes after a local save update the dialog and retained s
   await page.keyboard.press('Escape');
   await search.fill('Fixture Film 29');
   await expect(page.getByRole('row', { name: /Fixture Film 29/ })).not.toContainText(
-    'Saved to your library',
+    'Saved to Your Library',
   );
 });
 
@@ -3155,7 +3155,7 @@ test('film source buttons live together at the bottom and retain every distinct 
   await expect(footer.getByRole('link')).toHaveCount(3);
   await expect(dialog.locator('.film-synopsis a, .film-releases a')).toHaveCount(0);
   const check = dialog.locator('.film-source-check');
-  await expect(check).toHaveText('Sources checked on October 29, 2026');
+  await expect(check).toHaveText('Sources Checked on October 29, 2026');
   await expect(check.locator('time')).toHaveAttribute('datetime', '2026-10-29');
   await expect(dialog.locator('.film-details > :last-child')).toHaveClass('film-source-check');
   await expect(dialog.getByRole('heading', { name: 'Sources', exact: true })).toHaveCount(0);
@@ -3182,7 +3182,7 @@ test('film source buttons live together at the bottom and retain every distinct 
   }
   await expect(
     footer.getByRole('link', {
-      name: 'Release dates — Release listing (opens in a new tab)',
+      name: 'Release Dates — Release listing (opens in a new tab)',
       exact: true,
     }),
   ).toBeVisible();
@@ -3328,7 +3328,7 @@ test('fresh detail reopens reuse metadata while independently checking saved mem
   await page.goto('/');
   await page.getByRole('button', { name: 'View Fixture Film 01', exact: true }).click();
   await expect(page.locator('.film-synopsis')).toContainText('Cached detailed synopsis');
-  await expect(page.getByText('Checking sources…', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Checking Sources…', { exact: true })).toHaveCount(0);
   await expect.poll(() => movieReads).toBe(1);
   await page.keyboard.press('Escape');
   await page.request.post('/api/library', {
@@ -3381,7 +3381,7 @@ test('date history loads only on request and can fail without blocking film deta
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'View Fixture Film 01', exact: true }).click();
-  const toggle = page.getByRole('button', { name: 'Date changes', exact: false });
+  const toggle = page.getByRole('button', { name: 'Date Changes', exact: false });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   expect(reads).toBe(0);
   await toggle.click();

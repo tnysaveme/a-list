@@ -34,7 +34,7 @@ export function ReleaseHistory({ movieId, version }: { movieId: string; version:
           setError('');
         }}
       >
-        Date changes <span aria-hidden="true">{open ? '−' : '+'}</span>
+        Date Changes <span aria-hidden="true">{open ? '−' : '+'}</span>
       </button>
       {open && (
         <div id={`history-${movieId}`} className="film-history-body" aria-live="polite">
@@ -63,11 +63,11 @@ export function ReleaseHistory({ movieId, version }: { movieId: string; version:
                     {entry.kind === 'Subscription'
                       ? 'Subscription'
                       : entry.kind === 'PVOD'
-                        ? 'Premium rental'
-                        : 'Digital rental'}
+                        ? 'Premium Rental'
+                        : 'Digital Rental'}
                   </strong>
                   <p>
-                    {entry.previous ? mediumDate(entry.previous.date) : 'First listed'}{' '}
+                    {entry.previous ? mediumDate(entry.previous.date) : 'First Listed'}{' '}
                     {entry.current ? <>→ {mediumDate(entry.current.date)}</> : '→ Withdrawn'}
                   </p>
                   <small>
@@ -87,9 +87,9 @@ export function ReleaseHistory({ movieId, version }: { movieId: string; version:
                     )}{' '}
                     · <time dateTime={entry.changedAt}>{mediumDate(entry.changedAt)}</time>
                     {entry.reason === 'confidence_changed'
-                      ? ' · Confirmation updated'
+                      ? ' · Confirmation Updated'
                       : entry.reason === 'platform_changed'
-                        ? ' · Platform updated'
+                        ? ' · Platform Updated'
                         : ''}
                   </small>
                 </li>

@@ -81,13 +81,13 @@ export function MovieDetails({
     try {
       return new URL(url).hostname.replace(/^www\./, '');
     } catch {
-      return 'Original source';
+      return 'Original Source';
     }
   };
   const sources = [
     {
       href: movie.source,
-      label: 'Release dates',
+      label: 'Release Dates',
       provider:
         movie.releases.find((entry) => entry.source === movie.source)?.sourceName ||
         sourceProvider(movie.source),
@@ -96,7 +96,7 @@ export function MovieDetails({
       .flatMap((entry) => [entry, ...(entry.conflictingRelease ? [entry.conflictingRelease] : [])])
       .map((entry) => ({
         href: entry.source,
-        label: entry.kind === 'PVOD' ? 'Premium release' : `${entry.kind} release`,
+        label: entry.kind === 'PVOD' ? 'Premium Release' : `${entry.kind} Release`,
         provider: entry.sourceName || sourceProvider(entry.source),
       })),
     ...(movie.overview && movie.overviewSource
@@ -122,7 +122,7 @@ export function MovieDetails({
         <div className="film-poster-frame">
           <span className="film-poster-fallback" aria-hidden="true">
             <Film size={24} />
-            <span>Artwork unavailable</span>
+            <span>Artwork Unavailable</span>
           </span>
           <FilmPoster
             className="film-poster"
@@ -153,7 +153,7 @@ export function MovieDetails({
           </span>
           {movie.theatrical && (
             <p className="film-theatrical">
-              In US theatres <time dateTime={movie.theatrical}>{fullDate(movie.theatrical)}</time>
+              In US Theatres <time dateTime={movie.theatrical}>{fullDate(movie.theatrical)}</time>
             </p>
           )}
         </div>
@@ -229,12 +229,12 @@ export function MovieDetails({
               <h3 className="film-section-title" id={`${id}-releases`}>
                 Home Releases
               </h3>
-              <p className="film-release-market">US release dates</p>
+              <p className="film-release-market">US Release Dates</p>
             </div>
             {loading && (
               <span>
                 <LoaderCircle size={13} className="spin" aria-hidden="true" />
-                Checking sources…
+                Checking Sources…
               </span>
             )}
           </div>
@@ -251,10 +251,10 @@ export function MovieDetails({
                     <strong>{r.platform || r.kind}</strong>
                     <p>
                       {r.kind === 'Subscription'
-                        ? 'Included with a subscription'
+                        ? 'Included with a Subscription'
                         : r.kind === 'PVOD'
-                          ? 'Premium rental or purchase'
-                          : 'Digital rental or purchase'}
+                          ? 'Premium Rental or Purchase'
+                          : 'Digital Rental or Purchase'}
                     </p>
                     {r.conflictingRelease && (
                       <p className="film-release-conflict">
@@ -266,18 +266,18 @@ export function MovieDetails({
                   <div className="film-release-date">
                     <time dateTime={r.date}>{fullDate(r.date)}</time>
                     <span className={`film-release-confidence ${r.confidence}`}>
-                      {r.confidence === 'rumored' ? releaseLabels.unconfirmed : 'Date listed'}
+                      {r.confidence === 'rumored' ? releaseLabels.unconfirmed : 'Date Listed'}
                     </span>
                     <small className="film-release-checked">
                       {releaseCheckedDate(r) ? (
                         <>
-                          Source checked{' '}
+                          Source Checked{' '}
                           <time dateTime={releaseCheckedDate(r)}>
                             {fullDate(releaseCheckedDate(r)!)}
                           </time>
                         </>
                       ) : (
-                        'Verification date unavailable'
+                        'Verification Date Unavailable'
                       )}
                     </small>
                   </div>
@@ -290,7 +290,7 @@ export function MovieDetails({
               <div>
                 <strong>
                   {releaseLabels.unknown}
-                  {theatrical?.estimate && ` · ${theatrical.estimate}`}
+                  {theatrical?.estimate && ` · Our Estimate: ${theatrical.estimate}`}
                 </strong>
                 {theatrical?.estimate && (
                   <p>
@@ -355,7 +355,7 @@ export function MovieDetails({
       )}
       {checkedDate && (
         <footer className="film-source-check">
-          Sources checked on <time dateTime={checkedDate}>{fullDate(checkedDate)}</time>
+          Sources Checked on <time dateTime={checkedDate}>{fullDate(checkedDate)}</time>
         </footer>
       )}
     </article>
@@ -431,7 +431,7 @@ export function MovieActions({
   ];
   const text =
     series && !saved
-      ? 'Movies only'
+      ? 'Movies Only'
       : saving
         ? 'Saving…'
         : saved

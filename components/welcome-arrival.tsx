@@ -79,7 +79,7 @@ export function WelcomeArrival({
           <div className="welcome-splash-copy" aria-hidden="true">
             <Wordmark />
             <p className="welcome-greeting">Welcome home.</p>
-            <p className="welcome-tagline">Cinema at home</p>
+            <p className="welcome-tagline">Cinema at Home</p>
           </div>
         </div>
       )}

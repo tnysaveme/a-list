@@ -13,17 +13,17 @@ type Line = ReturnType<typeof changeLines>[number];
 function ChangeText({ line, currentDay }: { line: Line; currentDay: string }) {
   const { previous, current } = line;
   const day = (value: string) => shortDateInYear(value, currentDay);
-  if (!current) return <>Was {day(previous!.date)}, now withdrawn</>;
+  if (!current) return <>Was {day(previous!.date)}, Now Withdrawn</>;
   if (!previous)
     return current.date <= currentDay && current.confidence === 'listed' ? (
-      <>Available since {day(current.date)}</>
+      <>Available Since {day(current.date)}</>
     ) : (
-      <>Now dated {day(current.date)}</>
+      <>Now Dated {day(current.date)}</>
     );
   if (previous.date === current.date)
     return (
       <>
-        {day(current.date)}, now {current.confidence === 'listed' ? 'confirmed' : 'unconfirmed'}
+        {day(current.date)}, Now {current.confidence === 'listed' ? 'Confirmed' : 'Unconfirmed'}
       </>
     );
   return (
@@ -83,7 +83,7 @@ export function DateChangesSummary({
         <div className="date-changes-heading">
           <h2 id={headingId}>Dates Changed</h2>
           <p>
-            {films.length} {films.length === 1 ? 'film' : 'films'}
+            {films.length} {films.length === 1 ? 'Film' : 'Films'}
           </p>
           <button
             className="icon-button"
@@ -135,7 +135,7 @@ export function DateChangesSummary({
             aria-controls={listId}
             onClick={() => setExpanded(!expanded)}
           >
-            {expanded ? 'Show fewer films' : `Show all ${films.length} films`}
+            {expanded ? 'Show Fewer Films' : `Show All ${films.length} Films`}
           </button>
         )}
       </div>

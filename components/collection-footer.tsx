@@ -24,7 +24,7 @@ export function SiteFooter({ cataloguePage }: { cataloguePage: CataloguePage | n
   return (
     <footer className="site-footer">
       <Wordmark className="footer-brand" />
-      <p>Cinema at home</p>
+      <p>Cinema at Home</p>
       {cataloguePage && (
         <span>
           {catalogueFreshness(cataloguePage)}{' '}

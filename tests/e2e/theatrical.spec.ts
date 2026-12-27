@@ -64,10 +64,10 @@ test('films without a home date show their cinema date and a labelled estimate, 
   const card = (id: string) => page.locator(`.movie-grid [data-movie-id="${id}"] .release-line`);
   await expect(page.locator('.movie-grid [data-movie-id]')).toHaveCount(3);
   await expect(card('2')).toContainText(status(upcoming).label);
-  await expect(card('2')).toContainText(`TBA · ${status(upcoming).estimate}`);
+  await expect(card('2')).toContainText(`TBA · Est ${status(upcoming).estimate}`);
   await expect(card('3')).toContainText(status(overdue).label);
   await expect(card('3')).toContainText('TBA');
-  await expect(card('3')).not.toContainText('Likely');
+  await expect(card('3')).not.toContainText('Est');
   await expect(card('4')).toHaveText('TBA');
   // Cinema dates never read as a home release.
   await expect(page.locator('.movie-grid .release-line .release-date')).toHaveCount(0);
@@ -78,13 +78,13 @@ test('films without a home date show their cinema date and a labelled estimate, 
   await expect(dialog.locator('.film-availability')).toHaveText('TBA');
   await expect(dialog.locator('.film-theatrical')).toContainText(fullDate(upcoming));
   await expect(dialog.locator('.film-no-release')).toContainText(
-    `TBA · ${status(upcoming).estimate}`,
+    `TBA · Our Estimate: ${status(upcoming).estimate}`,
   );
   await expect(dialog.locator('.film-no-release')).toContainText('This is a guess');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Open details for Fixture Film 02' }).click();
   await expect(dialog.locator('.film-no-release')).toContainText('taking longer');
-  await expect(dialog.locator('.film-no-release')).not.toContainText('Likely');
+  await expect(dialog.locator('.film-no-release')).not.toContainText('Estimate');
   await page.keyboard.press('Escape');
 
   const { feedPath } = (await (
@@ -129,12 +129,12 @@ test('cards say when a film can be watched, and leave the rest to list rows and 
   const card = (id: string) => main.locator(`[data-movie-id="${id}"] .movie-meta`);
   const text = async (id: string) => (await card(id).innerText()).split(/\s*\n\s*/).join(' | ');
   await expect(card('1')).toBeVisible();
-  expect(await text('1')).toBe('Available now');
-  expect(await text('2')).toBe('Available now');
+  expect(await text('1')).toBe('Available Now');
+  expect(await text('2')).toBe('Available Now');
   await expect(card('3')).toContainText(short(3));
-  await expect(card('3')).toContainText('in 3 days');
+  await expect(card('3')).toContainText('In 3 Days');
   await expect(card('4')).toContainText('Unconfirmed');
-  await expect(card('4')).not.toContainText('in 5 days');
+  await expect(card('4')).not.toContainText('In 5 Days');
   for (const id of ['1', '2', '3', '4'])
     await expect(card(id)).not.toContainText(/Digital|PVOD|rent|Coming Soon/i);
   // Neither does This Week, which holds the premium rental, nor search.
@@ -153,7 +153,7 @@ test('cards say when a film can be watched, and leave the rest to list rows and 
 
   await page.getByRole('button', { name: 'List View', exact: true }).click();
   await expect(card('2').locator('.movie-year')).toBeVisible();
-  await expect(card('2')).toContainText(`Hulu · since ${short(-40)}`);
+  await expect(card('2')).toContainText(`Hulu · Since ${short(-40)}`);
   await expect(card('1').locator('.release-kind')).toHaveText([
     `Since ${short(-30)}`,
     `Netflix ${short(20)}`,

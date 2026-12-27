@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { HomeLink } from '../../components/home-link';
 import './privacy.css';
 export const metadata: Metadata = {
-  title: 'Your data — A-List',
+  title: 'Your Data — A-List',
   description: 'How A-List uses your email, saved films and private calendar link.',
 };
 export default function Privacy() {

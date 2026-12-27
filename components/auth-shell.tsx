@@ -24,7 +24,7 @@ export function AuthShell({
         />
         <div className="login-cinema-copy">
           <Wordmark />
-          <p>Cinema at home</p>
+          <p>Cinema at Home</p>
         </div>
       </aside>
       {children}

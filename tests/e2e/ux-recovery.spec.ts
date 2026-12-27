@@ -143,7 +143,7 @@ test('This week includes saved films beyond the visible page and opens their det
       await page.screenshot({ path: `outputs/review/weekly-summary-${width}-${colorScheme}.png` });
     }
   }
-  const expand = summary.getByRole('button', { name: 'Show all 5 releases', exact: true });
+  const expand = summary.getByRole('button', { name: 'Show All 5 Releases', exact: true });
   await expect(expand).toHaveAttribute('aria-expanded', 'false');
   await expand.focus();
   await expand.press('Enter');
@@ -154,7 +154,7 @@ test('This week includes saved films beyond the visible page and opens their det
     page.getByRole('dialog').getByRole('heading', { name: 'Fixture Film 26', exact: true }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
-  await summary.getByRole('button', { name: 'Show fewer releases', exact: true }).click();
+  await summary.getByRole('button', { name: 'Show Fewer Releases', exact: true }).click();
   await expect(summary.locator('.week-release')).toHaveCount(3);
   await expect(expand).toHaveAttribute('aria-expanded', 'false');
   for (const item of await summary.locator('.week-releases > li').all()) {
@@ -234,7 +234,7 @@ test('mobile collection controls preserve filters across resize and retain usabl
   await expect(page.locator('.movie-grid.movie-list')).toBeVisible();
   await page.getByRole('button', { name: 'Select Films', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Select Fixture Film 00', exact: true }).check();
-  await expect(page.locator('.batch-bar')).toContainText('1 selected');
+  await expect(page.locator('.batch-bar')).toContainText('1 Selected');
   expect(errors).toEqual([]);
 });
 
@@ -309,7 +309,7 @@ test('upcoming releases disclose tentative dates and subscription type without c
   await page.goto('/');
   const upcoming = page.locator('.next-up');
   await expect(upcoming.getByText('Unconfirmed', { exact: true })).toBeVisible();
-  await expect(upcoming.getByText('Included with a subscription', { exact: true })).toBeVisible();
+  await expect(upcoming.getByText('Included with a Subscription', { exact: true })).toBeVisible();
   await expect(upcoming.getByText('Included in Your Feed', { exact: true })).toBeVisible();
   await expect(page.getByText('On your calendar', { exact: true })).toHaveCount(0);
   await page.screenshot({ path: 'outputs/review/calendar-upcoming-desktop.png' });
@@ -651,14 +651,14 @@ test('cached search badges follow confirmed membership changes', async ({ page }
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await search.fill('Fixture Film 29');
   await expect(page.getByRole('row', { name: /Fixture Film 29/ })).toContainText(
-    'Saved to your library',
+    'Saved to Your Library',
   );
   await page.getByRole('row', { name: /Fixture Film 29/ }).click();
   await page.getByRole('button', { name: /Remove from Library/ }).click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await search.fill('Fixture Film 29');
   await expect(page.getByRole('row', { name: /Fixture Film 29/ })).not.toContainText(
-    'Saved to your library',
+    'Saved to Your Library',
   );
 });
 
@@ -1040,7 +1040,7 @@ test('search finds loaded library films while the server search is still pending
   await expect(page.locator('.search-status')).toContainText('Searching…');
   await expect(page.getByRole('row', { name: /Fixture Film 03/ })).toBeVisible();
   release();
-  await expect(page.locator('.search-status')).toHaveText('1 film');
+  await expect(page.locator('.search-status')).toHaveText('1 Film');
   await expect(page.locator('[data-search-result]')).toHaveCount(1);
 });
 
@@ -1052,7 +1052,7 @@ test('upcoming film details say how soon the release arrives', async ({ page, re
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'View Fixture Film 01', exact: true }).click();
-  await expect(page.locator('.film-availability')).toHaveText('Coming Soon · tomorrow');
+  await expect(page.locator('.film-availability')).toHaveText('Coming Soon · Tomorrow');
 });
 
 for (const [width, scale] of [

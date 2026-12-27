@@ -17,7 +17,7 @@ export function NextUp({
 }) {
   const arrival = relativeDay(release.date, currentDay);
   const service =
-    release.platform || (release.kind === 'Subscription' ? 'Included with a subscription' : null);
+    release.platform || (release.kind === 'Subscription' ? 'Included with a Subscription' : null);
   return (
     <aside className="next-up">
       <span className="next-up-date">
@@ -26,7 +26,7 @@ export function NextUp({
       </span>
       <div>
         <p>
-          Next on your horizon
+          Next on Your Horizon
           {arrival && ` · ${arrival}`}
           {release.confidence === 'rumored' && (
             <span className="next-up-unconfirmed">{releaseLabels.unconfirmed}</span>
