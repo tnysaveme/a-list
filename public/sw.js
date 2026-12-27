@@ -51,7 +51,7 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-  if (event.request.mode === 'navigate' && url.pathname === '/') {
+  if (event.request.mode === 'navigate' && !/^\/(?:api|auth)\//.test(url.pathname)) {
     event.respondWith(
       fetch(event.request)
         .then(async (response) => {

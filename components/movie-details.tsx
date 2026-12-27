@@ -76,6 +76,10 @@ export function MovieDetails({
   const checkedAt = movie.releaseCheckedAt || (!movie.id.startsWith('tt') && movie.checkedAt);
   const checkedDate =
     checkedAt && Number.isFinite(Date.parse(checkedAt)) ? checkedAt.slice(0, 10) : null;
+  // The line at the foot already says it when every release was checked that day.
+  const checkedTogether = movie.releases.every(
+    (release) => releaseCheckedDate(release)?.slice(0, 10) === checkedDate,
+  );
   const warning = !loading ? releaseStatusNotice(movie) : undefined;
   const sourceProvider = (url: string) => {
     try {
@@ -268,18 +272,20 @@ export function MovieDetails({
                     <span className={`film-release-confidence ${r.confidence}`}>
                       {r.confidence === 'rumored' ? releaseLabels.unconfirmed : 'Date Listed'}
                     </span>
-                    <small className="film-release-checked">
-                      {releaseCheckedDate(r) ? (
-                        <>
-                          Source Checked{' '}
-                          <time dateTime={releaseCheckedDate(r)}>
-                            {fullDate(releaseCheckedDate(r)!)}
-                          </time>
-                        </>
-                      ) : (
-                        'Verification Date Unavailable'
-                      )}
-                    </small>
+                    {!checkedTogether && (
+                      <small className="film-release-checked">
+                        {releaseCheckedDate(r) ? (
+                          <>
+                            Source Checked{' '}
+                            <time dateTime={releaseCheckedDate(r)}>
+                              {fullDate(releaseCheckedDate(r)!)}
+                            </time>
+                          </>
+                        ) : (
+                          'Verification Date Unavailable'
+                        )}
+                      </small>
+                    )}
                   </div>
                 </div>
               ))}

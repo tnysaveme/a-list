@@ -235,7 +235,7 @@ export default function AList({
         navigation={<SectionTabs view={view} total={page.total} onChange={changeView} />}
         currentDay={currentDay}
         ready={ready}
-        onHome={() => changeView('discover')}
+        onHome={() => changeView(page.total ? 'library' : 'discover')}
         catalogue={catalogue}
         library={library}
         savedIds={savedIds}

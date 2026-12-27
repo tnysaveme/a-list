@@ -66,6 +66,16 @@ export async function refreshSources() {
         .eq('id', true)
         .abortSignal(signal),
     );
+    let merged = 0;
+    // Before anything reads the film list, so nothing below works from a copy that is going away.
+    try {
+      merged = checked(
+        await db.rpc('a_list_merge_duplicate_films').abortSignal(AbortSignal.timeout(6000)),
+      ) as number;
+      if (merged) console.info(JSON.stringify({ event: 'duplicate_films_merged', count: merged }));
+    } catch {
+      console.warn(JSON.stringify({ event: 'duplicate_film_merge_deferred' }));
+    }
     let catalogueUpdated = false,
       refreshed = 0,
       failed = 0,
@@ -359,7 +369,9 @@ export async function refreshSources() {
       await db
         .from('a_list_source_status')
         .update({
-          ...(catalogueUpdated || refreshed ? { version: randomUUID(), updated_at: finished } : {}),
+          ...(catalogueUpdated || refreshed || merged
+            ? { version: randomUUID(), updated_at: finished }
+            : {}),
           ...(failed
             ? { failures: status.failures + failed, last_failure_at: finished }
             : { failures: 0, last_success_at: finished }),

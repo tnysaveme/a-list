@@ -4,6 +4,11 @@ import { keepShown, searchMatches, searchReleaseSummary } from '../lib/search-re
 import { parseDetail } from '../lib/sources';
 import type { Movie } from '../lib/model';
 import { titleMatcher } from '../lib/title-match';
+const summary = (movie: Movie, today: string) => {
+  const text = searchReleaseSummary(movie, today);
+  assert.doesNotMatch(text, / \d/, 'a date stays on one line');
+  return text.replaceAll('\u00a0', ' ');
+};
 const stale: Movie = {
   id: '12409',
   title: 'The Devil Wears Prada 2',
@@ -27,18 +32,18 @@ test('fresh Prada search result replaces the stale catalogue entry without losin
     ['12409', '2379'],
   );
   assert.equal(found[0].releases[0].date, '2026-06-30');
-  assert.equal(searchReleaseSummary(found[0], '2026-10-23'), 'Available · Jun 30, 2026');
+  assert.equal(summary(found[0], '2026-10-23'), 'Available · Jun 30, 2026');
 });
 test('a newer search response can withdraw a date; merging does not resurrect stale releases', () => {
   const found = searchMatches([fresh], [stale], 'prada', '2026-10-23');
   assert.equal(found.length, 1);
   assert.equal(found[0].releases.length, 0);
   assert.equal(
-    searchReleaseSummary(found[0], '2026-10-23'),
+    summary(found[0], '2026-10-23'),
     'TBA · Opened in Theatres May 1',
     'A cinema date never replaces TBA',
   );
-  assert.equal(searchReleaseSummary({ ...found[0], theatrical: undefined }, '2026-10-23'), 'TBA');
+  assert.equal(summary({ ...found[0], theatrical: undefined }, '2026-10-23'), 'TBA');
 });
 test('search labels distinguish subscription, future dates, and unconfirmed reports', () => {
   const subscription = {
@@ -52,17 +57,11 @@ test('search labels distinguish subscription, future dates, and unconfirmed repo
       },
     ],
   };
-  assert.equal(
-    searchReleaseSummary(subscription, '2026-10-23'),
-    'Disney+ / Hulu · Available · Jul 29, 2026',
-  );
-  assert.equal(
-    searchReleaseSummary(subscription, '2026-07-01'),
-    'Disney+ / Hulu · Coming Soon · Jul 29, 2026',
-  );
+  assert.equal(summary(subscription, '2026-10-23'), 'Disney+ / Hulu · Available · Jul 29, 2026');
+  assert.equal(summary(subscription, '2026-07-01'), 'Disney+ / Hulu · Coming Soon · Jul 29, 2026');
   const rumor = { ...fresh, releases: [{ ...fresh.releases[0], confidence: 'rumored' as const }] };
-  assert.equal(searchReleaseSummary(rumor, '2026-10-23'), 'Unconfirmed · Jun 30, 2026');
-  assert.doesNotMatch(searchReleaseSummary(rumor, '2026-10-23'), /Available/);
+  assert.equal(summary(rumor, '2026-10-23'), 'Unconfirmed · Jun 30, 2026');
+  assert.doesNotMatch(summary(rumor, '2026-10-23'), /Available/);
 });
 
 test('identified series cannot re-enter movie search through catalogue fallback, remote results or empty-query suggestions', () => {

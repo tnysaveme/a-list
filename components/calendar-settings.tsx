@@ -68,8 +68,8 @@ export function CalendarSettings({
       </span>
       <h2>Your Calendar</h2>
       <p className="calendar-intro">
-        Films in To Watch are included in your private feed. Downloaded and Watched films are
-        excluded. Subscribe once to see their release dates in your calendar.
+        Subscribe once to see your To Watch films’ US release dates in your calendar, with a
+        reminder at 1pm GMT.
       </p>
       {trackedCount === 0 && (
         <p className="calendar-tip">
@@ -87,10 +87,6 @@ export function CalendarSettings({
           </p>
         </div>
       )}
-      <p className="calendar-reminder-note">
-        US release dates · 30-minute reminders at 1pm GMT (UTC), with an alert if your calendar
-        allows it. This is a reminder time, not the film’s availability time.
-      </p>
       <a
         className={`button primary subscribe-button ${!ready || !trackedCount || !canSubscribe ? 'disabled' : ''}`}
         aria-disabled={!ready || !trackedCount || !canSubscribe}
@@ -160,9 +156,10 @@ export function CalendarSettings({
           <strong>Release-Day Reminders · 1pm GMT</strong>
           <br />
           Each film has one reminder per release day, combining releases on the same date. Every
-          reminder is a 30-minute block from 13:00–13:30 GMT (UTC), with an alert at its start. In
-          Apple Calendar, leave “Alerts” unchecked under Remove and turn off “Ignore alerts”.
-          Calendar notifications must be enabled on your device.
+          reminder is a 30-minute block from 13:00–13:30 GMT (UTC), with an alert at its start. This
+          is a reminder time, not the time a film becomes available. In Apple Calendar, leave
+          “Alerts” unchecked under Remove and turn off “Ignore alerts”. Calendar notifications must
+          be enabled on your device.
         </p>
         <p className="calendar-tip">
           In Apple Calendar, choose iCloud to see the subscription across your devices. Dates update

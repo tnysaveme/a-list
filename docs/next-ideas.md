@@ -50,6 +50,18 @@ Asked for on 27 December 2026. `lib/theatrical.ts` holds the rules.
 - **Narrower wording:** an estimate names early, mid or late in a month. Over 166 films that opened from January to October 2026, the 18–46 day window put this way was right for 91%, against 96% for whole months, and spans 38 days instead of 56. Naming only the likeliest part was right for 40%, so it stays a range.
 - **Left out on purpose:** films without a US theatre date, series, and films past the window get no estimate. Rentals moving to streaming take anywhere from 5 to 20 weeks, too loose to guess.
 
+## One record for each film
+
+Asked for on 27 December 2026. 50 films were stored twice: search had saved them under their IMDb number, and the main source's own record later gained the same number. Discover shows the main record, so a film saved under the other looked unsaved there and could miss its theatre date.
+
+- **Joining them:** `a_list_merge_duplicate_films` moves every save, its dates and the release evidence to the main source's record, then deletes the copy. It joins only verified identities, and leaves two main-source records with one IMDb number alone.
+- **Keeping it so:** the refresh job runs it first, every ten minutes, because a new pair can appear whenever a film found by search is later listed by the main source.
+- **Old numbers still work:** `lib/film-ids.ts` finds the joined record for a tab, an Undo or a cached search that holds the copy's number.
+
+`tests/duplicate-films-database.test.ts` and `tests/film-ids.test.ts` cover this.
+
+The same day: the wordmark opens My Library, or Discover while nothing is saved; film details name the checked day once; search results keep each date on one line; Calendar Settings opens with one sentence; and every page shows the offline library without a connection, not only the main one.
+
 # Other ideas
 
 Nothing is waiting here.

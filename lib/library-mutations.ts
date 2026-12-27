@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { checked } from './db-result';
+import { currentIds } from './film-ids';
 import type { LibraryState, Stamps } from './library-shelf';
 
 export class MovieOnlyError extends Error {
@@ -24,9 +25,15 @@ export async function writeLibrary(
   db: SupabaseClient,
   userId: string,
   action: string,
-  ids: string[],
+  requested: string[],
   restored: RestoredDates = {},
 ) {
+  const current = await currentIds(db, requested),
+    ids = [...new Set(current.values())];
+  const original = (stamps: Stamps | undefined, id: string) => {
+    const from = requested.find((key) => current.get(key) === id && stamps && key in stamps);
+    return from === undefined ? undefined : stamps![from];
+  };
   if (action === 'remove') {
     checked(await db.from('a_list_library').delete().eq('user_id', userId).in('movie_id', ids));
   } else if (isShelfAction(action)) {
@@ -57,18 +64,18 @@ export async function writeLibrary(
       // Merge repeat saves to repair legacy membership, preserving the original added_at.
       checked(
         await db.from('a_list_library').upsert(
-          rows.map((r) => ({
-            user_id: userId,
-            movie_id: r.id,
-            movie: r.movie,
-            tracked: true,
-            ...(restored.watchedAt && Object.hasOwn(restored.watchedAt, r.id)
-              ? { watched_at: restored.watchedAt[r.id] }
-              : {}),
-            ...(restored.downloadedAt && Object.hasOwn(restored.downloadedAt, r.id)
-              ? { downloaded_at: restored.downloadedAt[r.id] }
-              : {}),
-          })),
+          rows.map((r) => {
+            const watchedAt = original(restored.watchedAt, r.id),
+              downloadedAt = original(restored.downloadedAt, r.id);
+            return {
+              user_id: userId,
+              movie_id: r.id,
+              movie: r.movie,
+              tracked: true,
+              ...(watchedAt !== undefined ? { watched_at: watchedAt } : {}),
+              ...(downloadedAt !== undefined ? { downloaded_at: downloadedAt } : {}),
+            };
+          }),
           { onConflict: 'user_id,movie_id' },
         ),
       );
@@ -81,15 +88,23 @@ export async function readLibraryState(
   userId: string,
   ids: string[],
 ): Promise<LibraryState> {
+  const current = await currentIds(db, ids);
   const rows =
     checked(
       await db
         .from('a_list_library')
         .select('movie_id,watched_at,downloaded_at')
         .eq('user_id', userId)
-        .in('movie_id', ids),
+        .in('movie_id', [...new Set(current.values())]),
     ) || [];
-  const saved = new Map(rows.map((row) => [row.movie_id, row]));
+  const stored = new Map(rows.map((row) => [row.movie_id, row]));
+  // Answers use the numbers that were asked about.
+  const saved = new Map(
+    ids.flatMap((id) => {
+      const row = stored.get(current.get(id)!);
+      return row ? [[id, row] as const] : [];
+    }),
+  );
   const stamps = (column: 'watched_at' | 'downloaded_at'): Stamps =>
     Object.fromEntries(ids.map((id) => [id, saved.get(id)?.[column] || null]));
   return {

@@ -128,8 +128,8 @@ test('calendar previews retain identity, tentative status and reminder disclosur
   await page.goto('/');
   await page.getByRole('button', { name: 'Calendar Settings', exact: true }).click();
   const calendar = page.getByRole('dialog', { name: 'Your Movie Calendar' });
-  await expect(calendar.locator('.calendar-reminder-note')).toContainText('1pm GMT');
-  await expect(calendar.locator('.calendar-reminder-note')).toBeVisible();
+  await expect(calendar.locator('.calendar-intro')).toContainText('1pm GMT');
+  await expect(calendar.locator('.calendar-intro')).toBeVisible();
   const first = calendar.getByRole('button', { name: /A Shared Title \(1978\)/ });
   await expect(first).toContainText('Unconfirmed');
   await expect(calendar.getByRole('button', { name: /A Shared Title \(2001\)/ })).not.toContainText(
@@ -368,9 +368,6 @@ test('Calendar explains watched exclusions and counts only films in the feed', a
   const calendar = page.getByRole('dialog', { name: 'Your Movie Calendar' });
   await expect(calendar.locator('.calendar-summary')).toContainText('0Films in Your Feed');
   await expect(calendar).toContainText('Move a film back to To Watch');
-  await expect(calendar.locator('.calendar-intro')).toContainText(
-    'Downloaded and Watched films are excluded',
-  );
   await expect(calendar.getByRole('button', { name: 'Download .ics' })).toBeDisabled();
 });
 
@@ -642,5 +639,78 @@ test('This Week keeps long words in titles whole on phones, tablets and small co
       }),
     );
     expect(split, `split words at ${width}px`).toEqual([]);
+  }
+});
+
+test('the wordmark opens the list the app opens on', async ({ page, request }) => {
+  const home = page.getByRole('button', { name: 'A-List home', exact: true });
+  await page.goto('/?section=discover');
+  await expect(page.locator('#main h1')).toHaveText('Discover');
+  await home.click();
+  await expect(page.locator('#main h1')).toHaveText('Your Library');
+  await request.post('http://127.0.0.1:4318/_control', { data: { libraryIds: [] } });
+  await page.goto('/');
+  await expect(page.locator('#main h1')).toHaveText('Discover');
+  await home.click();
+  await expect(page.locator('#main h1')).toHaveText('Discover');
+});
+
+test('film details name the day their dates were checked once', async ({ page, request }) => {
+  const release = {
+    date: '2099-10-01',
+    confidence: 'listed',
+    source: 'https://www.dvdsreleasedates.com/movies/2/fixture',
+    sourceName: 'DVDs Release Dates',
+    checkedAt: new Date().toISOString(),
+  };
+  await request.post('http://127.0.0.1:4318/_control', {
+    data: {
+      movieReleases: {
+        '2': [
+          { ...release, kind: 'Digital' },
+          { ...release, kind: 'Subscription', platform: 'Netflix', date: '2099-12-01' },
+        ],
+      },
+    },
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'View Fixture Film 01', exact: true }).click();
+  const dialog = page.locator('.movie-dialog');
+  await expect(dialog.locator('.film-release')).toHaveCount(2);
+  await expect(dialog.locator('.film-source-check')).toContainText('Sources Checked on');
+  await expect(dialog.locator('.film-release-checked')).toHaveCount(0);
+});
+
+test('search results on a phone never split a date across lines', async ({ page, request }) => {
+  await request.post('http://127.0.0.1:4318/_control', {
+    data: {
+      movieMetadata: { '2': { theatrical: '2026-10-02' } },
+      movieReleases: { '2': [] },
+    },
+  });
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Search films' }).fill('Fixture Film');
+  const facts = page.locator('[data-search-result] small');
+  await expect(facts.filter({ hasText: 'Theatres' }).first()).toBeVisible();
+  for (const width of [320, 340, 360, 375, 390, 412]) {
+    await page.setViewportSize({ width, height: 800 });
+    const split = await facts.evaluateAll((nodes) =>
+      nodes.flatMap((node) => {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        const broken: string[] = [];
+        while (walker.nextNode()) {
+          const text = walker.currentNode as Text;
+          for (const match of text.data.matchAll(/[A-Z][a-z]{2}\s\d{1,2}(?:,\s\d{4})?/g)) {
+            const range = document.createRange();
+            range.setStart(text, match.index);
+            range.setEnd(text, match.index + match[0].length);
+            if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1)
+              broken.push(match[0]);
+          }
+        }
+        return broken;
+      }),
+    );
+    expect(split, `${width}px`).toEqual([]);
   }
 });

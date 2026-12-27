@@ -47,7 +47,12 @@ export function keepShown(matches: Movie[], shown: Movie[]): Movie[] {
   ];
 }
 
+/** Keeps a date on one line: "Nov 2, 2026" never breaks before a number. */
+const unbroken = (text: string) => text.replace(/ (?=\d)/g, '\u00a0');
 export function searchReleaseSummary(movie: Movie, today: string): string {
+  return unbroken(releaseSummary(movie, today));
+}
+function releaseSummary(movie: Movie, today: string): string {
   const available = availableRelease(movie, today);
   const release = displayRelease(movie, today);
   if (!release) {

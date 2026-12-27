@@ -33,6 +33,7 @@ import { titleMatcher } from './title-match';
 import { refreshMovie } from './movie-refresh';
 import { writeLibrary, type RestoredDates } from './library-mutations';
 import { checked } from './db-result';
+import { currentIds } from './film-ids';
 import { releaseIdentities } from './release-store';
 import { lookupReleaseReports, needsReportLookup } from './release-lookup';
 import { TRANSIENT_RETRY_MS } from './source-health';
@@ -254,24 +255,28 @@ async function searchUpstream(
     },
   });
   if (!found.length) return [];
+  // A cached search can name a copy that has since joined the main source's record.
+  const current = await currentIds(
+    ctx.db,
+    found.map((m) => m.id),
+    signal,
+  );
   const fresh =
     checked(
       await ctx.db
         .from('a_list_movies')
         .select('id,movie')
-        .in(
-          'id',
-          found.map((m) => m.id),
-        )
+        .in('id', [...new Set(current.values())])
         .abortSignal(signal),
     ) || [];
   const canonical = new Map(fresh.map((r) => [r.id, r.movie as Movie]));
-  return found
-    .map((m) => {
-      const current = canonical.get(m.id);
-      return current ? canonicalSearchMovie(m, current) : m;
-    })
-    .filter((movie) => movie.mediaType !== 'series');
+  const films = found.map((m) => {
+    const stored = canonical.get(current.get(m.id)!);
+    return stored ? canonicalSearchMovie(m, stored) : m;
+  });
+  return [...new Map(films.map((movie) => [movie.id, movie])).values()].filter(
+    (movie) => movie.mediaType !== 'series',
+  );
 }
 export async function searchMovies(
   ctx: DataContext,
@@ -359,7 +364,10 @@ export async function getMovie(
       .abortSignal(AbortSignal.timeout(3000))
       .maybeSingle(),
   );
-  if (!row) return null;
+  if (!row) {
+    const current = (await currentIds(ctx.db, [id])).get(id)!;
+    return current === id ? null : getMovie(ctx, current, cachedOnly);
+  }
   const baseline = {
     ...row.movie,
     releaseLookupStatus:

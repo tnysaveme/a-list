@@ -185,6 +185,10 @@ test('installed shell opens the last synced library offline, labels it stale, an
   await expect(page.locator('#notice')).toContainText('Read-only');
   await expect(page.locator('#films article').first()).toContainText('Nov 1, 2099');
   await page.screenshot({ path: test.info().outputPath('phone-offline-library.png') });
+  // Every page has the same offline answer, at the address that was asked for.
+  await page.goto('/privacy');
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.locator('#status')).toContainText('27 Saved Films');
   await page.getByRole('searchbox').fill('Fixture Film 26');
   await expect(page.locator('#films article')).toHaveCount(1);
   const urls = await page.evaluate(async () =>
