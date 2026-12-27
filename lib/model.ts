@@ -117,6 +117,15 @@ export const nextRelease = (movie: Movie, today = releaseDay()) =>
   selectRelease(verifiedReleases(movie), today, 'next');
 export const displayRelease = (movie: Movie, today = releaseDay()) =>
   selectRelease(verifiedReleases(movie), today);
+/**
+ * The yearly list files each opening under its week's Friday, while a film's own page gives the
+ * day. Within one week the earlier date is that day; otherwise the later record has moved it.
+ */
+function openingDay(before?: string, after?: string) {
+  if (!before || !after) return after || before;
+  const days = (Date.parse(after) - Date.parse(before)) / 86_400_000;
+  return days > 0 && days < 7 ? before : after;
+}
 export function mergeMovies(movies: Movie[]): Movie[] {
   const map = new Map<string, Movie>();
   for (const movie of movies) {
@@ -141,7 +150,13 @@ export function mergeMovies(movies: Movie[]): Movie[] {
         continue;
       releases.set(release.kind, release);
     }
-    map.set(movie.id, { ...prev, ...movie, releases: [...releases.values()] });
+    const theatrical = openingDay(prev.theatrical, movie.theatrical);
+    map.set(movie.id, {
+      ...prev,
+      ...movie,
+      ...(theatrical ? { theatrical } : {}),
+      releases: [...releases.values()],
+    });
   }
   return [...map.values()].map(sanitizeMovie);
 }

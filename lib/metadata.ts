@@ -1,5 +1,5 @@
 import type { Movie } from './model';
-import { text, fetchSource, parseSynopsis, parseSearchResults, dateFromText } from './sources';
+import { text, fetchSource, parseSynopsis, parseSearchResults, theatreDate } from './sources';
 import { filmIndex, imdbId, verifiedIdentityId, titleKey } from './film-identity';
 import {
   assertListingSource,
@@ -139,14 +139,7 @@ export function parseListingEvidence(html: string, movie: Movie): MetadataEviden
       runtime: runtimeMinutes(
         text(html.match(/Runtime:\s*<\/span>\s*<span[^>]*>([\s\S]*?)<\/span>/i)?.[1] || ''),
       ),
-      theatrical:
-        dateFromText(
-          text(
-            html.match(
-              /Theater date[\s\S]{0,80}?<span\b[^>]*class=['"]mediumtext['"][^>]*>([\s\S]*?)<\/span>/i,
-            )?.[1] || '',
-          ),
-        ) || undefined,
+      theatrical: theatreDate(html),
     },
     movie: {
       ...movie,

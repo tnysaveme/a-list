@@ -35,11 +35,11 @@
 .unknown-date strong {
   font-weight: 600;
 }
+/* Moves to its own line whole, and breaks inside only when it is wider than the card. */
 .release-estimate {
-  margin-left: var(--space-2xs);
+  display: inline-block;
   color: var(--color-muted);
   font-size: 0.85em;
-  white-space: nowrap;
 }
 .theatrical-date,
 .unknown-date:only-child {

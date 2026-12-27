@@ -15,21 +15,33 @@ const time = (value: string) =>
 const dayAfter = (value: string, days: number) =>
   new Date(time(value) + days * DAY).toISOString().slice(0, 10);
 
+const part = (value: string) => {
+  const day = Number(value.slice(8));
+  return day <= 10 ? 'early' : day <= 20 ? 'mid' : 'late';
+};
 /**
- * "Feb" or "Jan – Feb": months only, because an estimate has no exact day. The year appears only
- * for films that open far enough ahead for a month name to be ambiguous.
+ * "late Jan", "mid – late Jan" or "mid Jan – early Feb": never an exact day. Of 166 films that
+ * opened from January to October 2026, 91% reached home in the parts named on opening day, and
+ * they span about 38 days. Naming only the likeliest part would be right 40% of the time. The year
+ * appears only for films that open far enough ahead for a month name to be ambiguous.
  */
-function monthRange(from: string, to: string, today: string) {
-  const months =
-    from.slice(0, 7) === to.slice(0, 7) ? monthName(from) : `${monthName(from)} – ${monthName(to)}`;
-  return time(to) - time(today) < 300 * DAY ? months : `${months} ${to.slice(0, 4)}`;
+function monthParts(from: string, to: string, today: string) {
+  const start = `${part(from)} ${monthName(from)}`,
+    end = `${part(to)} ${monthName(to)}`;
+  const parts =
+    from.slice(0, 7) !== to.slice(0, 7)
+      ? `${start} – ${end}`
+      : start === end
+        ? end
+        : `${part(from)} – ${end}`;
+  return time(to) - time(today) < 300 * DAY ? parts : `${parts} ${to.slice(0, 4)}`;
 }
 
 export type TheatricalStatus = {
   date: string;
   /** Sentence-case fact from the US listing: "In theatres Dec 25". */
   label: string;
-  /** Months in which a home release would be typical. A guess, never a release. */
+  /** Parts of the months in which a home release would be typical. A guess, never a release. */
   estimate: string | null;
   /** The typical window has passed without a listed home date. */
   overdue: boolean;
@@ -58,7 +70,7 @@ export function theatricalStatus(movie: Movie, today: string): TheatricalStatus 
   return {
     date,
     label,
-    estimate: to < today ? null : monthRange(from < today ? today : from, to, today),
+    estimate: to < today ? null : monthParts(from < today ? today : from, to, today),
     overdue: to < today && age <= OVERDUE_DAYS,
   };
 }

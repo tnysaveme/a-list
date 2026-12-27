@@ -244,6 +244,14 @@ export function parseSearchResults(html: string, checkedAt = new Date().toISOStr
   if (/no (?:search )?results|no movies (?:found|match)/i.test(text(results))) return [];
   throw new Error('Search results format changed');
 }
+/** The US opening a film's own page lists. It is never a home release. */
+export const theatreDate = (html: string) =>
+  dateFromText(
+    html.match(
+      /Theater date[\s\S]{0,80}?<span\b[^>]*class=['"]mediumtext['"][^>]*>([\s\S]*?)<\/span>/i,
+    )?.[1] || '',
+  ) || undefined;
+
 export function parseDetail(
   html: string,
   movie: Movie,
@@ -260,6 +268,7 @@ export function parseDetail(
       ...(movie.overviewSource === movie.source ? { overviewSource: decodedSource } : {}),
     };
   assertListingSource(movie);
+  const theatrical = theatreDate(html);
   const heading = text(html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i)?.[1] || '');
   const sourceId = listingImdbId(html),
     expectedId = verifiedIdentityId(movie);
@@ -281,6 +290,7 @@ export function parseDetail(
       : {}),
     overview: overview || (!repaired ? movie.overview : undefined),
     overviewSource: overview ? movie.source : !repaired ? movie.overviewSource : undefined,
+    ...(theatrical ? { theatrical } : {}),
   };
   // A positively verified TV subject is excluded before considering release markup.
   if (series)

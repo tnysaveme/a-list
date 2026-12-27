@@ -182,6 +182,32 @@ test('merging theatre and digital listings preserves sourced digital releases', 
   const merged = mergeMovies([sample, { ...sample, theatrical: '2026-09-01', releases: [] }]);
   assert.equal(merged[0].releases.length, 1);
 });
+test('a film page supplies the theatre opening without making it a home release', () => {
+  const page = (date: string) =>
+    `<h2>When is the Digital HD release date?</h2><span class='medlargeboldtext'>Theater date<br/></span><span class='mediumtext'>${date}</span><br/><span class='medlargeboldtext'>Theater gross</span>`;
+  const film = { ...sample, releases: [] };
+  const read = parseDetail(page('June 4, 2026'), film);
+  assert.equal(read.theatrical, '2026-06-04');
+  assert.deepEqual(read.releases, []);
+  // A page without a date keeps the one already known.
+  assert.equal(parseDetail(page('TBA'), read).theatrical, '2026-06-04');
+  assert.equal(parseDetail(page('TBA'), film).theatrical, undefined);
+});
+test('theatre openings keep the exact day within a week and follow a real move', () => {
+  const opening = (before?: string, after?: string) =>
+    mergeMovies([
+      { ...sample, theatrical: before },
+      { ...sample, theatrical: after },
+    ])[0].theatrical;
+  assert.equal(opening('2026-06-04', '2026-06-05'), '2026-06-04');
+  assert.equal(opening('2026-06-05', '2026-06-04'), '2026-06-04');
+  assert.equal(opening('2026-06-04', '2026-06-12'), '2026-06-12');
+  assert.equal(opening('2026-06-12', '2026-05-29'), '2026-05-29');
+  // A digital listing names no theatre date, so it cannot remove one.
+  assert.equal(opening('2026-06-04', undefined), '2026-06-04');
+  assert.equal(opening(undefined, '2026-06-05'), '2026-06-05');
+  assert.equal(opening(), undefined);
+});
 test('calendar includes unconfirmed dates by default, labels them tentative, and preserves opt-out', () => {
   const rumor = {
     ...sample,
