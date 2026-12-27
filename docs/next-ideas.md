@@ -40,6 +40,8 @@ Asked for on 25 December 2026. A Dates Changed panel above This Week lists the T
 
 Asked for on 26 December 2026. Cards say only when a film can be watched. List rows and previews add the streaming service. No card says Digital, PVOD or "rent or buy", and neither do search results, This Week, Next on your horizon or Dates Changed. `lib/card-release.ts` holds the rules, and `design.md` describes them.
 
+A film's preview opens on hover or when someone tabs to its poster. Focus that a closing dialog hands back no longer opens it (27 December 2026); `tests/e2e/library.spec.ts` covers each way out of film details.
+
 # Other ideas
 
 Nothing is waiting here.
