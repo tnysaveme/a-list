@@ -139,7 +139,7 @@ const MovieInfo = memo(function MovieInfo({
                   <strong>{releaseLabels.unknown}</strong>
                   {theatrical.estimate && (
                     <>
-                      {' · Est '}
+                      {' · '}
                       <span className="release-estimate">{theatrical.estimate}</span>
                     </>
                   )}
@@ -249,7 +249,7 @@ const MovieCard = memo(function MovieCard({
                   {release
                     ? releaseDetail(release, currentDay)
                     : theatrical
-                      ? `Home release ${releaseLabels.unknown}${theatrical.estimate ? ` · Est ${theatrical.estimate}` : ''}`
+                      ? `Home release ${releaseLabels.unknown}${theatrical.estimate ? ` · ${theatrical.estimate}` : ''}`
                       : 'Open the film for its latest release information.'}
                 </span>
               </div>

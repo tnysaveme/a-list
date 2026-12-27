@@ -27,18 +27,15 @@ test('cinema dates read as upcoming, current or past, never as a home release', 
   assert.equal(at('2026-10-23')?.label, 'Opened in theatres Oct 23');
 });
 
-test('estimates name parts of months, narrow with time and stop once the usual window has passed', () => {
-  assert.equal(at('2026-12-25')?.estimate, 'mid Jan – early Feb');
-  assert.equal(at('2026-12-18')?.estimate, 'early Jan – early Feb');
-  assert.equal(at('2026-11-27')?.estimate, 'late Dec – mid Jan');
-  assert.equal(at('2026-06-01', '2026-06-01')?.estimate, 'mid Jun – mid Jul');
-  assert.equal(at('2026-07-15', '2026-07-15')?.estimate, 'early – late Aug');
-  assert.equal(at('2027-12-17')?.estimate, 'early Jan – early Feb 2028');
-  // Days already gone are not offered as a guess.
-  assert.equal(at('2026-06-05', '2026-07-10')?.estimate, 'early – late Jul');
-  assert.equal(at('2026-06-05', '2026-07-20')?.estimate, 'mid – late Jul');
-  assert.equal(at('2026-06-05', '2026-07-21')?.estimate, 'late Jul');
-  assert.equal(at('2026-11-07')?.estimate, 'late Dec');
+test('estimates name a part of a month and stop once the usual window has passed', () => {
+  assert.equal(at('2026-12-25')?.estimate, 'Likely by early\u00a0Feb');
+  assert.equal(at('2026-12-05')?.estimate, 'Likely by mid\u00a0Jan');
+  assert.equal(at('2026-11-07')?.estimate, 'Likely by late\u00a0Dec');
+  assert.equal(at('2027-12-17')?.estimate, 'Likely by early\u00a0Feb 2028');
+  // It holds until the usual time has passed.
+  assert.equal(at('2026-06-05', '2026-06-05')?.estimate, 'Likely by late\u00a0Jul');
+  assert.equal(at('2026-06-05', '2026-07-21')?.estimate, 'Likely by late\u00a0Jul');
+  assert.equal(at('2026-06-05', '2026-07-22')?.estimate, null);
   assert.equal(at('2026-11-07')?.overdue, false);
   assert.equal(at('2026-11-06')?.estimate, null);
   assert.equal(at('2026-11-06')?.overdue, true);

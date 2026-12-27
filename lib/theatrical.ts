@@ -1,11 +1,8 @@
 import { shortDateInYear, monthName } from './date-format';
 import { verifiedReleases, type Movie } from './model';
 
-/**
- * Days from a US theatrical opening to the first listed home release. Of 150 films in our
- * catalogue that opened from late February to late October 2026, 123 fell inside this window.
- */
-const HOME_WINDOW = { first: 18, last: 46 };
+/** Most films reach home 18 to 46 days after their US theatrical opening. */
+const USUAL_DAYS = 46;
 const IN_THEATRES_DAYS = 60;
 const OVERDUE_DAYS = 180;
 const DAY = 86_400_000;
@@ -15,33 +12,24 @@ const time = (value: string) =>
 const dayAfter = (value: string, days: number) =>
   new Date(time(value) + days * DAY).toISOString().slice(0, 10);
 
-const part = (value: string) => {
-  const day = Number(value.slice(8));
-  return day <= 10 ? 'early' : day <= 20 ? 'mid' : 'late';
-};
 /**
- * "late Jan", "mid – late Jan" or "mid Jan – early Feb": never an exact day. Of 166 films that
- * opened from January to October 2026, 91% reached home in the parts named on opening day, and
- * they span about 38 days. Naming only the likeliest part would be right 40% of the time. The year
- * appears only for films that open far enough ahead for a month name to be ambiguous.
+ * "Likely by early Feb": never an exact day. Of 166 films that opened from January to October 2026,
+ * 93% were home by the end of the part of the month this named. The year appears only for films
+ * that open far enough ahead for a month name to be ambiguous.
  */
-function monthParts(from: string, to: string, today: string) {
-  const start = `${part(from)} ${monthName(from)}`,
-    end = `${part(to)} ${monthName(to)}`;
-  const parts =
-    from.slice(0, 7) !== to.slice(0, 7)
-      ? `${start} – ${end}`
-      : start === end
-        ? end
-        : `${part(from)} – ${end}`;
-  return time(to) - time(today) < 300 * DAY ? parts : `${parts} ${to.slice(0, 4)}`;
+function likelyBy(date: string, today: string) {
+  const day = Number(date.slice(8)),
+    part = day <= 10 ? 'early' : day <= 20 ? 'mid' : 'late',
+    year = time(date) - time(today) < 300 * DAY ? '' : ` ${date.slice(0, 4)}`;
+  // The part and its month stay on one line.
+  return `Likely by ${part}\u00a0${monthName(date)}${year}`;
 }
 
 export type TheatricalStatus = {
   date: string;
   /** Sentence-case fact from the US listing: "In theatres Dec 25". */
   label: string;
-  /** Parts of the months in which a home release would be typical. A guess, never a release. */
+  /** When a home release would usually have happened by. A guess, never a release. */
   estimate: string | null;
   /** The typical window has passed without a listed home date. */
   overdue: boolean;
@@ -65,12 +53,11 @@ export function theatricalStatus(movie: Movie, today: string): TheatricalStatus 
         : age <= IN_THEATRES_DAYS
           ? `In theatres since ${day}`
           : `Opened in theatres ${day}`;
-  const from = dayAfter(date, HOME_WINDOW.first),
-    to = dayAfter(date, HOME_WINDOW.last);
+  const usual = dayAfter(date, USUAL_DAYS);
   return {
     date,
     label,
-    estimate: to < today ? null : monthParts(from < today ? today : from, to, today),
-    overdue: to < today && age <= OVERDUE_DAYS,
+    estimate: usual < today ? null : likelyBy(usual, today),
+    overdue: usual < today && age <= OVERDUE_DAYS,
   };
 }

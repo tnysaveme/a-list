@@ -64,10 +64,10 @@ test('films without a home date show their cinema date and a labelled estimate, 
   const card = (id: string) => page.locator(`.movie-grid [data-movie-id="${id}"] .release-line`);
   await expect(page.locator('.movie-grid [data-movie-id]')).toHaveCount(3);
   await expect(card('2')).toContainText(status(upcoming).label);
-  await expect(card('2')).toContainText(`TBA · Est ${status(upcoming).estimate}`);
+  await expect(card('2')).toContainText(`TBA · ${status(upcoming).estimate}`);
   await expect(card('3')).toContainText(status(overdue).label);
   await expect(card('3')).toContainText('TBA');
-  await expect(card('3')).not.toContainText('Est');
+  await expect(card('3')).not.toContainText('Likely');
   await expect(card('4')).toHaveText('TBA');
   // Cinema dates never read as a home release.
   await expect(page.locator('.movie-grid .release-line .release-date')).toHaveCount(0);
@@ -78,13 +78,13 @@ test('films without a home date show their cinema date and a labelled estimate, 
   await expect(dialog.locator('.film-availability')).toHaveText('TBA');
   await expect(dialog.locator('.film-theatrical')).toContainText(fullDate(upcoming));
   await expect(dialog.locator('.film-no-release')).toContainText(
-    `TBA · Our Estimate: ${status(upcoming).estimate}`,
+    `TBA · ${status(upcoming).estimate}`,
   );
   await expect(dialog.locator('.film-no-release')).toContainText('This is a guess');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Open details for Fixture Film 02' }).click();
   await expect(dialog.locator('.film-no-release')).toContainText('taking longer');
-  await expect(dialog.locator('.film-no-release')).not.toContainText('Estimate');
+  await expect(dialog.locator('.film-no-release')).not.toContainText('Likely');
   await page.keyboard.press('Escape');
 
   const { feedPath } = (await (

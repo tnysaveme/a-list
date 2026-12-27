@@ -290,7 +290,7 @@ export function MovieDetails({
               <div>
                 <strong>
                   {releaseLabels.unknown}
-                  {theatrical?.estimate && ` · Our Estimate: ${theatrical.estimate}`}
+                  {theatrical?.estimate && ` · ${theatrical.estimate}`}
                 </strong>
                 {theatrical?.estimate && (
                   <p>
