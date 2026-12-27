@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { choice, choose } from './choices';
 import { readFile } from 'node:fs/promises';
 import { saveData } from './data-saver';
 
@@ -674,8 +675,7 @@ test('pending filters keep the collection stationary across responsive layouts',
       await route.continue();
     });
     try {
-      if (width < 640)
-        await page.getByRole('combobox', { name: 'Filter Films' }).selectOption('soon');
+      if (width < 640) await choose(page, 'Filter Films', 'Coming Soon');
       else await page.getByRole('button', { name: 'Coming Soon', exact: true }).click();
       await expect(page.locator('.collection-status')).toHaveText('Updating films…');
       await expect(page.locator('#main .collection-results')).toHaveAttribute('aria-busy', 'true');
@@ -1607,7 +1607,7 @@ test('catalogue fallback preserves confirmed membership changes in a library lar
   await expect(removed).toBeVisible();
   await expect(page.locator('.movie-card')).toHaveCount(25);
   // A list that was not opened before falls back to the saved listings.
-  await page.getByRole('combobox', { name: 'Sort Films' }).selectOption('title');
+  await choose(page, 'Sort Films', 'Title A–Z');
   await expect(page.getByText(/Showing Saved Listings/)).toBeVisible();
   await expect(page.locator('.movie-card')).toHaveCount(25);
 });
@@ -2067,8 +2067,8 @@ test('failed filters and sorting restore applied controls, and retry repeats the
   await page.getByRole('button', { name: 'All Films', exact: true }).click();
   await expect(page.locator('.movie-card')).toHaveCount(25);
   fail = true;
-  await page.getByRole('combobox', { name: 'Sort Films' }).selectOption('title');
-  await expect(page.getByRole('combobox', { name: 'Sort Films' })).toHaveValue('release');
+  await choose(page, 'Sort Films', 'Title A–Z');
+  await expect(choice(page, 'Sort Films')).toContainText('Release Date');
 });
 
 test('current-tab clicks and a recent section round trip reuse retained library data', async ({
@@ -2653,7 +2653,7 @@ test('a library read started before a fresh membership correction cannot restore
     await route.fulfill({ response });
   });
   try {
-    await page.getByRole('combobox', { name: 'Sort Films', exact: true }).selectOption('title');
+    await choose(page, 'Sort Films', 'Title A–Z');
     await expect.poll(() => captured).toBe(true);
     await page.request.post('/api/library', {
       data: { action: 'remove', ids: ['1'] },
@@ -2666,9 +2666,7 @@ test('a library read started before a fresh membership correction cannot restore
     release();
     await expect(page.getByRole('heading', { name: /Saved Films.*26/ })).toBeVisible();
     await expect(page.locator('.movie-card[data-movie-id="1"]')).toHaveCount(0);
-    await expect(page.getByRole('combobox', { name: 'Sort Films', exact: true })).toHaveValue(
-      'title',
-    );
+    await expect(choice(page, 'Sort Films')).toContainText('Title A–Z');
     expect(reads).toBeGreaterThan(1);
   } finally {
     release();

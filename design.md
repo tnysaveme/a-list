@@ -782,9 +782,12 @@ arrow. Gaps separate the items, without divider lines beside hover highlights; r
 and retain the next known release when available.
 
 Collection view and selection actions sit beside the collection heading. Below 640px,
-filtering uses a native select alongside sorting, exposing every filter without a
+filtering uses a menu alongside sorting, exposing every filter without a
 horizontal strip; larger screens keep the animated filter tabs. Both presentations
-share the same query state. Grid/list controls have 44px targets for every input type.
+share the same query state. Filter and sort open the header menu's surface, rows and
+motion (`components/choice-control.tsx`), with a check on the current choice; the site
+uses no native drop-down lists. A tap outside only closes the menu, and never opens the
+film beneath it. Grid/list controls have 44px targets for every input type.
 Mobile
 intro and toolbar spacing is tighter so artwork appears earlier in the viewport.
 

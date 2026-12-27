@@ -1,5 +1,6 @@
 import { releaseDay } from '../../lib/release-day';
 import { test, expect } from '@playwright/test';
+import { choice, choose } from './choices';
 import { saveData } from './data-saver';
 const user = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -124,7 +125,7 @@ test('This week includes saved films beyond the visible page and opens their det
     },
   });
   await page.goto('/');
-  await page.getByRole('combobox', { name: 'Sort Films', exact: true }).selectOption('title');
+  await choose(page, 'Sort Films', 'Title A–Z');
   await expect(page.locator('.movie-card')).toHaveCount(25);
   const summary = page.getByRole('region', { name: 'This Week', exact: true });
   await expect(summary.locator('.week-release')).toHaveCount(3);
@@ -195,15 +196,15 @@ test('mobile collection controls preserve filters across resize and retain usabl
   page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 320, height: 812 });
   await page.goto('/');
-  const filter = page.getByRole('combobox', { name: 'Filter Films', exact: true });
+  const filter = choice(page, 'Filter Films');
   for (const width of [320, 375, 414]) {
     await page.setViewportSize({ width, height: 812 });
     await expect(filter).toBeVisible();
     await expect(page.getByRole('button', { name: 'Unconfirmed', exact: true })).toHaveCount(0);
-    await filter.selectOption('rumored');
+    await choose(page, 'Filter Films', 'Unconfirmed');
     await expect(page).toHaveURL(/filter=rumored/);
     await expect(page.locator('.movie-card').first()).toBeVisible();
-    await filter.selectOption('all');
+    await choose(page, 'Filter Films', 'All Films');
     for (const name of ['Grid View', 'List View', 'Select Films']) {
       const bounds = await page.getByRole('button', { name, exact: true }).boundingBox();
       expect(bounds!.width).toBeGreaterThanOrEqual(44);
@@ -213,7 +214,7 @@ test('mobile collection controls preserve filters across resize and retain usabl
       true,
     );
   }
-  await filter.selectOption('unknown');
+  await choose(page, 'Filter Films', 'TBA');
   await expect(page.locator('.empty-state')).toBeVisible();
   await page.setViewportSize({ width: 768, height: 900 });
   await expect(filter).toBeHidden();
@@ -223,13 +224,11 @@ test('mobile collection controls preserve filters across resize and retain usabl
   );
   await page.getByRole('button', { name: 'All Films', exact: true }).click();
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(filter).toHaveValue('all');
+  await expect(filter).toContainText('All Films');
+  await page.keyboard.press('Tab');
   await filter.focus();
   await expect(filter).toBeFocused();
-  await expect(page.locator('.sort-control').filter({ has: filter })).toHaveCSS(
-    'outline-style',
-    'solid',
-  );
+  await expect(filter).toHaveCSS('outline-style', 'solid');
   await page.getByRole('button', { name: 'List View', exact: true }).click();
   await expect(page.locator('.movie-grid.movie-list')).toBeVisible();
   await page.getByRole('button', { name: 'Select Films', exact: true }).click();

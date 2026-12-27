@@ -27,7 +27,7 @@
   .search-save,
   .calendar-help > summary,
   .appearance-option > span,
-  .sort-control,
+  .choice-control,
   .login-input,
   .account-confirm input,
   .batch-bar > button,
@@ -68,12 +68,8 @@
 :is(.text-link, .film-read-more, .wordmark, .privacy-home, .calendar-help > summary):focus-visible {
   text-decoration-color: currentColor;
 }
-.sort-control:focus-within {
-  outline: 2px solid var(--color-focus);
+.choice-control:focus-visible {
   outline-offset: 2px;
-}
-.sort-control select:focus-visible {
-  outline: none;
 }
 .preference-row input::before {
   transition:
@@ -168,7 +164,7 @@
     background: var(--color-accent-hover);
     border-color: var(--color-accent-hover);
   }
-  .sort-control:hover:where(:not(:has(:disabled))) {
+  .choice-control:hover:where(:not(:disabled)) {
     background: var(--color-hover-strong);
   }
   .login-input:hover:where(:not(:has(:disabled))),
@@ -251,10 +247,9 @@
     button,
     a,
     input,
-    select,
     summary,
     .appearance-option > span,
-    .sort-control,
+    .choice-control,
     .login-input,
     .app-header-menu-item,
     .search-result,
@@ -300,7 +295,6 @@ html[data-motion-input='keyboard'] .preference-row input::after {
 }
 
 /* Here, after every component, so no control keeps its pointer cursor while disabled. */
-input:disabled,
-select:disabled {
+input:disabled {
   cursor: not-allowed;
 }

@@ -5,7 +5,7 @@
   margin-inline-start: auto;
   width: min(100%, 220px);
 }
-.archive-toolbar .sort-control {
+.toolbar.archive-toolbar .choice-control {
   flex: 1 1 auto;
 }
 .toolbar {
@@ -15,7 +15,7 @@
   gap: var(--space-md);
   margin-bottom: var(--space-lg);
 }
-.sort-control.mobile-filter {
+.choice-control.mobile-filter {
   display: none;
 }
 .filter-list {
@@ -51,39 +51,6 @@
   gap: var(--space-xs);
   min-width: 0;
 }
-.sort-control {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  flex: 1;
-  min-width: 0;
-  min-height: var(--space-control);
-  padding-inline: var(--space-md);
-  border: var(--rule-hair) solid var(--color-clear);
-  border-radius: var(--radius-control);
-  background: var(--color-paper-2);
-  color: var(--color-muted);
-}
-.sort-control select {
-  min-width: 0;
-  flex: 1;
-  width: 100%;
-  appearance: none;
-  border: 0;
-  background: var(--color-clear);
-  color: var(--color-ink);
-  padding-block: var(--space-xs);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  border-radius: 0;
-}
-.sort-control select option {
-  color: var(--color-ink);
-  background: var(--color-surface);
-}
-.sort-control > svg {
-  flex-shrink: 0;
-}
 @media (min-width: 30rem) {
   .filter-list {
     display: flex;
@@ -100,7 +67,7 @@
   .filter-label {
     display: inline;
   }
-  .sort-control {
+  .toolbar .choice-control {
     flex: 0 1 190px;
   }
 }
@@ -116,20 +83,15 @@
   .filter-list button {
     flex: initial;
   }
-  .sort-control {
+  .toolbar .choice-control {
     flex-basis: 184px;
-  }
-}
-@media (pointer: coarse) {
-  .sort-control select {
-    font-size: var(--text-base);
   }
 }
 @media (max-width: 39.99rem) {
   .filter-list {
     display: none;
   }
-  .sort-control.mobile-filter {
+  .choice-control.mobile-filter {
     display: flex;
   }
   .toolbar {
@@ -140,23 +102,7 @@
   .sort-layout {
     gap: var(--space-2xs);
   }
-  .sort-control {
-    padding-inline: var(--space-md) var(--space-sm);
-  }
-  .sort-control > svg:first-child {
-    display: none;
-  }
-  .sort-control select {
-    font-size: var(--text-base);
-    min-height: var(--space-control);
-  }
   .archive-toolbar .sort-layout {
     width: 100%;
-  }
-}
-@media (max-width: 23.99rem) {
-  .sort-control {
-    gap: 0;
-    padding-inline: var(--space-sm) var(--space-xs);
   }
 }

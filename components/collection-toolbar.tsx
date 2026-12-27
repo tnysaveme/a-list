@@ -1,11 +1,13 @@
 'use client';
-import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import type { CollectionScene } from '../lib/collection-scene';
 import { shelfLabel } from '../lib/library-changes';
 import { releaseLabels } from '../lib/release-labels';
+import { ChoiceControl } from './choice-control';
+import type { Choice } from './choice-menu';
 import { MovingTabs } from './moving-tabs';
 
-const filmFilters = [
+const filmFilters: Choice[] = [
   ['all', 'All Films'],
   ['soon', releaseLabels.soon],
   ['available', releaseLabels.available],
@@ -27,6 +29,16 @@ export function CollectionToolbar({
   onFilter: (filter: string) => void;
   onSort: (sort: string) => void;
 }) {
+  const sorts: Choice[] = [
+    ['release', 'Release Date'],
+    ['title', 'Title A–Z'],
+    ['theatrical', 'Theatrical Date'],
+  ];
+  if (view === 'library')
+    sorts.push([
+      'added',
+      shelf === 'watchlist' ? 'Recently Added' : `Recently ${shelfLabel(shelf)}`,
+    ]);
   return (
     <div className={`toolbar ${archived ? 'archive-toolbar' : ''}`}>
       {!archived && (
@@ -46,44 +58,25 @@ export function CollectionToolbar({
         </MovingTabs>
       )}
       {!archived && (
-        <label className="sort-control mobile-filter">
-          <span className="sr-only">Filter Films</span>
-          <select
-            aria-label="Filter Films"
-            value={controlsFilter}
-            disabled={disabled}
-            onChange={(event) => onFilter(event.target.value)}
-          >
-            {filmFilters.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown aria-hidden="true" size={14} />
-        </label>
+        <ChoiceControl
+          className="mobile-filter"
+          label="Filter Films"
+          choices={filmFilters}
+          value={controlsFilter}
+          disabled={disabled}
+          onChange={onFilter}
+        />
       )}
       <div className="sort-layout">
-        <label className="sort-control">
-          <SlidersHorizontal aria-hidden="true" size={14} />
-          <span className="sr-only">Sort Films</span>
-          <select
-            aria-label="Sort Films"
-            value={controlsSort}
-            disabled={disabled}
-            onChange={(e) => onSort(e.target.value)}
-          >
-            <option value="release">Release Date</option>
-            <option value="title">Title A–Z</option>
-            <option value="theatrical">Theatrical Date</option>
-            {view === 'library' && (
-              <option value="added">
-                {shelf === 'watchlist' ? 'Recently Added' : `Recently ${shelfLabel(shelf)}`}
-              </option>
-            )}
-          </select>
-          <ChevronDown aria-hidden="true" size={14} />
-        </label>
+        <ChoiceControl
+          label="Sort Films"
+          choices={sorts}
+          value={controlsSort}
+          disabled={disabled}
+          icon={<SlidersHorizontal aria-hidden="true" size={14} />}
+          align="end"
+          onChange={onSort}
+        />
       </div>
     </div>
   );

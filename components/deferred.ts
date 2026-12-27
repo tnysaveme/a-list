@@ -4,7 +4,7 @@ import { deferredModule } from '../lib/deferred-module';
 
 /** Film details, calendar settings and About, with the dialog they share. */
 export const sheets = deferredModule(() => import('./sheets'));
-/** The header menu, search results and poster previews, with the library that places them. */
+/** The header, filter and sort menus, search results and poster previews, with the library that places them. */
 export const popovers = deferredModule(() => import('./popovers'));
 export const accountSettings = deferredModule(() => import('./account-settings'));
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { choose } from './choices';
 import { fullDate, shortDateInYear } from '../../lib/date-format';
 import { releaseDay } from '../../lib/release-day';
 import { theatricalStatus } from '../../lib/theatrical';
@@ -60,7 +61,7 @@ test('films without a home date show their cinema date and a labelled estimate, 
   });
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/');
-  await page.getByRole('combobox', { name: 'Filter Films' }).selectOption('unknown');
+  await choose(page, 'Filter Films', 'TBA');
   const card = (id: string) => page.locator(`.movie-grid [data-movie-id="${id}"] .release-line`);
   await expect(page.locator('.movie-grid [data-movie-id]')).toHaveCount(3);
   await expect(card('2')).toContainText(status(upcoming).label);
