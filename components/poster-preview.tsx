@@ -4,6 +4,21 @@ import { HoverCard } from 'radix-ui';
 import { sheets } from './deferred';
 import { TriggerBridge } from './trigger-bridge';
 
+// Tab moves focus in the same task as its key press.
+let tabbing = false;
+if (typeof document !== 'undefined')
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Tab') return;
+      tabbing = true;
+      setTimeout(() => (tabbing = false));
+    },
+    true,
+  );
+/** Closing a film hands focus back to a poster; only someone tabbing there asked for its preview. */
+const asksForPreview = (event: Event) => event.type !== 'focus' || tabbing;
+
 export function PosterPreview({
   poster,
   children,
@@ -34,7 +49,7 @@ export function PosterPreview({
           setOpen(false);
         }}
       >
-        <TriggerBridge target={poster} />
+        <TriggerBridge target={poster} accepts={asksForPreview} />
       </HoverCard.Trigger>
       <HoverCard.Portal>
         <HoverCard.Content

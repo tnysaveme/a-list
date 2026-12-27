@@ -789,11 +789,46 @@ test('poster hover previews stay local, dismiss with Escape and hand off to film
   await expect(preview).toHaveCount(0);
   await page.mouse.move(0, 0);
   await poster.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(poster).toBeFocused();
   await expect(preview).toBeVisible();
   await poster.click();
   await expect(page.locator('.movie-dialog')).toBeVisible();
   await page.waitForTimeout(450);
   await expect(preview).toHaveCount(0);
+});
+
+test('leaving film details returns focus to a poster without opening its preview', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('.movie-card')).toHaveCount(25);
+  const poster = page.getByRole('button', { name: 'View Fixture Film 00', exact: true });
+  const preview = page.locator('.film-preview');
+  const dialog = page.locator('.movie-dialog');
+  const leave = {
+    Escape: () => page.keyboard.press('Escape'),
+    Back: () => page.goBack(),
+    Remove: () => dialog.getByRole('button', { name: 'Remove from Library' }).click(),
+  };
+  for (const [name, close] of Object.entries(leave)) {
+    await poster.hover();
+    await expect(preview).toBeVisible();
+    await poster.click();
+    await expect(dialog).toBeVisible();
+    await page.mouse.move(0, 0);
+    await close();
+    if (name === 'Remove') {
+      await expect(poster).toHaveCount(0);
+      if (await dialog.count()) await page.keyboard.press('Escape');
+    }
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.poster-button:focus')).toHaveCount(1);
+    // Longer than the preview waits before it opens.
+    await page.waitForTimeout(600);
+    await expect(preview, name).toHaveCount(0);
+  }
 });
 
 test('touch opens film details directly without a hover preview', async ({ browser, context }) => {
