@@ -88,6 +88,7 @@ test('the keyboard starts from the current choice and returns to the control', a
   await page.keyboard.press('Enter');
   await expect(item('Title A–Z')).toBeFocused();
   await page.keyboard.press('ArrowUp');
+  await expect(item('Release Date')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(sort).toContainText('Release Date');
   await expect(sort).toBeFocused();
