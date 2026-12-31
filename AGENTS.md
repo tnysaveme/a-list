@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Release workflow
 
-After completing a change, run the required checks, push it to GitHub, merge it cleanly into `main`, and verify the production deployment. This is the user's default authorization; do not stop at local changes or ask for routine release confirmation. If failed checks, unresolved conflicts, or another concrete concern make release a bad idea, explain the issue and resolve it before proceeding.
+After completing a change, run the required checks, push it to a branch on GitHub, wait for that commit's `check` job to pass, move `main` to the same commit (`git push origin <branch>:main`), and verify the production deployment. Never move `main` to a commit whose `check` has not passed: Vercel deploys it at once. This is the user's default authorization; do not stop at local changes or ask for routine release confirmation. If failed checks, unresolved conflicts, or another concrete concern make release a bad idea, explain the issue and resolve it before proceeding.
 
 ## Current plan
 

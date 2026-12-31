@@ -35,7 +35,7 @@ test('per-film failure state survives unrelated provider-wide success', () => {
       announcements: { due: 0 },
       saved: { due: 0 },
       lookups: { due: 0 },
-      failureSummary: { lookupUnavailable: 1 },
+      failureSummary: { lookupUnavailable: 1, savedLookupUnavailable: 1 },
     },
   };
   assert.deepEqual(sourceHealthSummary(status, now).issues, ['wts_lookup_incomplete']);
@@ -46,6 +46,33 @@ test('per-film failure state survives unrelated provider-wide success', () => {
     ).status,
     'healthy',
   );
+});
+test('one unsaved film cannot degrade health, but a saved film or several at once can', () => {
+  const now = Date.now(),
+    stamp = new Date(now).toISOString();
+  const issues = (lookupUnavailable: number, savedLookupUnavailable: number) =>
+    sourceHealthSummary(
+      {
+        last_success_at: stamp,
+        catalogue_success_at: stamp,
+        wts_profile_indexed_at: stamp,
+        wts_coverage: { checkedAt: stamp },
+        wts_profile_changes: { through: stamp, checkedAt: stamp },
+        source_health: { wts_feed: { lastSuccess: stamp } },
+        queues: {
+          profiles: { due: 0 },
+          announcements: { due: 0 },
+          saved: { due: 0 },
+          lookups: { due: 0 },
+          failureSummary: { lookupUnavailable, savedLookupUnavailable },
+        },
+      },
+      now,
+    ).issues;
+  assert.deepEqual(issues(1, 0), []);
+  assert.deepEqual(issues(2, 0), []);
+  assert.deepEqual(issues(3, 0), ['wts_lookup_incomplete']);
+  assert.deepEqual(issues(1, 1), ['wts_lookup_incomplete']);
 });
 test('freshness timings distinguish source age, queue wait and visitor latency without accepting corrupt clocks', () => {
   const entry = {

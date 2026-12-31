@@ -8,6 +8,8 @@ export type SourceCheck = {
 };
 export type SourceHealth = Record<string, SourceCheck>;
 export const TRANSIENT_RETRY_MS = 15 * 60_000;
+/** Lookups failing for this many films at once point at the source, not at one film's page. */
+const LOOKUP_OUTAGE_FILMS = 3;
 export const SOURCE_HEALTH_COLUMNS =
   'last_success_at,catalogue_success_at,failures,source_health,wts_profile_changes,wts_coverage,wts_profile_indexed_at';
 export function sourceHealthSummary(
@@ -55,7 +57,13 @@ export function sourceHealthSummary(
       issues.push(`${name}_queue_stalled`);
   }
   const failures = status.queues?.failureSummary;
-  if ((failures?.lookupUnavailable || 0) > 0) issues.push('wts_lookup_incomplete');
+  // One unreadable page can fail for weeks. It degrades health only when someone saved that film;
+  // owner health lists every failing film either way.
+  if (
+    (failures?.savedLookupUnavailable || 0) > 0 ||
+    (failures?.lookupUnavailable || 0) >= LOOKUP_OUTAGE_FILMS
+  )
+    issues.push('wts_lookup_incomplete');
   if ((failures?.profileUnavailable || 0) + (failures?.refreshUnavailable || 0) > 0)
     issues.push('wts_reports_incomplete');
   for (const [source, check] of Object.entries(health)) {

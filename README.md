@@ -16,7 +16,7 @@ The server checks the authenticated identity against `ALIST_ALLOWED_EMAIL` (the 
 
 ## Deploy
 
-This repository is linked to Vercel's `a-list` project in `terence-yebuahs-projects`. Pushes to `main` deploy to production. `vercel.json` selects Next.js, `npm ci`, the verified webpack build, and London functions near the Supabase database.
+This repository is linked to Vercel's `a-list` project in `terence-yebuahs-projects`. Pushes to `main` deploy to production, so move `main` only to a commit whose `check` job (which includes the browser tests) has passed on another branch. `vercel.json` selects Next.js, `npm ci`, the verified webpack build, and London functions near the Supabase database.
 
 Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `ALIST_ALLOWED_EMAIL`, `ALIST_ALLOWED_EMAILS`, and `ALIST_ALLOW_SIGNUPS` in Vercel's production, preview, and development environments. Keep preview deployment protection enabled. The production calendar endpoint must be reachable without Vercel Authentication so Apple can refresh the secret URL; the app protects the library itself with Supabase sign-in.
 

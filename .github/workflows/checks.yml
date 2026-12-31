@@ -1,8 +1,8 @@
 name: Release checks
 on:
   pull_request:
+  # Every branch: `main` deploys at once, so a commit must pass `check` before it gets there.
   push:
-    branches: [main]
 permissions:
   contents: read
 concurrency:
